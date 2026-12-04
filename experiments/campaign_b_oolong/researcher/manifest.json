@@ -1,0 +1,125 @@
+{
+  "dataset": "oolongbench/oolong-synth",
+  "revision": "81d2f8d9349f6ff329d695f9be494051e9f05cb9",
+  "selection": {
+    "blocker": "No date-restricted count exists in the pinned 32K TREC task population",
+    "minimum_adjustment_proposed": "Use the lowest-ID whole-context count on context 1",
+    "selection_compatible": false,
+    "substitution_approved": false
+  },
+  "split": "validation",
+  "tasks": {
+    "B-O1": {
+      "context_sha256": "4d761ff162fc69b1f1a182a46bfb56b5704f1e8d622b4dc645ed5ead865ce619",
+      "context_window_id": 0,
+      "feasibility": {
+        "characters": 76803,
+        "chunk_max_characters": 5984,
+        "chunk_max_input_bound": 7419,
+        "chunks_are_runtime_instructions": false,
+        "dataset_nominal_tokens": 32768,
+        "history_sensitivity_2000_assistant_4000_feedback_chars_per_turn": {
+          "10": 66353,
+          "2": 14464,
+          "3": 20950,
+          "4": 27436,
+          "5": 33922,
+          "6": 40408,
+          "7": 46894,
+          "8": 53380,
+          "9": 59866
+        },
+        "illustrative_chunks": 13,
+        "initial_root_request_bound": 7978,
+        "o200k_base_content_tokens": 22922,
+        "query_tokens": 29,
+        "utf8_bytes": 76803,
+        "whole_helper_admissible": false,
+        "whole_helper_input_bound": 78969
+      },
+      "ground_truth": {
+        "date_interval": null,
+        "duplicate_full_records": 0,
+        "duplicate_question_occurrences": 94,
+        "label": "location",
+        "label_counts": {
+          "abbreviation": 175,
+          "description and abstract concept": 135,
+          "entity": 73,
+          "human being": 123,
+          "location": 127,
+          "numeric value": 154
+        },
+        "recomputed_answer": 127,
+        "records": 787,
+        "released_answer": 127,
+        "scope_records": 787,
+        "second_count": 127,
+        "semantic_review": "Released labels retained; independent human audit outstanding"
+      },
+      "labelled_context_sha256": "005ba514b8c60b4dddc6e5ba95020a451ec7cc30fcd879d4c69d8ae08527f5d5",
+      "oracle_sha256": "1bc4f48027a2dd896c4e8aa31b6360919843818dac3374913d2758c622bfce99",
+      "query_sha256": "5f457c34394a01a0e76368c5dfdae3bbca55fbb5b32ee909fb5744a3d8241251",
+      "question": "In the above data, how many data points should be classified as label 'location'? Give your final answer in the form 'Answer: number'.",
+      "source_row_sha256": "2894f574462380573e0c84399389faf0c8ce43918def45ea45899130d1e35f11",
+      "status": "selected",
+      "task_id": 15000214
+    },
+    "B-O2": {
+      "context_sha256": "64e3a042daf4bf66fbbb8b59d0a008179d5d4ce4a1554d7bcc11eba7f2204150",
+      "context_window_id": 1,
+      "feasibility": {
+        "characters": 78138,
+        "chunk_max_characters": 5997,
+        "chunk_max_input_bound": 7428,
+        "chunks_are_runtime_instructions": false,
+        "dataset_nominal_tokens": 32768,
+        "history_sensitivity_2000_assistant_4000_feedback_chars_per_turn": {
+          "10": 66353,
+          "2": 14464,
+          "3": 20950,
+          "4": 27436,
+          "5": 33922,
+          "6": 40408,
+          "7": 46894,
+          "8": 53380,
+          "9": 59866
+        },
+        "illustrative_chunks": 14,
+        "initial_root_request_bound": 7978,
+        "o200k_base_content_tokens": 23211,
+        "query_tokens": 29,
+        "utf8_bytes": 78138,
+        "whole_helper_admissible": false,
+        "whole_helper_input_bound": 80304
+      },
+      "ground_truth": {
+        "date_interval": null,
+        "duplicate_full_records": 0,
+        "duplicate_question_occurrences": 55,
+        "label": "location",
+        "label_counts": {
+          "abbreviation": 134,
+          "description and abstract concept": 121,
+          "entity": 161,
+          "human being": 155,
+          "location": 100,
+          "numeric value": 116
+        },
+        "recomputed_answer": 100,
+        "records": 787,
+        "released_answer": 100,
+        "scope_records": 787,
+        "second_count": 100,
+        "semantic_review": "Released labels retained; independent human audit outstanding"
+      },
+      "labelled_context_sha256": "f7f119dbe6a8b2613218ceb487a8b7823e0de49dbae63b4b9a6dd8a252fed0e8",
+      "oracle_sha256": "0e1007ec2c8e5de001d99c427eb61b5f1f6641d09392916af568ee1ad7b8773a",
+      "query_sha256": "5f457c34394a01a0e76368c5dfdae3bbca55fbb5b32ee909fb5744a3d8241251",
+      "question": "In the above data, how many data points should be classified as label 'location'? Give your final answer in the form 'Answer: number'.",
+      "source_row_sha256": "c9604ad0ca1a5efa7e623bcf73f2be87dc71c0e629d3570bba204724afddb90f",
+      "status": "proposed_substitution_requires_approval",
+      "task_id": 15000238
+    }
+  }
+}

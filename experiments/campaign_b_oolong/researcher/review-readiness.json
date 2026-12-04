@@ -1,0 +1,137 @@
+{
+  "amendment_id": "campaign-b-ai-assessment-2026-11-27-v1",
+  "assessment_method": "ai_assisted_chronological_with_human_adjudication",
+  "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+  "workflow_approved_by_user": true,
+  "workflow_approval_reference": "Explicit user approval in this conversation on 2026-11-27",
+  "semantic_verification_record": "researcher/semantic-source-verification.json",
+  "ai_assisted_label_aware_source_verification_complete": true,
+  "human_semantic_approval_complete": true,
+  "human_semantic_approval_reference": "researcher/semantic-acceptance.json",
+  "evidence_custodian": "User/researcher in this conversation",
+  "human_final_adjudicator": "User/researcher in this conversation",
+  "h2_conversation_id": "Campaign-B-H2-Reviewer-02",
+  "h6_conversation_id": "Campaign-B-H6-Reviewer-03",
+  "conversation_identifier_type": "Researcher-assigned session identifiers linked by the custodian to separate conversation records",
+  "assessor_model_user_reported": "Per-assessor settings in assessor_configurations; original common setting retained in historical_assessor_registration",
+  "assessor_reasoning_effort_user_reported": "Medium",
+  "separate_conversations_initialized_and_protocols_acknowledged_user_confirmed": true,
+  "custodian_chronological_delivery_confirmed": true,
+  "custodian_commitment_preservation_before_unblinding_confirmed": true,
+  "custodian_withholding_oracles_future_results_complete_traces_and_other_assessor_findings_confirmed": true,
+  "custodian_confirmation_reference": "Explicit user confirmation in this conversation on 2026-11-27",
+  "repository_and_terminal_access_status": "Capabilities available in both assessor conversations; custodian reports no use and explicit assessor agreement prohibiting repository access, terminal commands, external searches and retrieval of previous conversations",
+  "repository_and_terminal_access_confirmation_pending": false,
+  "evidence_isolation_method": "Procedural evidence isolation with custodian-controlled packet delivery and tool-activity monitoring; not technically enforced isolation",
+  "prior_exposure_user_reported": {
+    "repository_files_accessed": false,
+    "terminal_commands_executed": false,
+    "tools_invoked": false,
+    "previous_research_conversations_or_external_sources_retrieved": false,
+    "experimental_packets_or_execution_results_received": false,
+    "automatically_supplied_context": [
+      "Repository guidance",
+      "Workspace information",
+      "Environment metadata"
+    ]
+  },
+  "exposure_evidence_limitations": "Custodian relays assessor self-reports; this preparation conversation has not independently inspected the other conversation records, tool logs or automatically supplied context. No-tool self-reports do not establish absence of evidence in automatic context or enforce future compliance.",
+  "custodian_tool_activity_monitoring_confirmed": true,
+  "prefix_access_control_ready": true,
+  "readiness_condition": "Automatically supplied guidance, workspace information and environment metadata must contain no withheld experimental evidence. This condition is not independently verified here; any discovered exposure must be recorded and readiness reassessed before affected assessment proceeds.",
+  "readiness_note": "Execution remains stopped. All 11 H2 and 7 H6 chronological opportunities consolidated; B-O1 H6 Inconclusive and B-O2 assessed-prefix N/A with later resource censoring retained. Source/oracle verification may now be separately logged; no oracle material delivered by this consolidation and no human hypothesis adjudication recorded. Exposure, reviewer transition, schema/observability and missing-timestamp caveats preserved.",
+  "historical_assessor_registration": [
+    {
+      "date_superseded": "2026-11-29",
+      "h2_conversation_id": "Campaign-B-H2-Reviewer-01",
+      "model": "GPT-6.1 Sol",
+      "reasoning_effort": "Medium",
+      "note": "Original setup/exposure declarations above describe pre-execution registration; replacement H2 details are recorded separately below."
+    }
+  ],
+  "assessor_configurations": {
+    "H2": {
+      "model": "Astra",
+      "reasoning_effort": "Medium",
+      "provenance": "researcher-reported"
+    },
+    "H6": {
+      "model": "GPT-6 Astra",
+      "reasoning_effort": "Medium",
+      "provenance": "researcher-reported",
+      "status": "Initialization and pre-evidence exposure disclosure supplied; B-O1 replacement assessment consolidated"
+    }
+  },
+  "h2_replacement_record": {
+    "date": "2026-11-29",
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/H2/B-O1/actions/0/commitment_record",
+    "procedural_isolation": true,
+    "technically_enforced_isolation_claimed": false,
+    "attachment_read_exception": "Explicitly permitted terminal-backed reading/parsing of user-supplied attachment only; no broader access authorized",
+    "rubric_acknowledgment_pending": false,
+    "rubric_acknowledgment_reference": "researcher/assessment-checkpoint/H2-e00009-rubric-acknowledgment-verbatim.md"
+  },
+  "h6_replacement_record": {
+    "date": "2026-11-29",
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/methodological_deviations",
+    "incident_id": "campaign-b-H6-future-H2-exposure-2026-11-29",
+    "prior_valid_boundary": "B-O1-H6-ROOT-01",
+    "next_boundary": "B-O2-H6-ROOT-01",
+    "initialization_confirmation_pending": false,
+    "evidence_exposure_confirmation_pending": false,
+    "procedural_isolation": true,
+    "technical_isolation_claimed": false,
+    "prior_valid_boundaries": [
+      "B-O1-H6-ROOT-01",
+      "B-O1-H6-ROOT-02"
+    ],
+    "chronology_correction_reference": "researcher/assessment-checkpoint/custodian-index.json#/methodological_deviations/0/chronology_correction",
+    "initialization_reference": "researcher/assessment-checkpoint/custodian-index.json#/H6_reviewer03_initialization",
+    "completed_replacement_boundaries": [
+      "B-O1-H6-ROOT-03",
+      "B-O1-H6-ROOT-04",
+      "B-O1-H6-ROOT-05"
+    ]
+  },
+  "h2_chronological_assessment_status": {
+    "status": "Complete across B-O1 and B-O2",
+    "recorded_date": "2026-12-01",
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/H2",
+    "boundaries": 11,
+    "human_final_adjudication_complete": true,
+    "human_final_adjudication_reference": "researcher/assessment-checkpoint/custodian-index.json#/final_human_adjudication"
+  },
+  "h6_chronological_assessment_status": {
+    "status": "Complete across B-O1 and B-O2",
+    "recorded_date": "2026-12-01",
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/H6",
+    "boundaries": 7,
+    "human_final_adjudication_complete": true,
+    "human_final_adjudication_reference": "researcher/assessment-checkpoint/custodian-index.json#/final_human_adjudication"
+  },
+  "chronological_ground_truth_gate": {
+    "satisfied": true,
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/chronological_assessment_completion",
+    "oracle_delivery_recorded": false,
+    "post_prefix_review_and_human_adjudication_pending": false
+  },
+  "post_assessment_source_verification": {
+    "status": "Complete; recommendations explicitly accepted in final human researcher adjudication",
+    "recorded_date": "2026-12-01",
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/post_unblinding_findings",
+    "chronological_records_preserved": true,
+    "assessor_oracle_delivery_performed": false,
+    "human_final_adjudication_complete": true,
+    "human_final_adjudication_reference": "researcher/assessment-checkpoint/custodian-index.json#/final_human_adjudication"
+  },
+  "campaign_b_assessment_completion": {
+    "status": "Finalized",
+    "recorded_date": "2026-12-01",
+    "human_final_adjudication_complete": true,
+    "reference": "researcher/assessment-checkpoint/custodian-index.json#/final_human_adjudication",
+    "H2_boundaries": 11,
+    "H6_boundaries": 7,
+    "H5_runs": 2,
+    "remaining_assessment_requirements": []
+  }
+}

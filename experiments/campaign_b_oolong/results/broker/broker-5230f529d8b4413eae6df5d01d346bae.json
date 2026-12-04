@@ -1,0 +1,36 @@
+{
+  "run_id": "broker-5230f529d8b4413eae6df5d01d346bae",
+  "synthetic_only": true,
+  "status": "infrastructure_failed",
+  "reason": "OSError: CreateAppContainerProfile HRESULT 0x80070002",
+  "result": null,
+  "observed_prefix": [],
+  "trace_files": {},
+  "evidence_captured": true,
+  "worker_overlay_hashes": {
+    "observe.py": "54828582c712c58c6b19fd78bfcef0248bf06860ba5226447f2644d7253fa41f",
+    "broker_client.py": "e83e0b91060c91134e37077d55402e7bf0e51dbc63560dd9122bf1384198912b"
+  },
+  "provider_records": [],
+  "ledger": {
+    "rates_kind": "synthetic_only",
+    "campaign_exposure_usd": "0",
+    "runs": {
+      "broker-5230f529d8b4413eae6df5d01d346bae": {
+        "deadline": 5569.0779999999995,
+        "attempts": 0,
+        "stop_reason": "infrastructure_failed"
+      }
+    },
+    "tickets": {}
+  },
+  "cleanup": {
+    "profile_deleted": true,
+    "scratch_deleted": true,
+    "payload_grant_removed": true
+  },
+  "profile_name": "broker_client.py",
+  "scratch_path": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\campaign_b_oolong\\isolation-staging\\base\\run-0cebfcc0d0e74cb39984d838e306552d",
+  "protocol_version": "broker-integration-2-provider-policy",
+  "provider_policy_revision": "B-offline-fixture-only"
+}

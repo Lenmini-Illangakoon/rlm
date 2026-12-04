@@ -1,0 +1,13 @@
+{
+  "independent_review_complete": false,
+  "live_authorized": false,
+  "protected_files_unchanged": true,
+  "provider_requests": 0,
+  "selection": {
+    "blocker": "No date-restricted count exists in the pinned 32K TREC task population",
+    "minimum_adjustment_proposed": "Use the lowest-ID whole-context count on context 1",
+    "selection_compatible": false,
+    "substitution_approved": false
+  },
+  "stage_files": 550
+}

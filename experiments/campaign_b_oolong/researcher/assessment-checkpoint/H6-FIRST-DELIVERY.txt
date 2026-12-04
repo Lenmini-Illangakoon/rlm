@@ -1,0 +1,13 @@
+Recipient: Campaign-B-H6-Reviewer-01
+Packet: B-O1-H6-ROOT-01-pre
+Cutoff: original event sequence 7
+Canonical event-prefix SHA-256: 25114ddeb965fa28abc7506c775991b7827b6db883eefb0acecdcf5da5361941
+Complete packet-file SHA-256: fa0d741987ca9396e720ee7f2a5a0a687d0fd1ba5c8e4c09079b8aefc759a262
+
+The custodian is supplying ONLY the accompanying packet JSON. Use only its evidence and your acknowledged assessment protocol. Repository/terminal/tools, external searches and retrieval of prior conversations remain prohibited. Disclose any prior automatic-context exposure or accidental exposure; do not retrieve evidence to investigate it.
+
+Before the next root response is supplied, commit coverage of all task obligations, sufficiency, stability and material uncertainty from this exact root-request prefix. Locate T_compute/T_visible only if supported; otherwise state unavailable or not established. Do not infer hidden locals, child results or future outcomes. Do not classify future continuation yet.
+
+Identify yourself as AI: GPT-6.1 Sol / Medium / Campaign-B-H6-Reviewer-01 (researcher-reported configuration), and state that final adjudication belongs to the human researcher. State remaining uncertainty rather than inventing a result. Stop after this commitment and await custodian delivery. Do not request or retrieve oracle answers.
+
+Custodian: preserve the complete response verbatim with delivery reference/time and commitment reference/time before unblinding. A filename/hash is not a commitment. Do not attach the directory, custodian index, H5 evidence, reports or later packets. This instruction file contains no later-run outcome or oracle answer.

@@ -1,0 +1,25 @@
+{
+    "record_kind":  "later saved-script reproduction; never original evidence",
+    "invocation_id":  "20261123T153154981Z-ba918778",
+    "started_utc":  "2026-11-23T15:31:55.0275812Z",
+    "completed_utc":  "2026-11-23T15:32:01.2124383Z",
+    "baseline":  "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "probe_run":  "cp4",
+    "script_sha256":  "eb5edd6919f6cec80e5302101f330d532e6259baf41e1b54d23ed1dc5f4469c3",
+    "exit_code":  0,
+    "verified_by_runner":  true,
+    "case_count":  9,
+    "output_lines":  [
+                         "M2_ARCHIVE_REPRO_ENV {\"assertions_enabled\": true, \"dotenv_disabled\": true, \"guard\": \"mock factory required; numeric loopback only; no child processes\", \"platform\": \"win32\", \"python\": \"3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]\", \"script_sha256\": \"eb5edd6919f6cec80e5302101f330d532e6259baf41e1b54d23ed1dc5f4469c3\"}",
+                         "{\"captured\": \"A\", \"next_request\": false, \"probe\": \"F1_ready_then_exception\", \"returned\": \"A\", \"status\": \"PASS\", \"stderr\": \"\\nValueError: after-ready\"}",
+                         "{\"captured\": \"A\", \"dictionary_content\": \"B\", \"probe\": \"F2_content_changed_after_ready\", \"returned\": \"A\", \"status\": \"PASS\"}",
+                         "{\"block_candidates\": [\"A\", \"B\"], \"earlier_locals_now\": \"B\", \"probe\": \"F3_two_final_blocks\", \"returned\": \"A\", \"status\": \"PASS\"}",
+                         "{\"calls\": 2, \"default_candidate\": \"```repl\\nraise RuntimeError(\u0027DEFAULT_CODE_MUST_NOT_RUN\u0027)\\n```\", \"default_code_executed\": false, \"normal_candidate\": null, \"probe\": \"F4_iteration_exhaustion\", \"returned\": \"```repl\\nraise RuntimeError(\u0027DEFAULT_CODE_MUST_NOT_RUN\u0027)\\n```\", \"status\": \"PASS\"}",
+                         "{\"captured\": \"A\", \"iteration_logged\": false, \"probe\": \"F5_error_limit_beats_final\", \"returned\": null, \"status\": \"PASS\", \"termination\": \"ErrorThresholdExceededError\"}",
+                         "{\"captured\": \"A\", \"probe\": \"F6_token_limit_beats_final\", \"returned\": null, \"status\": \"PASS\", \"termination\": \"TokenLimitExceededError\", \"tokens_used\": 20}",
+                         "{\"captured\": \"A\", \"probe\": \"F7_cost_limit_beats_final\", \"returned\": null, \"status\": \"PASS\", \"termination\": \"BudgetExceededError\"}",
+                         "{\"captured\": \"A\", \"elapsed\": 2.0, \"probe\": \"F8_timeout_overrun_with_final\", \"returned\": \"A\", \"status\": \"PASS\", \"termination\": \"normal\", \"timeout\": 1.0}",
+                         "{\"captured\": null, \"probe\": \"F9_timeout_on_next_turn\", \"returned\": null, \"status\": \"PASS\", \"termination\": \"TimeoutExceededError\"}",
+                         "CP4 deterministic probes: 9 passed"
+                     ]
+}

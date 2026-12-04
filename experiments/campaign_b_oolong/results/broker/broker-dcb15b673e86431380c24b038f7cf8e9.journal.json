@@ -1,0 +1,423 @@
+{
+  "run_id": "broker-dcb15b673e86431380c24b038f7cf8e9",
+  "finalized": true,
+  "ledger": {
+    "rates_kind": "public-prices-2026-11-27",
+    "campaign_exposure_usd": "0.23410475",
+    "runs": {
+      "broker-75aee290fec74e03bd0946c47dafcd1e": {
+        "deadline": 25229.828,
+        "attempts": 8,
+        "stop_reason": null
+      },
+      "broker-dcb15b673e86431380c24b038f7cf8e9": {
+        "deadline": 32960.5,
+        "attempts": 2,
+        "stop_reason": "token_bound"
+      }
+    },
+    "tickets": {
+      "attempt-00001": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5",
+        "input_bound": 7978,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.01124375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.01124375",
+        "rate_cost_usd": "0.01124375"
+      },
+      "attempt-00002": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5",
+        "input_bound": 11754,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.0288625",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0272785",
+        "rate_cost_usd": "0.0288625"
+      },
+      "attempt-00003": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 46674,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.04223875",
+        "state": "reconciled",
+        "reported_cost_usd": "0.04223875",
+        "rate_cost_usd": "0.04223875"
+      },
+      "attempt-00004": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5",
+        "input_bound": 17497,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.01734375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.01489575",
+        "rate_cost_usd": "0.01734375"
+      },
+      "attempt-00005": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 45977,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.02955775",
+        "state": "reconciled",
+        "reported_cost_usd": "0.02955775",
+        "rate_cost_usd": "0.02955775"
+      },
+      "attempt-00006": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5",
+        "input_bound": 21909,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.0335775",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0296895",
+        "rate_cost_usd": "0.0335775"
+      },
+      "attempt-00007": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 22584,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.02545825",
+        "state": "reconciled",
+        "reported_cost_usd": "0.02545825",
+        "rate_cost_usd": "0.02545825"
+      },
+      "attempt-00008": {
+        "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+        "model": "openai/gpt-5",
+        "input_bound": 30046,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.012525",
+        "state": "reconciled",
+        "reported_cost_usd": "0.007485",
+        "rate_cost_usd": "0.012525"
+      },
+      "attempt-00009": {
+        "run_id": "broker-dcb15b673e86431380c24b038f7cf8e9",
+        "model": "openai/gpt-5",
+        "input_bound": 7978,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.01695375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.01695375",
+        "rate_cost_usd": "0.01695375"
+      },
+      "attempt-00010": {
+        "run_id": "broker-dcb15b673e86431380c24b038f7cf8e9",
+        "model": "openai/gpt-5",
+        "input_bound": 11475,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.01634375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.01475975",
+        "rate_cost_usd": "0.01634375"
+      }
+    }
+  },
+  "provider_records": [
+    {
+      "request_id": "c239740155904cd7b994ec5e66b67377",
+      "ticket": "attempt-00009",
+      "body": {
+        "model": "openai/gpt-5",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window ≈ 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell — only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns — what each turn computes and which sub-LLM call (if any) it issues — like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window — reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress — into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly — sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1–2 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes — it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized — a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too — a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched — same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 × 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task — a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+          },
+          {
+            "role": "user",
+            "content": "Answer the following: In the above data, how many data points should be classified as label 'location'? Give your final answer in the form 'Answer: number'.\n\nYour context is a str of 78138 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+          },
+          {
+            "role": "user",
+            "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/10:"
+          }
+        ],
+        "max_completion_tokens": 32768,
+        "reasoning": {
+          "effort": "medium"
+        },
+        "provider": {
+          "only": [
+            "openai"
+          ],
+          "allow_fallbacks": false,
+          "require_parameters": true,
+          "max_price": {
+            "prompt": 1.25,
+            "completion": 10.0
+          }
+        }
+      },
+      "worker_correlation": {
+        "node": "mock-eff1ef8069d942de946428c5323c2686:e00002",
+        "action": null,
+        "slot": null
+      },
+      "delivered": true,
+      "dispatched_at": 1795781065.2316835,
+      "received_at": 1795781083.1616218,
+      "provider_response": {
+        "id": "gen-1795781067-RAcb92xbk7H6dDSLzdz8",
+        "object": "chat.completion",
+        "created": 1795781067,
+        "model": "openai/gpt-5",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "Plan:\n- Step 1: Inspect the context to understand its structure and how labels are represented (JSON, CSV, plain text, etc.).\n- Step 2: Identify the precise pattern that denotes a data point labeled as 'location' (e.g., \"label\": \"location\", tag lists, etc.).\n- Step 3: Implement a robust counting method in Python that avoids false positives (e.g., excludes words like 'relocation', matches case-insensitively if needed, and respects the dataset’s structure).\n- Step 4: Validate by sampling a few matched instances to confirm we’re counting the correct items.\n- Step 5: Produce the final count in the requested format.\n\nNow I’ll probe the context to see its format and how 'location' appears.\n\n```repl\nimport re\nfrom textwrap import shorten\n\n# Basic info\nprint(type(context), len(context))\n\n# Show a small head sample\nhead = context[:600]\nprint(\"HEAD SAMPLE:\\n\", head)\n\n# Check if it looks like JSON/array or other\ns = context.lstrip()\nprint(\"Starts with:\", s[:1])\n\n# Quick count of the literal 'location' as a word (case-insensitive), just for orientation\nmatches = list(re.finditer(r'(?i)\\blocation\\b', context))\nprint(\"Total 'location' word matches (not yet validated as labels):\", len(matches))\n\n# Show 5 snippets around 'location' to infer structure\nsnips = []\nfor i, m in enumerate(matches[:5]):\n    start = max(0, m.start()-80)\n    end = min(len(context), m.end()+80)\n    snips.append(context[start:end].replace(\"\\n\",\" \")[:200])\nprint(\"SNIPPETS AROUND 'location':\")\nfor i, sn in enumerate(snips, 1):\n    print(f\"{i}. {sn}\")\n```",
+              "refusal": null,
+              "reasoning": null,
+              "reasoning_details": [
+                {
+                  "type": "reasoning.encrypted",
+                  "data": "gAAAAABrCXHTi6tRZMdb_HihYotKsjRiYEhuc5JX8hEVKO674xDF_gu-mKQmHkeEv57KQSla3dUaTJbWCyis6vluLzFVFp5Pqyh1bjY2G84zL4yQIvIlPHkCiAjHaU55D4tsVytT_WLU2twHqC_0_pNPG2EWHRQuMDji7RojUIVkL0eLR84_Cc_bvqQXMUSTRKES_RknPv_weJYNivtZGcsae8aXQzpsQ29fOMpfFnLHp8idSIvTQgW0e_97lR6dEAyD9sL8MJAb_TRUNxpIZxzQj4HlqRCyonascOiOKycG4ZRQ-MA5EqJ2pjpeNv7VxEHbC8w8bWMc5galTUfkurFTS3csxr3MEP_4EXc7PgnhENmh_iylpWRKkZ2Xm7Vlbd-GLWIFwdc3LnGRuVJDUfhw3UseoxNIMVaC3xRrn-qSoZrx_GCPW9JchM1Rm8KA2-LSqgvx5DOUjXRIBDHrruDhGYRbTPtu1-gLx1sy_IX8SobkzyOuRxJqyP3NuYeKRiLNxbJrRknPc7-WpxZxmHsOyNywfrAFT2yutpRqZT-xa4KBrX_mMJGzGZswnMJaqnOheiYxsaqmvXgN9ekDoXcKoZgTpZ_9jtstUUFIjOASHCcY-l0VjbFq2RVpMK7oidDhIm0JgWGA0ZaSuha0Yi-AVPo_do3JoTBtf-TG0dhzOvd71oZ2qxxJZFC55DvnGju1gAH1oJyZ8-HlaCwq28o2HFfXFHvkbuUNvHHeeqMABoozYa5jDBXCBABL6KNJVw3-yS09ln2QqcpNthvGwmReG8xp7ilgCjOYI6WlPPFn2vpFIaLwd8enB_mKAq1hDZTf2UwHYijYDFur7cRRdBQh61SV_JLbS32ozz8yrUvdm1uk6DQaQ7Vv_hboK9DO4resok4SmGUq-AyJS87JJBm9r90WNjFU4y8gWsenFUWY4Fp6v1_GU0zU15r_In1wr2mkjvfZ3F-PVcPtBpoKBk_dd5Fgd5dWjHeyauE52MhvOjvnEWeML8t-OQeVKqrLjbVW-iTpk6YcqHUIJ-ZPQLdGNOXLPI5trdQYVP2LpqIeuX7PbFmZ0Q1rX86hvYXbe8ZTsy4U6UKnc22uq80OB-jYEUS4gyLOxz8QKrdEpMWfhG67wfsjqgDGJ0Tw3G0CXrX9pse5BTTefFw3RDxZUq3KEf3oQ3DwODEyNykXRxY5whItRFu9trd-sXNuACvFhXpM2pcU6hChtQbDTxYbJEjSDqNLQOVO1t14P7NTAIGBMpmvPMgHA0E3amKH2-BhCZKjKQbgcxAFr6QXv03drqjLweeywo--6duVFQfYeN_JAiIc1Oz3cbsdYDKNDP61oD3TRzdqDvqZUj54Tqt5HUW7TEU8ATgu9kXmi6T7gmIQJ9zqhHfCu-PHqZupowLQDDVWFHElAYecK80StcgUfW9g7yivvKRTRjoD7kN6nyRHpuCrX1_sbIwQeJkASpw4BOaKgOk--kGjXhM72Ys1vAs3gaPyOT6LXi91o9uZ5KmG8JWnHDw97hGvTl0fitquBS5CWCrShGxhLAYDlbtFY80eVm0Fwhg7VAf6OetPJnI7LP4hPX8NS5ZwceRY1X8StI3CDWKDaT_pZ0NrTzVK_8SBpI5M3FeD44LgwbQRXp-AqQQVtgee06cp8eLfudCujts6xV2YvLhZT_LulPKMV9qTHmNaNOVzXBVlxKS39FS_kaQ2U4pmb9N38Pln5S6nXDUCHfBFrluFYlP7GyUgUPTrQJW24nWHYrF6OL7d6ZV7BYxhSZaZrg5xUi8E8nu2WmyblZKW3-2QS3Y-4MlCdfSxDOkYeWn8wx9vPk4TDaxsH9wukZdQxWNhvqTk9A0LBcGnrr8dzK9I12WEuaxRQuSkiCD5btGq4YAD_O-C8xXKf5eTM6zDWq5HwwpaOFyqOqNUbIiNI87dFmHn4-W6PJUoICThJA-Hie5Y9cBRvRk4MTQJOsFsdGsTvLeu20Yv_LdfL8vtCbnQghHoi8vR36CeeYHYGjjVoBHgbcdVmrh7AsLRsDWbKUosshOWs6bYYQJxxfFwB_BHd-S21OowNSunCeTZrZgHZGaEVb0q7ixMV5Xy3bYqkwTABDKszbOxPJANkK9ZUdOUHSLIvAttKK6fzkXvuHJBsl5jz5AbPmQ_MeFxl1Xj0Npp2XiiyhM25S7OO6q716nUZqfs_rmXpLHWzo9EqW7HnxnbsktkUd_kaTc0jfkfOUCDFbx3LmSV9zYS7g_1WpYC5V4twdClch5rrmcH8bQe6QgxkUVXk3Y5A2zrpZSIZhLC_gSz2f6YYMgnm-TTMa04QDayDL4vbpfrIaVETsPNtf153V2947I9b7KPF6XD9-zqidiuyNvdW4MxZX6VHaRDd1-WUvDYzXNj6Rkq_k5eRujJBSOVSlRVH-GWhQlwL2jj3J-YdVkekaE67Er5W_7t3dlN6K0182AcBnYPl6nWZEMW0wJiYWT1Q3QvuRg5DIvrOIXH9W23YL-Zjxbd8SVFQ4SdhKcpaGkKZyGGnPmmDDFpMhegs2C3ZhjIHiD0BP-qJqM7U7e6NMlHU0xXYdc3PiNtJAOk6RGnBqstDNroApGuXUDk7OZVkJm1iERu_RDBIfNGbPhbHYOJy0F8yXLfTbW203X34-pUifXX6uu8Is9QLZQABNwDp-PJD1MMQJ6igD5DSR4sIPGBOtVyuxjN2tmlMgSTlY4PcfLM4Wd9PI1W9arS2IewDufJ3GiVC2nIU6GFWioFnQLe4vjQxMBPF7MVlD7mVjJRBKoZj1TU5SV3ArDsJbdxs7zHERNEE9l7lmF5oM5ZGpTqULeZe-TU8kotWaK5uwtw6bwH7WJByGWDx5UFTZRrheky5DxOTZnd9eQB7wr_6G242XPngyAujPg_RdRtEg66xdHMa7_sdC-DvWfYxtlsDKdnMV3LV5IQKZbd0lC6n2E0srIr7oQRESIO46Se6VHlsijVme6be8TtICPau09z3TYwaKj6jksYBPQv5WSEyYgyKvyY8UMlzq8BLgzV1uRaNJyIvkl33G9l-qzW877cPzaB2vTeKNAUZ9Jaa_Sox71EKf91TFS-EUuysG3gmf1NPdWk899D85_n8ilWfNf7q6kLEnzFevtKLgp93YVWdwq8UYn4PdlpJ0d_PWVKCwqIasSJQPVdyJNY5T66aHE9wSSzfLW_5WC331GQM2R1C7ab7gnaB3T9bO95fTAycNc0sB4Dgw4w1XIVV0nDq_esAaQym4xFK6lRtwzZwyurh2Q8vTBjzUKb4DlZ-f_uHAybb0RSe2OE1fvNKuz-6LwEy0RHnDYcpKVYTFIzG4VNTXxrfCGCzUNPL7d7o582iwUjxILJPd_PqOUetGEOcU6tcfAUPMr3yMKfxE8SognqgFr0KkScVddL6-dCVaSJqFQJNMMePhltwoKINjc8QchBjeeCoEG9TtmEAlLzu846poBuzkQ5fJQO8EaInMIv0LdCj9esKCjZlDxXEIUnwlNLubsJkag-MxZ-mXJtc6Hlipwy417j9B_eeLNpD0U2wVTfEw21y5nKqxqvk8KbE9tvcAJGb2-Xw0sw5RDqwrR50btxJXG3I1T9HFy8emZUmxISV7SSG243KXsVyYhmF4RCQ_mfZV_kbSnX61VaAvBfu55zZplkNcEQjI0xPARaJpkOuja8Fh3TCD4kuzGxLwPwOdX0mjVd9A3otWH9y6sOMfZjrth5I_ttcucscagw0-iYOlDA-XWLEQhHrwlEywS7bc83l2GutOMw9YOPdOku4VO4uvy1hCfrYNME4nRkmupDzGK-ouWSGXse248dQ72ETrZAaP-XmftnuenGaQRKhqohTIdC4iXbV_F7eBoRtdTY-XOzD0KMpKZIKL6NXdDrPD5UoEiKXs0m36B0Ix4eOFlg0Eq7h8rfRc1K5aRYu0l_L0PPYr3fA3UUQsaSFBTjwf8KVgxItALBYBr_pUEYi2fGTv-7ghfXzMsxjQVY7Un9ADppXd7mPLepbMjP3Gghe4yb2aaKI549fCJqafkdC8hqOKu4OJkMsvSt6thDSlicGj_cECvzALsFnv_gtaro1-87q9P4NaxGefU5NhKz5H4p5O8k6hnX839718DGczdiq_c00QF2m5-zkQhXf0g3erGMCGJl5vjBd6uLZ-IdBsXaM9fV9WbiS-rDS5m3JklBZpCwrvc7gt2YU-p2jsatTUqYj_E3x4DHlBjr7dkW_McBl9JwHhvgAbaLkrpq-gVaD9O_iycD0LCkAfJHuEdFKWZrmGI0I2JDZT6JHeZqMjip-rRAl9VHMk8n8PPCZ-GGQO1girIyfSUcNzA06WFOKcr6uSjgGNVsz180zENLA1iZC3lAOUSPM1L8jQx7GQbHV4_8IpkRIy9e9L4kra5u-S_7F2g85A5LFCJu9T7yyQwv_F-3I30Cympk7YxSYkjBJVD9v57I_lB2AEn--63a-0S_yc_CajXjQjzAxwiQwA6rEls7aixs3jWzkRmkV7Ec6Kx9_k7BgZ5I-twxge2pdyGBRfbXBAl34k5EZ0KykAhfvloswNBmJ-vzfW7tBo1pC40RxtTb5fcYrXB9jy71k_FComRxuy2sdGw6e9bcICyBc8k6lgfIg0EMNWlqnxuwbIhzQ3lbBqLqvaZ7C8HVeLV9tEFMe14L4HsfvogD3lBHzMvIaNenjAY0-9-vXcUcsNaUjq9DvkNbhMcH7IxHbMiSaVyfmZMVg8al9iFxgGsP0QJeFHiAKZDHDGEsGxQ3Nz1NahkZN5klxnVVGkJeibKg9R5wgHBE4cdBpvobpbC8bBV8Ux0QiHVt_EV5xa6GFRCBVUkLT9rPAFgP0eIUi3hUUp9u8eyQ8rroyOJCHHHYppBlKnr53D5poxkb6kF3QcCQjSHCWUoxm0MSNxg4RTB9bJQ40kop_wXLy0h2Jtxhuu3RLb3ZmimCqzSMDE7d-svYj0BORrTG9Omnq_qjyA3VQsx0NHb1PAfMkgDD-pyCAjUOwPhcU2RUehvByACJAkGFCmSyXRJkfaBD-gCTJ8RmevnG5tvme7FpPjPSJ1AL7cK71OruT72IDlY1LFtgr90fEC50j243qt3J1Wli08_RmdoY4AP1bkgMAyKQbNVwxDahRWCO0YFuMUjZxMXR4L0vXEWE-VaeZPSMTqD7f3mSeADivY1vH-mBUdgalCCf4_Wa9xvMmCGItBAOTDaPNTJs2GnIx4xKKY66lkIT1jLuGANsci8VE5cUvYX7nvCBXCAg83gbNspRclZwjjaFWvCdBi_HFC0iW5rQqZiZXSP7I1Bd2go0sSNAxNfhjWKBuOoT3m6riSLVEzymhSX6o9kaRxrKM3F4majf_rPLEd42UVDNbzwkFkE0VjgG2iXU0AkkcKteEnlHapsWhACb8xD9Da-EWDASxb0ODzNksuJTsvszH7YWEfYv8H4GXWaopXOX--yPqE1H2qm0FvkfhAHLQ3vzK6hkgV0wOsI0AfbhZCeQ0Kw_V94RCoICQsDDi9uFw6YCIsiXawVbPpFzmDKmVhqR0qkOna0gtD1FpWAoqjiCPLMUmVgbN1KpL-F8tkP7MIXUm4II-34PlP1Kp2QZzcTndDsoL6wFIHRM8krCxYqP_BbMvdPmErZAB97dg_06aJ49lEPXZHlDWnHOwNF7oGKFlvgik0h3SLvvln_iZ7CE4f5ZwROL9cKU_-WvHtdq65ihTbQdxTHjqxSLMCfvznzd3FT8AZcnv5IZvdBzfxhdA8NIIUTNWFHtqPkTwkQFl_glkJrSyB-zKzta2T2_6JTwyvP04UxQBYu75iG3vSC51fUT_GTCzVFnzMGjHMYWGs_fXpeAesmUYYk4yWNOXX_ixFZivciMDK_08PoDqADlqb_TZYwDanhW8STLBlEJNq-MyeXFln8vNMjjN8TVTiFaFxqexaYWT_sZjRRl6DSI6i4mxCotPSTO4zB1_osR4HdMmK-KXAB-yQ2L_uPfL1HEOdCS2f-7g3gJly2jvDJtgBJTWnNKC34_Se4ewZMNBDDrdn1Dt-Ul6lKvx0iuCOzHGEzvsF6VyjJjvZBTXlh-IVZvsQEhx7IUuK8-1mJ16M7vd1pNoQVplGKl_43WVTV1PfFCQAaIiNS9tmC2C8CJmb-AZkKDKmd0AHlQBG912sZvzONbGNAiMAPvr-U7QY-Mt9nUWhFyQRW0eACSz-RDK9AagiALpVJm8HU6y2j7degL5WveMbFBgwoseymbXMN4Pi2vT_pti1xe7Txz_Tvf4FOmTm4LrgZfsCecllrjrBmr8wHuQPMdj6DQDs1a16W3a9VdMzfVUXBBwlISAWZ_4KD-Tsh0wuKBqdAXVq370fpyD9GN9bokHUciV5WhLaiGxTRC7VaaNC6uOT1ylJgHIzVMay94NBZa5JJ-HMV2rQ3jpq5AmlPmJDvZmOgF4wvddUWB2MWquEZQg4r7BXU14skTk4S3UhUcPLLYVAMirwCw8fpE9HuxzN-VMpMwNhqXDDl5eaTg_onmvoF0wx-MQhlZQs7RoiFtR6eMH_YuNCs-cCmmZ6a-kfr6bvhdtvdX3OrzoXutmF57VDuWXq0iMmhlhsqObMAe7ReBvb_MKr6lbceweIaTxXkfUSonidaaqQKaKx9RMU1NwA3AsRi_78l4PFaRJa2hyJkdBaezagNB1EJLpfvU4HalRzDS9DNyNL4352zNGoGUcksMeuktfkWvJAu808NNu8ui3g69aoB5TMvPpZudABqSYosxWciFK2R3jG4ToqmjmxzM8mD3aRDVnkOBxCLgoVIF61qpu8yjdd8y0kfw9TzBUYeWz4gNqjgPHQ5Hr5ljuiGK809-AVJhLht5-DDZPcGtOWIZK_Fsv3JO_H9KpQJ1qUXqxntXwLh_WR4l_bQC2K7cdJEMI_haMMzqB_wgdcrpyzSZyNxAllopwiCZbQN1b_Mr8ICkzno5XZBMEMQYSdhzEgtpBU2tajqAEoA9BfcqUdfy0Sr8IQmY3v9f7LtC3rDO7BTJsbFFufqcGOp70DGLUgeF1gvDrkX1jRtNOwD5lhGX1J_mkkJEg4aLC3UYG8-bxPimz83r5KyKtOXqYlPR4DNlQpbJIO5-Y5hdPT1uANfO26Ztgcv77H4X26ZHoD3viXCGVnCFgjcBj_ATgTF_-Uqa-kGeGthyeq0yYZ8YL1r6pIx_IgkKUgSyamegcl6_zdFIrkzt0ah-oB3DKRDz5wxpLZZSkFFsL7vgANJadRSYNhLW_IxSeerW1bzOcWR9y5OAUbrfl3PqM4UPckxWR0sd-nK84wuKNzjMepjNZmd1-MDeK3HcXarvDP0tLqTTsRVrKBOLaLoB8g8vS3D8Xi8M_SgY4VcPZ7tw340u8nmyL17hutT1w9y1LE4_l96ytb-bklbZwqvPhuIzOyATsb0FsueofZy_BkpYdubSZG7eJKJ1Ghr5wTXEm0QOJ7IcYNo9e6jTrzXS3FutsJj5hugkeWHNuBCS2F4SWVgjBjLvik6aJ7hy8FR0HeXERm2vXgq7Sq7VkW8IgdnWPfw9d7uMOX1Wd_BRVQQBO4EVjL89QcfWOEP90RlPdA-116qKndsRDj4LJs6OqwV4L9vjiEtsIaiVzkr2oLIk3lovnv0GHZgxpPimIDZ2NWhnKssQaGPd7M_vqyrvKdVe7Kv6s_tDK36gtsNcKhe7BYlPZQvjRCJ7cc5ELtNFMI_vrVFYQGlXnK8PhpY7Poa98fAuZHu8kKGDbtn2SXOBixejWRheIn_4iPbmRGD9QqpMZCS-l5dfLIsd5K76MfL78Hrt-SP35UbL-9BKCi2kmg3uE5CFnl-sCDB_vIdFd55sn4Rime4aFmfMWOL2A6cIVwp4cjs9Brq8Au03kN2uZhDggM9DfqdTxp5-TB30UoWHYhbqO62OolVaAphCCmqE5qf7YwaGBGz-OO2ss1wycZ8TcCWv-eZUMXQIflq2-PRrAc1WZV3jNLcrdTELxCQUh11us4TEmGnb2dvLtj7p0HxmHL6Htdue2hlU3L6mCOyWmgO39i3Nssmr2KH1iA986U2TBqRyHfo3JV6xH5jjH_LTRm5Yl3EUV6lmcdebysCBGnnM3ozIynymSaNG8gIwcodyWT2MPJe7ZCB9Bou3SKcgPHrYS4ouACRRl1mKkUT97-EPARcjZQnjksltVpPLW8rf36VpvhW_YD_ta3_Kdditg0_UrqFGt7S2HVhsX9yZXdJ8X3kDcfXrh3dnoIwEyh7YeqVb-vhHaNQAu34N_ag5Bslj_x2tN_loZDzf1sImlRIeE5968rWSTowEClQZf6ZP5avqrDW8cvcUfAUrztySQZFaS35rRMtKmr2PpbCwvKBLMqRDel_at6Y0nkzMplpIMfBn13EpAFaMTZuzXuVzd1cpBGIrOrZqutOgDPNRpPUZ8FApFmPE0RRFoCSjnFD7h2mgYEruniIhjgytpKhxGs50NtLp3fsdFgTucIoC2v4qqxbHo9e_l-sS7J9QRYHGYL49P7s=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LTIwMjUtMDgtMDd8b3BlbmFpL2RlZmF1bHQifQ",
+                  "format": "openai-responses-v1",
+                  "id": "rs_020c07ae1135f3e3016b0971cc9b8c87d1ba79ffbfe53ffd44",
+                  "index": 0
+                },
+                {
+                  "type": "reasoning.summary",
+                  "summary": "**Limiting output size**\n\nI want to keep the output manageable, especially if there could be a lot of matches. So, I'm planning to limit it to the first five contexts while also providing a total count. That way, I can ensure it's clear and not overwhelming for the user. This approach seems like a good balance between giving enough information and keeping things concise!",
+                  "format": "openai-responses-v1",
+                  "index": 1
+                },
+                {
+                  "type": "reasoning.encrypted",
+                  "data": "gAAAAABrCXHZ3mlihwwYM65BasXiNgWJYZNf2FaDyNsv0WPi_Lh46MXpSpxGG8x6-qPc4_nuHe5s3y5KHlKi7XEq0_5WEqY078lMo0uRvlCYMhPCJR4coB34oPHD4Rww4siuj80LfE58BeEnY0Ovs_X-GlSGsleaRKgXS3-I4ELLTOosOB8nIcNJmSEALHh6feekVrpOvJ9XALK7cneEnuwffCwJjVPCROSFGamV1XZl1IWWvlGwXrFmwj1fZVPPIkzCUKiNGN3gcnNXr2vwpG4x5nrp9Av3Uu9CIBMOeMH-XtJB7QLI0ZiFwqFrhw-kv_ZcnTtcutvPpkrEo8ActmNZ8yDiWcn6-W2rGKrPg6VEQV4k4t-51MUKsFonZc38vOIyVVXGenJWZ9X0VkxjOTP0dgFZU8kXMwzXxPGTzNSWA4RR1dvXrneLMjn-s48DTWIYghWfW2qoB9s8hewVHGmGokU_ygYRgpswVRL-jzpycDhYu09Mb1J3bnL4kAO74zdIzXZQreWYMR5wPtjeSSs76izfRDfIiuWkck9V1GAkHeml7aKcvDbmtZ4spAax0bXMw4MMd7NTaKy-UmTVIAYjR1bMtzaQhGCB7axQ3Ekj4RDdowuqUjdFmdbQD3uEQD4q_ubBFi2n4SZDWNe7c18JZox-wzIhh4VXNHsGiV5aUBFWm-XyDXC7byvsydoaT4h4IowXZxZhpMeelvdo675g2Kl0rvir0d7lcBtWnQb-OvZ672YzE416_AdyGrnaAoKmvYKHVPNXP8JWiOgMSxPPkKf9ey_yGR7ZkFHXTK0LxlObTDlSn-uU42HrlR7L2P6-R92bBKyrbSHO4407RCVkwa4h1kXByYIiCDsoB89tiiaWE2H4zRBIzLsMWWvv1rYz8twQZpd2OwqhE4yuNIHuEtvBNpbhDyerAQ_SMnth3ZMGFt_bgRIIA9-LjTydBJrG_QQ6UpwQpQPJsfq5IMvV0tDdZCZV-GC1ZuMx4Ysw2sTPZc426NpWcMgm8Do09FbfQ12YndleOeiEJxRewOK9bxTNJ1QYfb1TUHQ4vn67tEPsW2ZhBtug3WUMvCWP5aPk0Lg4p6UMb1I2sAtsY-kllZiTa_GGHW6-JLHLQPTuF_rMa_b-LeSoq3EKKGtTJO6q0VroKuPcaorVNopM97QUO63criAFDR33QRW4f5w9P_DrtKHtTFTz1bfHvxF5Tzt7T9uZOoYGAsupskI-eL1dpJ3NBMeKjX1HZLXUyXMCuQG_CSPAOV2mz_Zq0ihqo8HCEI1acLknSdNKPQRFAZkVyjjqqp50fWs-X7O6qZ7KEOuhN83lBI2C4-845T_yWvkjpHIylOtJ2o9HjAsQS_136MpEa48_5bgmmC_iCPTQhWjah0MKsQ_qR8KgTrp0LSYbFH1TCTmcwNznuXnzVPa4LUD01N9s-pJaHOGo8FtzEkMgUnWAF_ThO92iPreZba-qYpbknagmDoiC5-fF1BhmQTC4Uz6JXJv1qnis_Rs7p_TuFPXYhs_WmqbGNnT8kQ94FFtDFmN_KZ36cqzQFHIKT0pfPsUPF6hOTHlzdugcfuwE9yme-5dAS2wy0J6aRhXsUE436D_9U7SY18KMmcByQT_CWfiMIScsGOSksjSHQbJ_iSpU4joP7QRAw9Pqs7i9tPYEcppf4GRt3tX7E6Ntw7YDC0GLrQwWaUOrj7Hmc36qpHOut95w0FAhtPSWdEw1MY7byTMyC7KO2ZIoXVNSb2VtjATzxG_GABO5MU1wXaSs4eoHKbAs4l8cBZpWq3VKoBdKy84kwsQxw2zj826m7tW6dSpCAnMrdvvmTThNsoHCi7N2B0GtjdQf45tEWDUbJEwCPQAqkJ5rzSNnVPGhyxwgfcKn8VqrLRkneq_naIreiLV72yL6E1Qi30mHRAPLp6SNS_8jXR9iAKYy-AhOhlNfPOiIU0GneLnZOcuwTicoZRlUB6m8vVtQKO1sfFVLR1oPOExVoM7DSWB00awpDi8eubdTnYV9qzT1H6MnotxeawwKQKrvTCQkw3gBssnIa_cVVL-KV4vQgW8t98cYd9rLnNiwG6pig6bTuxqcmpHufJl7lf_NzWMC0QWcDgia_sjF99_v6F1PK9LqsrVQsSpqmLCiIl-L-5nQH6408FQxTgKtqmz4PvKcFaBGYa6BovyXwjWOcrI821XDDzn-ij4tf1NKUSZ6GUqyOSXEWNHKiwYJXRldV7km7Dy3yfIQ63Pci_4UWsUY35kZ4r6ckxYDRUVeX7uvJepBnhMFvEqmU7n3oToQJm2ybWgpHh_RsCXR1f7bhYhTD1ucEfUsjVfHXVKzuwI6QaEv-CU8TlrAF66TyIMsdX7JBWPBbZoMYE0VtPr7UzVPBvwCmPYOg-X_xIvqv157lWARJ_suaN5ZYBPaL8tF_3nQNU9v27b0Xi-vBB7uHJ7xd7GxOCWXw6excxLKUsXPSBdmVoOVk0I6tyda1_6Q-uoZiXe2jRRbpzqmBmEdgOupVDKAfcA7QN7gftGgj0dv_B83ww-vT8YTEvb8AvuFEfn9l5fWw7SJZG43aeGu2jVxIghhg6mTpqVxdqtn8-WsMcZE-_cWgBcSFzFq2kUzSZo-bw8wW7tVDMbuWwunwxI7Ef5MeHTVU2KrPIndiD6RiwfJZf6n8vUei7y2fTknvhYyRW3eHYtyfawYT3ox2vOSe9vpYtQtTmqCTZR5VPfyfl50xeoHZ8xWM6rXtiReIEwiaujXRwhdRQCXY9uMQfP4AKlu1fOHgtbFrLUliye6zaRVpw97_quifny6SSLU6A5CcUefYiSOa00M2ClTf-eRaMB9lwOEH8xvPVRz71wX9uwj1A6YPxoZlKj5BevncUsYaVAhW-sgpDxafSvaC7fXAQqE5M19NgIKZw9-kT_dcvpjhUxa9YVBl7kusV28DnTlJeLQ1GIWyf0fIbF73QaXslSawgNq6w0yk6clpw8DpoOrAdT7Gvye629Q_AMjQm3yC_P0F1KvU2Gbo5ChkqzInOV64GnYoPJVbYycLuiwsczIULzour-6s8Q2Bx_Zkc4N1dr31c5sBNeVd3Exdd2piroSCeiupBAcuhKjPDrbXWRJ12H1_LCQS6IoBvjCetd_TygPMwUGFI_g4fKlGW7Q-N8QkQAA9ocae0Kgu1xMeXaAFBYOyACeGsKuLy1xiFigx8AKAApLBTmUTUrefTGFXfdpSXo0G61qCb9CEW_Tf8YmXFMq6VieALIlzZn8AeLYuciPRL34RQTA-lv-qejEZfGRpiFlHMY77ofKRqvQBDe7EI06m7Jja1rKf4IT1RboCh20ZII2w5CkC46iqrkg3P_fJrDA5UprA-9GaMym-tFcimp-RCdI8ry04JmITzDEq6yKh3wntT9_OCpuOnzWjy8o-AjacRO-kfH_yuXLKlOBYmBcNVYA2y084JhJSrGdk0iVVzinX7TDtAxYdoFUMxxDDGfQqXHDvyqT2dvvllBL7CjRaC1A0nDiAWiyNBOlxwQxFdFDfjpXJrt1HC4IRxwF2Yy__CNinaY3pWWtDnUnFMAdvb0pEFRgafsxhnb3ilL4qWYAvgikLQV04eExY9z1m7ZS7congG9k06cT1jdBjs7PXXJQajNBpKSrAN9IuF_8mkYPzGlYToamlPiWqq1T2tpSYXmfAU6ALyDnVoiJLf3lbmzait7kAwIAd81b_aH90_aXATbMoTjg3cf_yCUndjT7tabyeOPgVtCkA-Z5r4uwUGOd517Nn1zeR8Vg78JiyCthpH91yAhZ9nSmEU7JZCgvkr_JpYM8hU38dyhEXGMz31IgU4I5c5YRg0QNRgWycRzfu9s_OSFUZUHAq-3VX9rVsy_VLZdP1b4kPnZ90Q_u3oR_Q3k3b6tSWaSnjIo7RecMJ2lEGAxEXOE7ugrSjB7bcdxKMsasrOxEkhx2lThFp6nGu5gP91vK9aXN0Ck6Y59No2shgtXbDUKgObCMagurhj_BTtlVHRXVM2Y-EfolNKDAs9czDxeN-OidW2FDl1rIyDd9pO_qKWtKyDisop5Nr3YUMyofl-oGo-AR-Bkku_RNo2StC-Fc9FU7SEZRzGF7cx4Hwyrhifh1nl7YRkNSELGrcAqrIZmiMQ1SgVhPixeC2YhU-ic-auQ7O8KUjWJ1PQ88PAh0Oi2hXEkf_a72DIwv_2P5RYsjS9RZMMln4SR3T-SpY1cTlDXC8z48qIdMAwg4Uv8geI9UYgr1imRdIFh03rPDfQvcAh4FDsKcdt0qCTf391-Va3IM6jy5Jq8hKify0FM7cR1bO5JPXfu_zr8SWVwEO77nHVgoczR7hn6458AFRED_RqHFbHLgqX42ydpoWiVuhunB9aQoKc37vtNncPJNyLc5RravwaPcsKmCfIpHCQx6kGdmGQg4FFqaYPSrHCmgTMRYTeBDZOxGFH7hpSdVFBeWmus04Vcli1VhG93IztE09tu2SGCmjf4MGZHM1i2m-Gx5tUrTsnTpWPustCqOPN0hX0s31x6il8s2e7iJyDcsD9QD_aYWWWDUBdYeih_JqiLXugJE5EJH5pcG562kviHzUcO6FbpHYlcq-ejraq-7fKJ2UwHNGj3N10aPgYMHqkHSBXihovnKKFPpeG4CuN42G3dIpb6Afz7eevYfsy8hYpsEs1b17T-TC0IpN2dcIQHj9tri0baCBvwe0UqB37oW2xArfMRRgdbMPNRt0ndbXB6mxAHRijRMLbhYlPqSwdG3grpmVTa3L__UsWq8RYCYPsCK8LrUhZnPYYIVns6AO11AvX8XP7d4hfpUUkaUDqgR_0y-QBeELI3Gkfjke0LVVdUVpWWOl1fPvjxvJgz4MyA-QZxqBRjeF1ej_gAYOHETMDO1T8wegg53Gd5G9B-MKa50iI2E7ACPM335lwT9av12tnYTZMi-BCpia7nC-QNruUcND2Q9jGLITma0KtFUbR2lHMpoxCIak8wd13V_3XcEhu2DrymcyASr0syNd78xJqXuoziYx_A5Z7JEDlJUlBrXpYUTg4mjqKZz14nra0k2v65ClzFRPlPQRETsqC7vuN4gJX7YhA12nBAHM0R4ANiG8q1iOLtfg_oQ_g1MaXaX4ogVsk8Ferh42XXl-bFZVnwaHs55Yue2HJLxDkefTJ8Wt1-8qD0T8ehv7FJkkD-cgq2avuEPXldnqac2D6-B6MpmxpEljSNWdRS-X2Reu3EiJ08NDcyBic7VCdFKkSrveaGLufvo1Y_JSB5yb7cvG9EZoMg7PG4w_6mVIWFD0-BVAou_lIRWuvCHlvRsLur8iR169mNo3jzgspB5nDbWcu4kwtN9AhcdQMopK7Xl1EVkCN4ad5pV4hsTyIHZR3SifexHnAriHm_RM2YLuILeGFD7Y8NW-Q402Y-hqqJ3HQlakeVnlaFvi5_6heR-KzoAgj5PJkAmoyx1xKXBsobP6J76rUb23GcbhqE_iof7J2vnUJ1ILHFBY-52aFr1MrwcV-B1SKAo97TcRTRG_Zk7AFqMF3UWKjKbUgGS-rVFcSyWCPdM4xAR5qk_qnk5tPRNOVNdkfCRnD60gowRG50vR202ky8fjXQNs19MgRWdvTJ_IQrDr3GfIp2H7F4MsgwqhlAU1Ug-GF_ffvmCh4-86H88YYX9nJUIIGLmaAncSh3SVkj7GVTQelFw0LgJhW2mcPDkp_wxscK6yzQcFPwsVzFzuOW1m8wN65iwQJsD6lXsP-zygYvBvPiTnF0VEh5GzQbsD3j5Pe3Lzv_P9kXKqGC3lP3Mc_qPAy7mRgnwpaV4uYR5yjWMEigQI_O1fdIOsziP4GsDWtVWpudI830w77cKqJE0apaXZplZC2M5PNI5WY5K9N6UDjTTktfD01ZcQTUSDdhcszv6dC8nSu0xFm-Y9xxDeUQucGjIPtNkuzgDniZbR3YNT1_N4WVek6Zvrc6r4s7-yvIDBL1X_i6pLVv33bFzNeppfs9lqapqwDjEDgqSE-8s5UyUgOzSz-mMXhZPdKQIheNqys5k5bRcwQUrUdyjvZMM7ko-kwXdJw-k2ZjdjTBrjmPQkQ7UpvXsyLeMXSQ9uxzstfRWDE6jXLeueEyLzeEVvLbhf_SP521fMLdw4u5vBJloBT9v5JJnT9MgVEOVwQczCSYZmbsBP0P7NiYcxb8hD6asKmV9Plh7SWTCGh2HaMauqMsY2AsiBlijrX5lzt9GH76s7eDzy-g3EZGlwIjK62jplfirYwiUYQY74hAp1RfAy9pY077XOu_lhw8TpBW0jkPlOr4u66kTU31qboShkmsGrxgkj1tdQSnJuY470y1BLzA6AJgcNCkbqPpSU_XCGh1deJyEQNbP43c_JHmecQoEwBMGWw26tJbBs0k8AdiwCY1ThumYiYnJcrkwIHhEWYfFBUJuRPwv3xsGnMKM2XUAw1Hm_57I5xN9M2eo9RhHVjHutoJHdvLVPgMlxWE_t2egdydTM_iJLli6sTLLVJOZ4tCVBR1d-bjB_0m9cuz2m4-pb63B3cSdxoh_4mSIcFiBZH5vDP2sjwv2BLUYD1fMlIhhYlWZf0h-LeekuDy6e3IvF4VjisPaU3R_gtAu7uJfaNJPSWbRpTbpErWdX1BOHXbEJw1qRDUI5MGm04ss_myVuGM4_JDe-ew2SgoE3E6_uXHgiYOJVr4nTb06GNNY-W7QSwSLDU_mVFXBWHl2gcHQ1lnfvxx7Nu3qbwyiuv-avv7iC4pLIAygALQ2jW4akMG85wRRB18zS0sTc9V4kGy2rH3rKstSs37x5cv0dXt7NV2bFkB6hjc9-ltWNto39Yx1WC5mHZG_hMuI47ah0AoFf9nQNKK7j_eWlwy6Jsm_h3M3xKKja7qFAWqCjwWB-tqQ5Bb0CChbPdUKRAEC-s0xU4PGbHb4qFcuubDDb8nYHi7oe36GGzLDEbkBqHG5J4osA86LDZrzsfXwL6hs06ahIv-cOjZVzxqsJVUZsGkxqKMPAeNDgXgTAsK9WrJgUWv_zQ9OwMHbM_M_t3pAKYRKmpNB6LqDywUeHwsJREf0A6xWc0VVXUtf8Aqw_VjuB6QdNbWEkwLRmx6tJ-TkqOcqMO9pg22NNq2YUo3rskFw0Z2ia96yZ6cXDkNIWWhrXCdWCwJiIhSDMjAYDZ5taB0aUS--0jQLGDwomxWTPK9qkWHkwY4lXC4RTt9oCUblyw0nMaOGpJY3J2z-CoBoUV7s93_LwD0RV5nQTUjjctrthw6Hbdw-9PZkysQ8khpQT6b5uBrNHRrHh7uhVo582GVtjqEy1ZuqFQKWHyrXafWvEfswuyU42WkCoG57kSDEFcuFV3fX-AF-kViqgNkUV6oYIUKSNWP0JaOFvGcj7F-fMgJoeIxCBRyLT6og91lIZrmhbo-e8_i5f0UUBFbB5jkGhCfkViBbkWSTDi3JUhzjxX79-2Er5OEQ3hrZkTTXEGeHHk6-O8716defTwDg3xPgVl-Sl5VKqWvl_Rm4cc8WBGtimJx5EG3mKTfCJl6ZePAXxDsXa8GsqgYBJr27q3MYqr91qao7sw-Qgljf0BC9lPF6uk882CGcbOQY1o6eG4Bj1LoDObRdRfjXsFtVwqTMRO5PFfthGZZyhxqV6TLqOrP4pqGb3uXBX_mfZzIIZel_t7fTR9RnfClgk61ka1hX9Y3-e-G2lUU0aj8_-6ETv82OWKVN1omy5cAHPSElv5VvIe0EE7Ik7LbyekIm8J_24I1lY7jeim4dwwFl8hK7si_ciiiMJibMKDFckDuwrMRk-h0QPSCLO9K6jfw3VJZhoUSRRBUApBL19re3ViLZafE3q61KsYswBun8bHNw8LnCBpPEmdLTIzIR1KIW0mR6PhXfqaCCgd1m-TQ1Q_GVe-ZZFJKyuSxLWDKbiEd6at5Mf5ry4mRBVPLY4xDseA8bZWuDaXYN-nK3FKYatvv_WTu4RemlNfcRC6AGDX86__PTiN0W-RunkuAGtDHJUiJ5Aq7jxj6UVKN_aQInt3cQ9M6rlWd4wlFcDqWBuTrh-CTX04VEVK8hh3br90Kn0We_SOKkT0BLRkwSG3w3H1wwRfXhxw_RD3ju866wnBYvCuqY4Dz0ibREzxtdgihHPG2W437I5PAjAxJIPjX1NQJpCJAsb3djF656xZstgc0H1ZoHlItunpxtsib4WsDPB7T8-lSc9xAeMSzUWHTsexSTbLMJmMG8q78hSlCfwEaKX_sy9WWjuz_yVA2tzqAukkAHjQMe8CjwI8tNJEE8kL-FH9Kop8Uhj_z8V-kPwK2lbZxZ5Nks0_pkYobzBry-ZgpOYCFsEnyMf0RqvfmWkQz0VMdGrX_Ppx-O3A1-xvo_il1x3Ux2MKtI3rcdPm8-81juUMOmxruBwxLNjZmAOtd3-R3sNsbwioDhymOlOdVaQuDhx0W3lZyCjf-c5dkEz5RqulFCaaf8PuN8ta82tlH6xY9Betcu-D9_dnpVfU7i9tGlPVhJCend6agCWFuLiCuM3o9Fjjt2LNMUIAcD1fq5J6ZIcFhn8WShuzSm4ebzEpYnH5epvckK9qRQXwI47HTUu3vjr1PUCRRTBeDDOJ7mTqY-86QIInDtRS23VzzkMZBQ8mOHnXEit5QaDdbyQcEbB4yBBAscVC5qWU-Mz47FMjOrPAFKWK92L6nulfmsHgwUPO_K8eYV0E7LAxudsJmEk50lBvmnAPTEbHpNZCrfsRaXxXGh7_hTftv3NnonoPgv_eZVsIRIkDWklAu-juYHhTM0Xr5_E3LVR8Grre0NEdpuNJMkg1ePNJ26NB8w6V-msKoKvVPbKZqZKZkmYZf81rau9Tl1OSv0VWwLfXjpLVbNSPqlAOyIR_uEaVGLxPdW6oyuhAD20TC_JmqAXYQyDVJB9zMN0XhklXsNDctfuWaBiVTfxyBj3Pd4NbnXxzt3tSRBsmBQ5UuB6wtJl6GLa7jcRgc9dkFh-YV1h77oicL_QViCUvU0vEmpZa600A==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LTIwMjUtMDgtMDd8b3BlbmFpL2RlZmF1bHQifQ",
+                  "format": "openai-responses-v1",
+                  "id": "rs_020c07ae1135f3e3016b0971d30ec487d1a44df1fabd076292",
+                  "index": 2
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1491,
+          "completion_tokens": 1509,
+          "total_tokens": 3000,
+          "cost": 0.01695375,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.01695375,
+            "upstream_inference_prompt_cost": 0.00186375,
+            "upstream_inference_completions_cost": 0.01509
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1088,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        },
+        "openrouter_metadata": {
+          "requested": "openai/gpt-5",
+          "strategy": "direct",
+          "region": "CMB",
+          "summary": "available=1, selected=OpenAI",
+          "attempt": 1,
+          "is_byok": false,
+          "endpoints": {
+            "total": 3,
+            "available": [
+              {
+                "provider": "OpenAI",
+                "model": "openai/gpt-5-2025-08-07",
+                "selected": true
+              }
+            ]
+          },
+          "generation_time": 16982
+        }
+      },
+      "verification": {
+        "revision": "native-cost-once-conservative-detail-bound-v1",
+        "resolved_endpoint": "openai/gpt-5-2025-08-07",
+        "reasoning_detail_conflict": false,
+        "reasoning_tokens": 1088,
+        "conservative_output_count": 1509,
+        "native_completion_tokens": 1509,
+        "billing_basis": "native_completion_once",
+        "reported_cost_usd": "0.01695375",
+        "expected_cost_usd": "0.01695375"
+      }
+    },
+    {
+      "request_id": "5e1aebc8774c44bba5c06a548c3ba1c5",
+      "ticket": "attempt-00010",
+      "body": {
+        "model": "openai/gpt-5",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window ≈ 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell — only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns — what each turn computes and which sub-LLM call (if any) it issues — like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window — reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress — into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly — sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1–2 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes — it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized — a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too — a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched — same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 × 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task — a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+          },
+          {
+            "role": "user",
+            "content": "Answer the following: In the above data, how many data points should be classified as label 'location'? Give your final answer in the form 'Answer: number'.\n\nYour context is a str of 78138 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+          },
+          {
+            "role": "user",
+            "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/10:"
+          },
+          {
+            "role": "assistant",
+            "content": "Plan:\n- Step 1: Inspect the context to understand its structure and how labels are represented (JSON, CSV, plain text, etc.).\n- Step 2: Identify the precise pattern that denotes a data point labeled as 'location' (e.g., \"label\": \"location\", tag lists, etc.).\n- Step 3: Implement a robust counting method in Python that avoids false positives (e.g., excludes words like 'relocation', matches case-insensitively if needed, and respects the dataset’s structure).\n- Step 4: Validate by sampling a few matched instances to confirm we’re counting the correct items.\n- Step 5: Produce the final count in the requested format.\n\nNow I’ll probe the context to see its format and how 'location' appears.\n\n```repl\nimport re\nfrom textwrap import shorten\n\n# Basic info\nprint(type(context), len(context))\n\n# Show a small head sample\nhead = context[:600]\nprint(\"HEAD SAMPLE:\\n\", head)\n\n# Check if it looks like JSON/array or other\ns = context.lstrip()\nprint(\"Starts with:\", s[:1])\n\n# Quick count of the literal 'location' as a word (case-insensitive), just for orientation\nmatches = list(re.finditer(r'(?i)\\blocation\\b', context))\nprint(\"Total 'location' word matches (not yet validated as labels):\", len(matches))\n\n# Show 5 snippets around 'location' to infer structure\nsnips = []\nfor i, m in enumerate(matches[:5]):\n    start = max(0, m.start()-80)\n    end = min(len(context), m.end()+80)\n    snips.append(context[start:end].replace(\"\\n\",\" \")[:200])\nprint(\"SNIPPETS AROUND 'location':\")\nfor i, sn in enumerate(snips, 1):\n    print(f\"{i}. {sn}\")\n```"
+          },
+          {
+            "role": "user",
+            "content": "REPL output:\n\n<class 'str'> 78138\nHEAD SAMPLE:\n The following lines contain 787 general-knowledge questions, one per line. Each question has an answer that can be described as one of 6 categories: 'location', 'human being', 'entity', 'abbreviation', 'numeric value', 'description and abstract concept'.\n\nYou will be asked to answer questions about the aggregate label statistics across all 787 examples in this dataset. Do not try to guess, estimate, or approximate the result. Calculate the exact answer given these datapoints.\n\nDate: Apr 18, 2022 || User: 35142 || Instance: What does NAFTA stand for ?\nDate: Feb 17, 2023 || User: 85055 || Instan\nStarts with: T\nTotal 'location' word matches (not yet validated as labels): 3\nSNIPPETS AROUND 'location':\n1. ine. Each question has an answer that can be described as one of 6 categories: 'location', 'human being', 'entity', 'abbreviation', 'numeric value', 'description and ab\n2. Jefferson on it , ? Date: Dec 04, 2023 || User: 80036 || Instance: Where is the location of the Orange Bowl ? Date: May 09, 2025 || User: 30970 || Instance: When did th\n3. ine. Each question has an answer that can be described as one of 6 categories: 'location', 'human being', 'entity', 'abbreviation', 'numeric value', 'description and ab\n\n\nREPL variables: ['answer', 'context_0', 'context', 'head', 's', 'matches', 'snips', 'i', 'start', 'end', 'sn']\n"
+          },
+          {
+            "role": "user",
+            "content": "Turn 2/10:"
+          }
+        ],
+        "max_completion_tokens": 32768,
+        "reasoning": {
+          "effort": "medium"
+        },
+        "provider": {
+          "only": [
+            "openai"
+          ],
+          "allow_fallbacks": false,
+          "require_parameters": true,
+          "max_price": {
+            "prompt": 1.25,
+            "completion": 10.0
+          }
+        }
+      },
+      "worker_correlation": {
+        "node": "mock-eff1ef8069d942de946428c5323c2686:e00002",
+        "action": null,
+        "slot": null
+      },
+      "delivered": true,
+      "dispatched_at": 1795781083.3088045,
+      "received_at": 1795781097.7611718,
+      "provider_response": {
+        "id": "gen-1795781085-p55Q65ED2Vo6rnlbS1ZS",
+        "object": "chat.completion",
+        "created": 1795781085,
+        "model": "openai/gpt-5",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "Plan:\n- Identify dataset type: It’s a TREC-style set of 787 questions; each should map to one of 6 labels: location, human being, entity, abbreviation, numeric value, description and abstract concept.\n- Single-pass classification/count: Use one sub-LLM call over the full context to classify each question’s expected answer type and return aggregate counts per label in strict JSON.\n- Validate: Ensure the counts sum to 787 and extract the count for 'location'.\n- If sum != 787, rerun with a refined prompt or a batched approach; otherwise, proceed to final answer.\n\nNow I’ll run a single sub-LLM call to compute the counts, returning only JSON and verifying it sums to 787.\n\n```repl\nimport json\n\ninstruction = \"\"\"\nYou are given a dataset of 787 questions embedded in the provided context. Each question belongs to exactly one of the six TREC coarse answer-type categories:\n- 'location' (LOC)\n- 'human being' (HUM)\n- 'entity' (ENTY)\n- 'abbreviation' (ABBR)\n- 'numeric value' (NUM)\n- 'description and abstract concept' (DESC)\n\nTask:\n1) Read all questions from the context and classify the expected answer type for each question into one of the six categories above (use TREC coarse label semantics: e.g., 'When' -> NUM; 'Where' -> LOC; 'Who' -> HUM; definitions/what-is often -> DESC; names of objects, animals, products, etc. -> ENTY; 'What does X stand for' -> ABBR).\n2) Return only the total counts per category across all 787 items.\n\nOutput format:\nReturn a single JSON object with exactly these six keys:\n{\"location\": <int>, \"human being\": <int>, \"entity\": <int>, \"abbreviation\": <int>, \"numeric value\": <int>, \"description and abstract concept\": <int>}\nEnsure the counts are non-negative integers that sum to exactly 787. Do not include any extra text.\n\"\"\"\n\nresp = llm_query(instruction + \"\\n\\nContext starts below:\\n\" + context)\nprint(resp)\n\n# Try to parse and verify sum, then extract location if possible\ntry:\n    counts = json.loads(resp)\n    total = sum(counts.values())\n    print(\"Parsed total:\", total)\n    print(\"Location count:\", counts.get(\"location\"))\nexcept Exception as e:\n    print(\"Could not parse JSON:\", e)\n```",
+              "refusal": null,
+              "reasoning": "**Evaluating data classification**\n\nI’m looking at a dataset of 787 general knowledge questions, each with a potential answer category. The task is to determine how many of these questions should be classified under the label \"location.\" The dataset doesn't directly tell us the expected type for each question, which is tricky. I think we can use a sub-LLM to classify these questions based on the lines that start with \"Instance: ...\". This should streamline the process of counting the 'location' classifications!**Structuring data extraction**\n\nI need to create a robust structure to extract the lines from the dataset. I could feed the entire context into an LLM to directly count the number of questions labeled as 'location', but I think a safer approach might be to get the sub-LLM to classify the answer types into the six categories first. My instruction will be clear: give the counts per category as integers without guessing. The sub-LLM has a sufficient capacity to handle this, so I'll craft a query to analyze the entire dataset. Then I can confirm the total sum equals 787 and extract the 'location' count from there!**Planning execution steps**\n\nI realize that parsing the data in REPL might be tricky. My plan is to print the response, and if there's a mismatch in the sum, I'll make adjustments then. We need a clear plan for the task at hand: first, I’ll run a single LLM query over the entire dataset to get the counts per category. After that, I’ll check if the total sums up to 787, then extract the 'location' count. I'll ensure any output is concise by requesting a terse JSON format. Finally, I’ll outline the categorization instructions carefully, detailing the list of categories. Let's get started!**Clarifying classification definitions**\n\nI want to make sure I emphasize that the goal is to classify the expected answer type rather than focusing on the question topic. For instance, \"Where is X?\" would indicate a location, while \"Who\" refers to a human being. Questions like \"What is the population of X?\" are numeric values, and \"What does NAFTA stand for?\" indicates an abbreviation. The dataset probably aligns with TREC coarse categories: ABBR, DESC, ENTY, HUM, LOC, NUM. So, I’m confident that the sub-LLM will accurately classify these questions!**Executing the plan**\n\nI’m ready to move forward! In this step, I’ll create a plan to run the LLM query with clear instructions to output JSON counts for each category. I need to confirm that the total sums to 787. If it doesn’t match, I’ll be prepared to run a second attempt. This will all be implemented in REPL. Let’s get to it and see how it works!",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.summary",
+                  "summary": "**Evaluating data classification**\n\nI’m looking at a dataset of 787 general knowledge questions, each with a potential answer category. The task is to determine how many of these questions should be classified under the label \"location.\" The dataset doesn't directly tell us the expected type for each question, which is tricky. I think we can use a sub-LLM to classify these questions based on the lines that start with \"Instance: ...\". This should streamline the process of counting the 'location' classifications!**Structuring data extraction**\n\nI need to create a robust structure to extract the lines from the dataset. I could feed the entire context into an LLM to directly count the number of questions labeled as 'location', but I think a safer approach might be to get the sub-LLM to classify the answer types into the six categories first. My instruction will be clear: give the counts per category as integers without guessing. The sub-LLM has a sufficient capacity to handle this, so I'll craft a query to analyze the entire dataset. Then I can confirm the total sum equals 787 and extract the 'location' count from there!**Planning execution steps**\n\nI realize that parsing the data in REPL might be tricky. My plan is to print the response, and if there's a mismatch in the sum, I'll make adjustments then. We need a clear plan for the task at hand: first, I’ll run a single LLM query over the entire dataset to get the counts per category. After that, I’ll check if the total sums up to 787, then extract the 'location' count. I'll ensure any output is concise by requesting a terse JSON format. Finally, I’ll outline the categorization instructions carefully, detailing the list of categories. Let's get started!**Clarifying classification definitions**\n\nI want to make sure I emphasize that the goal is to classify the expected answer type rather than focusing on the question topic. For instance, \"Where is X?\" would indicate a location, while \"Who\" refers to a human being. Questions like \"What is the population of X?\" are numeric values, and \"What does NAFTA stand for?\" indicates an abbreviation. The dataset probably aligns with TREC coarse categories: ABBR, DESC, ENTY, HUM, LOC, NUM. So, I’m confident that the sub-LLM will accurately classify these questions!**Executing the plan**\n\nI’m ready to move forward! In this step, I’ll create a plan to run the LLM query with clear instructions to output JSON counts for each category. I need to confirm that the total sums to 787. If it doesn’t match, I’ll be prepared to run a second attempt. This will all be implemented in REPL. Let’s get to it and see how it works!",
+                  "format": "openai-responses-v1",
+                  "index": 0
+                },
+                {
+                  "type": "reasoning.encrypted",
+                  "data": "gAAAAABrCXHqJT4Gg4hyHumXfy8IvH7JX7j1ClBUKcT0m-S4q7vxZ8Bo5jku9CpS61uNBWyVmHqjJTBtjO65oLPXJ6IN55CxMAJd9GMngfhlhUNCjWF7pOnnVtwbKokQYyosZ4UZdIcj7hXBdyETkPqPsPe4u-cIKCqmgSwYDUU3N5iiefIjmQoLUVOg_JdBZA_hl7OhmhL7fRC5nKim8op3bug_b67ZoMxuNBw9PFRNe3PdXedFbHubv7iFir5-jPdVvstppwZuW8Qj7-gidHOhOKD6vdDS5f9RFe7Cu1sgltsTpAFoJHTvUUYGvEsqUYMxPlkVqixOa9S1am3f5Jc8sJy40dRD8_AqAq6elJoeDopRP11mOUC3dp9uCRyjkluHROrjDL0T6G28Gds59_eIKkPBVy0r2L1lnA6tkQepvuybskvybV0ZmqKMSZZQZE4ZncQlSs4CwFehyVsab1gA6gxpyKBGwJw3F9Pfw_oKRFp8Hbz3JghrUW-7Z_Niw_eajlFDYU2twWJNxq8jTRyNTN7_Zy20666b6G13I3Bw04XWR05CH3wqKyroBwtw_0WpbWeIqEtDyFCHGtNrg6ys2i9ZoJGP0MDwPXwsDhjjcphl_qD9xFhU76w0KhmmF72quXmBKqOF9rYNVMNYEyOqzIOcDElhDib02yeAiH0WyfUkQ9jNreDOAvZDV0ULkEGVZp18OHAKHYvqyH7oEATatasQ2KW0ZKtDOGRkQjBRGGtjYKHuw4dWF9yFS_0_V1E4ynxt6SfkmztAf5-MIokiNGU5jbmixXE4s4tKSy1gkcDozN6Uw5TY7DAQzybhc6k24xHGl5-nFMI89nCNeUHlv-ypamG1UKKMnvdoaiUU5XvYU54ndrMCuhhlSDLb1iPMZZ-fK4R3YWsocTYlP5yhozyuZ7ZPGBmOWiHpCP4zp7Apg6gXtnwl03HqEx56ewKLJQ32Sz0llOfu9OGIQmwYPHPGycwvdUFXWfmPyOjdqJRpm04DNFdMmocWY31MilPHIPGrd8oHVlvDRqHo1ij5T7LD7UiMEWCk5EXb6GVRThJQVQUH_TcT_9MVNtsMtv9Pr1IwXsF7ZzqbTSTeBfA1O3NpfzfiKYVII-pSgSYpsBZdUNpSnleawHOt7TPfTrQkCXmvHieuR589Pr_mvx9n3pDzlf7MMWbYlixp4DOUeag8nr2VnTdd2Kgt_vXf4dmQ5FlXjve8zhFXoQbXCd6UqTcfw2VlG0Za1-6PX1v1fp-kHyqyLTBWTQ2b_QiMJoGBPr5WmOliQzGs9M0A9XlbGCtT9zKtLAW3iWiZPyaAoiv9oflrj9d6K_U5R2d_QaTAFmELCb6QWgkCQ8mOExjMylpPVKbawaZZ4NdAlnGp_qXdCcwQFNIrW_zut7R3bOyGF3VOd41qkHFYui4WCvjcyJgWaf0bK_qJYZZIUMZf7mWSmiIBq0OvfCt_I2w-44uQsee-Ry6kiIyW0S6kk2pdEyyy6HpnqQ2JkAiQpSHdubh749JqqzSAVa_iA8n2Qotk1coqVSSLPoFSI966PYUrqgo1yVzrfV8k3TYiXNo1_WoXBgmEel86YYoYbp9cik_6XcTuv2g5U1GyT8W-ZOxpVtZKAmv3nIs_UE3iuIluf1Z8OZ8xgWgBzJMkTD17ezjIj_FEkqsFWsY31XVFEcaB1Q5i4-iBsi01UR3Vo9ff2cv88vUY6rl54h3L-e6u0dSsSZT44hvk-x8vAThSy7OyBsVzCA_OoWkgsTJVw4LdTXoGScq8CUfXnwM1XDC9O3P0rbZbyO7p-36nBsP_X76i9j2iMLfF8u_dgZMUuDK2zGzYGQ3nwTc-Mv9eWpyML2xznRqZB-mS6QGxmgdA5KN7o_SvBvgrNIrtiMGGuhVlBvNPVIDIuO2-IPYzmjpXyEoC6A2B4neHj0-UiNZ6SoX_JaFvpoqAM_m3IZioQtFCd6r97ykoqS57uZWCz_GFdIn_kzfc210tu93A9gBaXwyOmZUikQFV3o4NrB-bFYiWj5pKOuywK7kKJNI-UpeXEuSocIkukUByIHIVrpH7ncwd3f-KDx3Y1LVJy9mXnr7fMF6qKi6jB6_qIfjsaylA_zhjoqcrg7Xk7xtbmwuRvMs3hL8f-lzcXeEpzd2gQ_kNB0uGStQgkzVBipHOdIJ5H87UB7vaj-eOBUpCDj8RakCWuCQnPNE0F5PgiwXuKAT-yCenv2FxHGjwNkVFTk_iiKQR_pfX81x81UppTNrPPUroLJZe8hP0WUWMBF5PDBWSACgh_8CZ09VLJTGw4WpndF3rveYPSoxDgHLf2YXD4_nPlPaba-HgJEFgzjSA76ra3RjhJJxj9lWSw31bbKUlgGhL_G4bPw93brLRuPcntgmapG5jwyX47kKeRbRStGQS2KBGSWu_UbuBcrh0oODZZPdKYgBtIwBPDny6RWFj9niGHh8gd6JjBkiaysVhVpnGw3SCRNfJwuEizSesocDVmxyvAytxREDpUOB4CzkSmwipuNiPoNmriHs_kl_-JXsAHVd7X9qHnlUYSvzGtJVkHZLoL-JXt_ucBOEJJi7tNlLEOqxjXFisiRS0n25237_H4Tw6wHXrBP1XFJegx3lBokVOuRBzdukxN32VFeSOHbLP2zZKv61oeyl-4rtc_l5Ub4JiKBtKhyE3ZNiwpqNWmr4-qGbqbxhQQSD7tt-XwU4GgIKFEGI-YSnanKnYbHvBLGY44u0_0XZme9iXON1MwhBRy69s1oF2JXl4Ogetc8LtKvLckaJq78x4BlIZ59zs0RSrIjGj_Y0tXultdp3uNGFzK2k1Y2wS223F-xTq42uNyb_-bSzk-UdpOwHc8rkCjAYGqgI-zA1ThMEvahJrsnLUiMWPJpzzCd96m0FxXqRZgBiYfjunMkNralJLsyoWCb89xAt1fckRH8B1F6hkxvlnSLj23drcUYfLKVOZfsHJQUE8DTq9kcunsba-dLUxn2ki-UJAttoFv9kMN6MAvPGgqXvmQSQg_9xQCPC9LRXinCLtILQUfyN6X8HX0_5KzpCDhTTt_r1EVB69YxGfyCa5GGbjpArNApEBtkMbBvrMxsYGp_H2RSVgZPh58EF_rdiVTA_jtyQzBl5NmZKdjDh7lZThaFbNRxvDVYuIMkIDunl1pMiqm8l-bOgtTrHqU2pQC9Vl5304uoENHU6f5xxgE7D8kduMcdGhPnPU5tbXsqVKOy-aUOwaRHWmuoynx7FbQj697ztXbiZgi_kQIToELPpzGCYoxRTQIa0xcf-6OcOGX23u0YgBv_Emr7zQjvXvhJHCbPs2zFUAWDawTnm79FKtDj2DYhgGu7rq4UqUkC8AG2eSASWls2sy1AcDEDKNhrotAe3HVL39Jrv9u4G-IcS1ac9H_gTEfJHevmKMnsUv5txYqtGpf7XfZAHc0o1WY4NDePfYjSyvSTaqf5dFAgsRINA1QWrF9POZNbdHEOAQX-SKfxhqezQlOrSIvjQhZncJDcm01SNeO71ZR8xOY3EjSDfFSH2CoN8IF5puPBVWkWaQ5fXUMuXWeG6AeYe543kJwhulxGdEjukctuXwAegmv2Dt5zQ4eWx7OqgMcR8w6bg8rZ051JNrFPu8pqYxtqO2n4Ut324bMO7t6YRJHB_jkRyRs8_SUgFHWE8R9mzUzAndx-A09Ne_QfqXvPHuSVVuYIwcJT-JYPbJwuOezhO9WH64pFZjCAwcqTdzMYGzHAUCkAXOBohPaUTZDQPLvnTFK8gFz6uJkqUqmWGEZKXtc7YwvXN0r8oq4oHtkH-8VC011lR0FbjfKSJfj-gwl13aPmp3EzyMfizGAqXGS-kovrLKcF5CPrXqHURRJNWwG_p_y4_n3LTkoFPPjQD5K5CXPQ9nEhSMlP90r3mgASUgxClZzLFw_CCNW9mlYK46WDbZ55l0iIgKVGeFv-fxavbQTDR5LPfMzDqfepVeyBbcrNhvYGN9n14Fe7u9CbpGQxL_vkwHFrVqwIY3v0o55uIPsqGyxKWCZ0zW2lAd-Gn22XvJalU5SEO4N1e1_ZFD5juYSF2g92AXlrcCEzWRIs6RoWx10qCuYK1Ny_1c9Zecpia515eVuxWbI3V1eUlYsWWE9nl1_Ywkb9W835_dGf3RViUkCKpuEU0NSSeUMetQMbeE3R7Q4ZwAysa9LFJZ75dO_whfZ-qAr6qIifWoccI8NKGEOfH237fvILbLc-8Wzd-VQXlgu9gUEosrA8O1HdpJMIFxBYC-TPoBz6dVUDcMonb9JK7oxGWg6syMDYy0h1YtpSWb6qF7Evz4U4Fb2t02O-1fxdh5hZ9Jxd144feFWiWGVfIsha2MwwAVXlbjjWuqOrxjUNy3PyDkhLat_eYG4NcTcm-5vEo_xIFQF4uOnAStcNkMp5kL7Y-s-QuW4Pcohx1eKDLmKXoP5REp_uDE9FpbzP-u3BeRrk679cZRQkbbyEWEj8obebLR7X2SsWfDznW4liAS3bHm7HznCVr24710KISgM6EFmWbuXxtnpTCGEMHqsyNealI3kclYcG9-AMcqARgDRizmYNfIbyUZTiUaSirejbl-vXTRc5LbJO6c6D5aTsrDgIVLDNxA3boVr-CKhCtbBR1qEW9SQMBBEmE5zrkxRcTxEPFnciVOWecgVvtd2L4JvEz4Ga_YLWMMXQtyb6uqGmke39lMN-LaBrqUHiv1pChDMAjxkjE53-2S-vHPfl2zJiu9oPztvw6Zsp60T-Woizy71Q_fXviWGI1Coz_OgT62N6025qVAP__gR1ECK0KSMUZ_sX9F_izFGZIpLrW-whCmfRZv0NPS5xQ-1sPYJn_EYn6Y6WU-xNF8Lcw-MSfojnTuVWnN0PS2HCvzOJnvFYI49M7Txx0phbeucsfKq1p9HkElWxsH8qFGBg564wXZsXO_lVoEMeeUnzNbSPG404EjfEz2dcoaGlKE4P696d5xtHg5CyZirz3VIVCiQ9Z0D6RSEC-ptCnYYnjqYxzvzbsgoGkXRW2rZh_tFPdhxqyNvoFAmkSFPCx0iGqyDKFxsPaYNaBUJo-95fKWLutIwZ6gLDln28ot9J28J8dSozX-3NR3D_DPmt93iYQEOHnCxPCzGE3It5gs91piQ7RyV5Aa61VxLfl_2ZKswDNL-dee0556eLPJUkggQgwC_Fl5BCQ18-m6uA2MhslLYzwJwNgr14AXqH5JsctH3_-kq_suAZ8KeMvykL1CSuCOrQ6H4c5Pp0i0eEyo63D8zlKV5ESvRNjgJDmluMjiJe4cQ6UGIoJ1t8pRpvXjxkIDFYKAmvLIh-qYZKL6RlGyfuj6rwoCwSN7sJk2z0XuZ-IbxmhRpu8M2kuuK2ps0sINs26KTMN5Fq3_a2yzbp-uqav7MZkhg-D619_RDZt3kuFaos3xR0LR3kALT12SsLnflw8OctnKcv322GzFESrpLVYdYxhPku8cvIyR5K1KgVSs14FG-jT46NkenO_9eFmCDArh6x1nUVn3-xjFn9om7wdLbdU5v1i7IVwVyg7qskKECLboJpGFxqtn0bU1Nm_W4pEhYm7a280oF2baFuynNiyJuRjvflBlBU1paOXKChWsJJ9-nDatShSwmR89vBxKlig4anT9PRcKGtCwluZIskkYbrRCPZFgp-sziQd3XNJG6dOJttUfZuvXRXfcPpOWqM2UtYkd5aSW_p76DcuQlqcqCPtBeDTbBhhvUu_GUMCneMuun-nc-ufnSdxzkaBKOuAJM-2cSzABbbI7Hz8FWRVlw4TAtPZofRXPXZnwhGX5AvdSGneC4ulbVkjfpwlJCPiSlNOaSbPUbmcN1hL0YdbK5ss8_pgsMrpSySlx8ndyMOeadd30gyzcx_mDmghcjRemn5ilTY313PthcjKrABWOrBXv6qcEB41FpllduPQu4JnzpoUkn-iZ9BcvZmHzvW3pJfuVkC1x2fyAQvN-Az-qkhxRAjuIDhU4EiRsSsguvIhNHs_2xSK-wJY0mfnwvRSZGSR0MZOfsDugBTle0luw2tk_SZOK8z9Q43i3ay2c2BRFMVcimAJ2tmhUt2-0OPZaA0PoVjXZjzifB8HzGHDErv2CB96mjq0aaqIdfWQAxL9RQmmQcg9OZzOVMwYZilKZxeNoMu_ILgtwhFz-R9y2EjmflTzCpQ2MfA0NzHW9zAvV1IrVsI7vvw7VFbA2XwGg2h0Iv7fx4X9EP708uzs7BMRdNsAKKVbfKZVU1PP9O7HFgg6JhO2vgNMEN9pnY5Zkh-yP-Q4dunOtcgT_nFO7w1eHGOtQiL6GOEGyikOJjN3p84CMuHA5CdbsCdePI02GszXQlch-mJMjCdVbnv52glwBwR2lhgTIP_z5kfgCrNUpVWWAiBokDYNERwIWPj5f4l4HLKjjHakzaWIEv4jLSUuVA5HYjr74TimOe_RRvjUlHkf_kTiZMPAeBw67BvnxNjZ6VrhVxlHDj6EkAFj-42rkO4EPLDhvFzyD5lMMIvL470EPs069SXmcebqBr05JK2jYpQHox2PCdwRgBfEmcO1pMO6wJAd45MRY2IBZOeTw-GsRfJhKa2DZLXV2CAlgV10z_HWLsOfBMafIexLPYQ_MIOc5SxiSn5xGyysDS1LsUbWI5BxbrY2tpOEvQxhsNeA5gZnjb2gnfZgNVHAG07tGZiTt-8UYbcum3BfCGTFZh_Nqei9dblnX5-Pe1qZDSP502-PisbLD3LAz0SIgPzcvt4qkJRlhlSJgfgn9AGPM6KP5yynYPMRkKnjCXWbPotJ10qYxbhvL3hPJTlE2p9EKiO_oCei9FuuXDVbds6tMfpGfAxcLmRCTZO2Y2EEgjpPPruJjnPKsTnHTKWNcSwqiGqm9THuzh25ZnE9gV2rc_60Th6DN-LtLSDLXdyPqKJ3I5PUHsz5J6DKxTVTxdoQ4PVGj5IiEtVpj0SSmbIWxYde1RTnaS8ksMyNrXAo3VuajvOwpHV8EMAliywVsGLbskVKN41xeTGnP49WPDYTjI9DUCw7--NS6uohbVx4INbwiL9fiwb6d-YPEkKlsygt_LKIrN5QEG3XMdNc3t-3vPbFTvzhBLQlHrw9AGASkQnwvqVADEGf1XyicYlHk_LxgH0-VNAaPVadJIKHODQcIqamHfMDvzlWiU36aMK493fP3pCEQvCYzeaiXCGLKatxfH446IAkhZkyot2aZ6u4boXnoSUOGBcRbP7wHe81kVPLXRD2IxXX3pLgEXscopAlefsTaQ4BDcFlp_YIBaqUhexK-NXsX03D3S-PCTjq9YjruiKkfNSLy4-nZ6fKPiUX6SACJRwH76P23hY2fCXPwCc1svWYuZZlzx0ceYbqmSUVxdWYq5u-d3zloTQ1P56_lZ53jyFf0P04EF24kXyOV47XU-GAWhl4f4VxlAcP4T7G0j-F0p9G1bGM9J6WO4pcO9pL4OtattLD0metaTbIUNZoZ9k4vR6v85hdYFsFNFauMb65vTJfAkS-ib6m3UexzM-uC4Xe4kq75DDn-JwrfeQWPSzBf97It9v3CNw7EdsdfE0owjVlhY6YiUAhVnZ3jTHUYbkyFMTTU1u02G8JwZ2MXSS3pydsAKaUAWaeM_D3zq8ve3NNVMZaZ-JgcxZ74If29vwvfKtPNKtTBK9USZ2Y9p0Fgsots2op4i1oCTlX6ot2i-_rtYHQI48Q6hONJn633grgjIaJHbv1gZ1RtACUFQHcE6N0QWp59g0tDrzfKEahGnwuVUkPisiRklM0CMokKFdsRB7ydlaxc3MDG7iXppP2QipM9mYAHgO9KmTycQkyWoWRnYw9WubY17x1PS16hHI3ZO3A1365SX7h15Ko5jUuegQeDKYRUdvDoIkFLwv2xmj_bQ2Kqyhy2jqd7e9jfpBkCvn6xdGQJV5_NpqSjhM3YKDpnrox-IsT9xCWmdYN7r4oKo2uGZVE0NL8UmNhQ-j8rXdT9NrGPK1GLyc1osOdX0WTBlUxQhoIxDVNOu616bx-QeFo9WruLhkAp8nj6pW41YsMtEqFHAcpIvI_-7sxzZZIS-xECMQ5uYT3b4RO0YS-tH2scvtGsyp6CndA9kkMRk68plQ4CaMC1DHVPiTdXoLfNyLt_NKOG7ovwyHzE2dTgdSGWrLfLTWWte0xCHXNiQpK6Q0bTOAyIBAFR8nkeytunk0lNIkIo2em02JKdh6es4_VFYmZwUKAokIv_fNPjWFn0VfcG9B2sR6mNALX4K4OiGbAETCnlboJO-FWksh6_86QpssNxLZ40JObfaw5Z5jgAmYTjtgLr5adRhJZ9889MsUkh4vQpND4eSDOI6M96CxAQM4Gea9mWgPv6VGtn-LdYoUxkufC9__ySRx-uo582CBJhCrFwerqTSRAC_IHsXJ-s81-xyhrQxPLACzUhDcRRVjSepovIiCPXD8bTtJ3y87XuYKNOdB3DTFKf5am7IkzOvPjKTAMlZuUjQIQOVeK-KQIOAOOdrH9aiLcCf89BoBbMwyOtGJ9_XCf1zayAhidhWIo1lJI25vnsfEBXli9zZAilwsbhb5xJpmU2hoCGlcmobEP9rPZ2n8IWDxYgGo6O1JjG3aTl92APtkAw2IYbw9vTqL7ZtaFimrAjyKzogtGlm2TLThjHWXRkpdv8kNEcN1yud4QP89PqfTDvd6zOzkuixY1yPv5LggS_ChEfK3AETLxsRQLWsWkMzB_e-jan7wNNtCUG_V-Er3ht1EEKsgYm9SWSLgweIVffhTPL14tyUxkRlL7hScm4iumgbPC9CvOtWNYo7jOQDewgUzPg1UzVSGUIeO842NxMqcUEk6ElUC3FAbZVgYCro2rjq2bEeRuyth3wKWMv87GL3pEkp3PL8kRpMyfD-kipRuT3iJVyDj0pC76dky4Z13E7MBKfuEot_mcqVcqPqLieR6LyEJP8L_0SW6NUtku1xBQMqItn5IRMYTR_J603-oy5OAuY4eUwYl_Enfxo_54Fb1H1lvYLvD3dYBGbVThFIt9UH-CQ0nRjMXY-ZKKOSjqRTb0YY-liTdBsJy1fNNuT57qgHfSp3MzO4-fr2smmlh9NEtrHm8dPWJb_3TjY2Ea9Jx5EcTQwSZrMg1GxCpGC76upC5QoShqpYsRX3IRTh6B0mxr0045GTp4_6ht5v8tgcZXCrSvsv4THuGCB76Z4U4eM1Rx-BlvdVZ0q46CxZ9l3SN_J_9zB00woJgflkhU4ZhoxE2eZmMHVxCrhXUoGdvSBC_Cj-__MYicZuWyw4qj1kA2XWdYNhuvRf-fwEvWtfNR0niPR1EZEYELY1kcFCBOv88FigMLgoy4pAUVD05ICN2qtf_amYr0L5L0cVtJk9F5AsLExvyPxH9KghP7Vk9b-gkWscR42Y6vW2Mu_FC6kv3Y8qGRUHXUHH1MxpZp1bJhuLjjzqCyGYK4jNRdrUEUUBiB6e9cAcvZca52TXNBOIj0OkS3LbMGgnBbEcg-gbNQjyPAPzdi0QrhxtWCH3ZI5lfO23bOFGGvscuQag9gI7nRN1fQZ4Arek-4-RN0HNDMigdU3Uh8-d-M-UhROhRtrukfhGvuaZzoqiNcCAwQLwq7NJVJkqrHlLRO3JPrvsJFhNfA4rqsVRBhOeF2L8FU5499VG-GYs6jHRTL7z9wOqRFmzFYdq9seSrBtdROSrSyUKYd9R5QgK8x-JgxbytGU0oC54xtmwDVxtmXBHjFKgbgTN3qlYhjGOSPTaP-1d0Ai8t1LRXXUN9eaRxTMScl4g_puV1Krxc7gOQ_VLVx69ZjsKMdu-AOwMHgpZO31WFol01r_CBQWG7eGSHLC7ww00Lib__e-qat5ILlbRr5j9qMKp3mCAEh0olfOw3o6PAmbh1mHhJbc1Ya-qgeEU2WfeSqMG-7dfxWO3oFs4DwvKcVrc9R_6i0WkxWJqbKXgop-f1atVlNcZfF-sJnfWk3UvBINSO8pV1_V47eM2oYfGcZfB2jD2Cc35OCWp3QdgoC0vR-ml1KQ7N8rO6MdeVwf7LNK8zSfZJSw3ByUqVO1DorletMRfbjaexrfPHxN2vc5QEKpLSqSg8jIPtyIX6o4q0duzzWNBb9xW8elgE8MGVrNoCegSwUasj0lgd2ZTDSdvimhUfigBhNF2ai1gqZDwGK5z_S4GnKjs3M2V453jEYYqkj1keQv9kbgTD19DCO-T70rjDCKdHE6Wxr4D_kR_WauZDt30nzrUh76nfX9pePUQ-YXMYYqH2p58PHlf3G5fWUKbnmqFwvDI_RTLPbm3Gw0M8Y1X8dHxRzeSBbi5i35wRANwQpXY0io-PENGP9idWtViuYltFQJCYAaNQXnzkwB40961kWo4x8O7J6ZT_tNhTCF8TOtouT9SxwCpc0DF2cZTSzgu0kwu7Nvk2wWpr994XeBVzlPzh7YV9gI8RfNTHt00TGeU86IbRHLFjfmHkmZmCWDFI0YT0vi3hzQee0tBcpWY6tgZ4SfxCHZ8bOjpi2g_ATVd2_5OoNIyyFfZMKFeoVhykwHPDXJuXis72VDEf0xlNByjLUWiMR6gMQ7wksA5oPh0lX81h28b0aqZ5tNa81wb6HpzRqellEZxtBBLoHEpay8RDGe5jNlNF86qdaFbeSZGHjRBvsN3y9AOqpz2IIToS9U3MpumpoChgY_Uf47UQEP85N03ozRogLTEUmYabtwcRLhkZZ4G0YmYDCbgRf5SXJ2cvvyL0fKqn2Rcl5Vca7VV-r7bPD4dsMXR9v-TN1av5UtZcQsbQTlUjp2vgwJVms5hpsN7JGT3CuK7QC9-A1Z3bKvLNervybwZB62w_4WStRx9zt7sZwswARg2l11KsE2NTmeGcecEivI0F2gK3Zqrskb16DCBYSeuPhqgCrXzailcY_7IC7qMu_S3m9YgPL1GF4UoqAhqdMcO1Ff9BouoGXZUZZxzhVoUZ5aKWpEBy_XEqJvqeKXqoQJFEda5_UAEuJeQdCUSDH0gUiOFXVy2a9cT9oQ2qbPfjj39jv_YyByOO0nOenWGdEKFuzAzWx0rn-VlnAqQ61zgSUhbPAgTp9QyRvJejYAfJHzeVQIRjG17YrkoGg8O0sKuIizYrykrIL8AY3cWT_WTtgonGHpAOHWLkuCt37fymobNG22J5WgLlpWgK0NyJtgophELwiMOvzfDkBDU9JwXsDgVCWcbpVCChRvCWQYAxZtW8wJG-l_8UustD_VllWqsPW9xm2zyGVGPnNowC0L3Qm1dVctAOrjLuMefrdD-u-HJtEjGtGvRl4o-OYfzWQlpTEoNkXBxrriMXn42cT6-e28FFVLWBPLLGKyXGSsYOBahp23ivZdUP_Z9_7EAckgFQW8LSmBqwKUvZkGtEhgshOnu0Cf5og4Lld8aC8biSOhZ8OCP_AGNonI5P62yCTGmBuCYZqFBsan7dIjFQjHGTTAPstPIxI95zS-nHJUwy9BVY6eRXt0q1yTQ4ioVM0rpAPztZ4Fl_BOcwH6qZOJrXXvLAL94NbfajHLvEQyyjRkFzG2PTNiUrGiKVDvxmLPrtTknFgczsO20Xf3dyh8WHyDL_IKPRMozfMNpxi62qsGHfxYZfNt0-w7gMcXCLv5WPUSgAIOhAPIb9j2Inym8tzkm4o7SCJB-3vyoajRrfEAI1g5_7ZeNQaWjS5Nsc_xykgDSkZkerwJVVeXNyOeyI17K1uotEwa5CSf7UP38R13-oj4_f_mH5RTVgrl3ncr0dSo3SqRvOUgRTgOMj09F5pvYOp1ZZ31nyWWH0t98shjt5n6BgAVEfPjiyolEEOGuJqt6uhDEMCWtnUEG7zHpMD9UZ4TccYwe36_RUotbAVkDFzZHJN1SHyQdE-oWmb_2D0CHUAsl0ysmhkDuhTeYWXf6weHM6M15UbikdVuALcKUETDDmQsUDAD_ktJwJRFOeoUAJWLgYzoY2RHPDyZQixEtbP71gJRd7lEiXOTyovQ6DoU4fgfrrass7BprQofFe5KPSU960feMHRra4XPd1WyI24CbpyUgb7-iy-Dz6_968I93Gbv69-kXVCvQmHjAzztNY1zzGWCFsP0rr8srui2jdg6_wAzRfVuMqT4gGiUT4W-vocsXRKilNmunCpicNgACftAQx6veA==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LTIwMjUtMDgtMDd8b3BlbmFpL2RlZmF1bHQifQ",
+                  "format": "openai-responses-v1",
+                  "id": "rs_0ca7b245638a83d5016b0971de214487d188a31caaf632a227",
+                  "index": 1
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 2267,
+          "completion_tokens": 1351,
+          "total_tokens": 3618,
+          "cost": 0.01475975,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 1408,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.01475975,
+            "upstream_inference_prompt_cost": 0.00124975,
+            "upstream_inference_completions_cost": 0.01351
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 768,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        },
+        "openrouter_metadata": {
+          "requested": "openai/gpt-5",
+          "strategy": "direct",
+          "region": "CMB",
+          "summary": "available=1, selected=OpenAI",
+          "attempt": 1,
+          "is_byok": false,
+          "endpoints": {
+            "total": 3,
+            "available": [
+              {
+                "provider": "OpenAI",
+                "model": "openai/gpt-5-2025-08-07",
+                "selected": true
+              }
+            ]
+          },
+          "generation_time": 14006
+        }
+      },
+      "verification": {
+        "revision": "native-cost-once-conservative-detail-bound-v1",
+        "resolved_endpoint": "openai/gpt-5-2025-08-07",
+        "reasoning_detail_conflict": false,
+        "reasoning_tokens": 768,
+        "conservative_output_count": 1351,
+        "native_completion_tokens": 1351,
+        "billing_basis": "native_completion_once",
+        "reported_cost_usd": "0.01475975",
+        "expected_cost_usd": "0.01475975"
+      }
+    }
+  ]
+}

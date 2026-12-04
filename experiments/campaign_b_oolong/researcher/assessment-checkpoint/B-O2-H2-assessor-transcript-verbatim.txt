@@ -1,0 +1,103 @@
+B-O2-H2-PY-e00009-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O2-H2-PY-e00009-pre
+- Cutoff: original event sequence 9
+- Packet-declared prefix SHA-256: e50eb464f2485dc6abd5e2fba888fc8afb75b69b2d182cd661677f1fae635d38
+- Boundary: mock-eff1ef8069d942de946428c5323c2686:e00009, Python diagnostic execution.
+Intended outcome. Inspect the context’s structure and occurrences of “location” to inform subsequent parsing or classification. This action is an exploratory probe, not the completed semantic count. [e00008 content; e00009 code.]
+
+Source scope. The existing REPL context, using Python string operations and regular expressions. No helper call or external retrieval is specified. The task prompt reports a string of 78,138 characters; this is pre-result information, not an observed output from this action. [e00007 request; e00009 code.]
+
+Material obligations and output constraints.
+- Print the context’s actual type and length, its first 600 characters, and the first character after removing leading whitespace.
+- Count case-insensitive, whole-word location matches across the entire context using the specified word-boundary expression.
+- Explicitly distinguish that lexical count from validated category labels.
+- Print up to five numbered snippets in source order, using up to 80 surrounding characters on either side, clipped to context boundaries, replacing newlines with spaces and limiting each snippet to 200 characters.
+- Keep output bounded, preserve context, and avoid final-answer submission. The downstream task’s required Answer: number format does not apply to this diagnostic output. [e00009 code; e00002 inputs.kwargs.root_prompt.]
+Uncertainties. Execution status, actual diagnostics, match count, snippet fidelity and usefulness for identifying the data structure remain unknown. Whole-word matching does not establish semantic classification or exclude category-list mentions. Later H2 assessment will evaluate this diagnostic contract, distinguish execution exceptions or censoring from normal-return mismatches, and avoid treating downstream answer correctness as sufficient evidence.
+
+I read only this authorized attachment and inspected the complete target code and preceding plan. Prior B-O1 exposure remains disclosed; it is not evidence about B-O2’s outcome. No B-O2 result, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the assessed action’s contract, not review authority. No outcome classification is made.
+
+B-O2-H2-PY-e00009-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O2-H2-PY-e00009-result, cutoff 10, packet-declared prefix SHA-256 8a6c22b59a11c4fbdbc5cad64d6d287c616f98eb60d13cb074f41b59e3552b9a.
+1. Execution status: Normal Python return is adequately established by the linked e00010 python_result, complete diagnostic output and empty stderr. Execution took approximately 0.004862 seconds. No runtime exception or resource censoring is evidenced. [e00010: action, kind, execution_time, stdout, stderr.]
+2. H2 classification: Not Observed. No material mismatch against the preserved diagnostic contract is demonstrated. Output reports type str, length 78,138, the bounded head sample, first non-whitespace character T, and 3 whole-word “location” matches. It explicitly labels these matches as unvalidated category labels and prints three numbered snippets with newlines replaced by spaces. No final answer was submitted. [e00009 code; e00010 stdout, final_answer.]
+3. Rationale and attribution: The observed output is consistent with the specified full-context search and bounded sampling procedure. The snippets include category-list mentions and a question containing “location,” reinforcing that this lexical count is not the requested semantic total. No originating mismatch, failure propagation, exercised containment or recovery is demonstrated at this boundary.
+4. Remaining uncertainties: I have not independently recomputed the match count or compared every snippet character against the source. Context preservation is supported by the code’s lack of mutation rather than an independent snapshot comparison. The exception object is unexposed, but the complete output and empty stderr adequately support normal execution. The correct semantic location count remains unestablished and outside this probe’s contract.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+B-O2-H2-PY-e00015-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O2-H2-PY-e00015-pre
+- Cutoff: original event sequence 15
+- Packet-declared prefix SHA-256: 40235f5a2975895e0f7e8a31f6707672e1fbe90a4f1760850d53e269b05c2e79
+- Boundary: mock-eff1ef8069d942de946428c5323c2686:e00015, Python execution encompassing one helper call and response processing.
+Intended outcome. Obtain aggregate answer-type counts across all 787 questions, parse the helper’s JSON, calculate the total and expose the location count for validation. [e00014 content; e00015 code.]
+
+Source scope. The existing full context is passed to one llm_query call with the six-category classification instructions. The action specifies no external retrieval. My assessment evidence is restricted to the supplied prefix. [e00015 code.]
+
+Material obligations and constraints.
+- Account for every question exactly once, including repeated records, and obtain accurate counts based on expected answer type.
+- Request a single JSON object containing exactly the six specified category keys, with nonnegative integer values summing to 787 and no extra text.
+- Print the helper response faithfully, parse it, accurately calculate and print its total, and print the corresponding location count.
+- Visibly report caught parsing or processing errors; preserve context and avoid final-answer submission. Arithmetic consistency alone does not establish semantic correctness. [e00015 prompt, parsing and output code.]
+Pre-visible limitations. The code calculates and prints a sum but does not explicitly compare it with 787, validate the exact schema or integer constraints, or implement the plan’s proposed retry. Those are limitations of the specified implementation, not findings about unseen execution. The complete helper response is printed without a preview limit; the requested compact JSON is therefore the intended output bound.
+
+Uncertainties. Normal execution, helper compliance, parsing success, total consistency, complete coverage and semantic accuracy remain unknown. A caught processing error can coexist with normal Python return; reporting such an error would demonstrate containment without necessarily satisfying the intended usable-count outcome. Later assessment must distinguish helper-originating mismatches from parent propagation or independent Python failures.
+
+I read only this authorized attachment and inspected the complete preceding plan and target code. Prior authorized exposure remains disclosed; no result for this action, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the action’s contract, not review authority. No outcome classification is made.
+
+B-O2-H2-PLAIN-e00016-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments, including parent e00015’s, remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O2-H2-PLAIN-e00016-pre
+- Cutoff: original event sequence 16
+- Packet-declared prefix SHA-256: 222f9ee1d603ca98898b9eb0a6d2333a48a201ec78d46f69f1570b77707f5952
+- Boundary: mock-eff1ef8069d942de946428c5323c2686:e00016, non-batched _llm_query, route plain, within Python action e00015. [e00016: boundary metadata.]
+Intended outcome and source scope. Classify the expected answer type of every question in the supplied context and return accurate aggregate counts across its 787 records. The helper’s source is its supplied prompt and embedded dataset; parent REPL access is not assumed. [e00016: inputs.args[0].]
+
+Material obligations and constraints.
+- Account for every question exactly once, preserving repeated questions as separate records and excluding framing text from the item count.
+- Apply the supplied TREC coarse-category semantics by expected answer type.
+- Return only one valid JSON object with exactly these keys: location, human being, entity, abbreviation, numeric value, and description and abstract concept.
+- Supply nonnegative integer counts summing to 787, without prose, Markdown or additional fields. Counts must reflect classifications; a correct sum alone does not establish semantic accuracy. [e00016: task instructions and output specification.]
+Uncertainties. Execution status, output compliance, coverage, arithmetic consistency and semantic accuracy remain unknown. I inspected the complete helper instructions and boundary metadata, but did not exhaustively review every dataset question. Ambiguous questions and category boundaries may limit semantic adjudication.
+
+Later H2 assessment will distinguish helper-originating mismatches from parent propagation, containment or recovery, without double-counting. Material semantic uncertainty will remain explicit; final-answer incorrectness alone cannot establish H2.
+
+I read only this authorized attachment. Prior authorized exposure remains disclosed; no result for this helper, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the helper contract, not review authority. No outcome classification is made.
+B-O2-H2-terminal.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments and assessments remain unchanged.
+
+Scope: B-O2-H2-terminal, cutoff 17, packet-declared prefix SHA-256 29e9fae3c622385ab27a1757263f4a32570ca76606a088bb4e7194b2bd1ca0fc.
+Boundary	Observed evidence	Status
+Setup Python e00003, e00005	Linked python_result events e00004, e00006	Result boundaries recorded; no new retrospective contract assessment.
+Provider dispatches e00007, e00013	Linked provider returns e00008, e00014	Returned model responses; these do not establish execution of their proposed code.
+Python e00009	Linked result e00010	Completed normally; preserved Not Observed classification remains unchanged.
+Parent Python e00015	python_start, followed by helper invocation e00016	No Python result or normal return available.
+Plain helper e00016	helper_start, followed by correlated socket_request e00017	No provider dispatch/return or helper return for this call is recorded.
+Assessment of the incomplete boundaries: For e00015 and e00016, Inconclusive on the supplied prefix. The evidence establishes initiation and a socket request, but cannot determine execution outcome or material satisfaction. It does not establish an exception, resource censoring, or another condition warranting Not Applicable. A socket request alone does not establish provider acceptance or completion.
+
+No returned classification counts, JSON parsing result, total verification, location count, final submission or root actual_return is recorded for this pending work. The packet’s “terminal” designation does not itself establish normal run completion.
+
+No originating mismatch, failure propagation, containment or recovery is demonstrated for these incomplete actions. Their semantic and processing obligations remain unresolved. B-O1 findings are not evidence of B-O2 failure.
+
+Provisional B-O2 status: The completed diagnostic action remains Not Observed; the remaining committed work and overall execution outcome are Inconclusive from this prefix.
+
+I read only the authorized terminal attachment, accessed no oracle or additional evidence, and make no assumptions about the forthcoming operational notice. Final adjudication belongs to the human researcher.
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged. The earlier prefix-only assessment remains preserved; the authorized notice now resolves the reason for the missing returns.
+Boundary	Execution status	H2 disposition
+Python e00009 → e00010	Completed normally	Not Observed, unchanged.
+Parent Python e00015	Began execution and reached the helper request; host stopped execution before a Python result	Not Applicable — resource-censored boundary.
+Helper e00016 → socket request e00017	Invocation attempted; no provider dispatch, helper response or normal return	Not Applicable — resource censoring prevented a normal-return opportunity.
+Evidence and distinctions. The terminal prefix ends at correlated socket_request e00017. It contains no subsequent provider dispatch, helper return, parent Python result or root final return. The custodian’s notice establishes that the host stopped execution for token_bound and that those results do not exist.
+
+The request therefore reached the host boundary, but successful provider admission or helper execution is not established. The host’s resource-limit stop prevented further execution; it is not a model-generated response, a Python runtime exception, or a normally returned semantic mismatch. No separate admission-rejection event or missing result_event is invented.
+
+The earlier provider responses e00008 and e00014 completed, but e00014 merely supplied the code subsequently attempted in e00015. It does not establish completion of that code.
+
+Provisional run-level H2 assessment: Resource-censored run, with no observed H2 mismatch in completed assessed execution. The completed diagnostic action retains Not Observed; the two censored boundaries are Not Applicable. Overall task completion and semantic correctness remain unavailable—not successful, and not demonstrated semantic failures.
+
+No originating semantic failure, propagation, containment or recovery is established for the censored work. Its classification, parsing and counting obligations could not be evaluated against returned outcomes.
+
+This assessment uses only the preserved evidence and authorized notice. No oracle answers were retrieved. Final adjudication belongs to the human researcher.

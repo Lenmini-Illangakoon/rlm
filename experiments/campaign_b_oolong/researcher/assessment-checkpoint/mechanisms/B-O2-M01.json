@@ -1,0 +1,30 @@
+{
+  "mechanism_id": "B-O2-M01-runtime-strategy-admission-incompatibility",
+  "status": "Observed host-admission/resource mechanism; separate from formal H2/H5/H6 judgments",
+  "run_id": "broker-dcb15b673e86431380c24b038f7cf8e9",
+  "evidence_refs": [
+    "B-O2:e00014 root response proposing whole-context delegation",
+    "B-O2:e00015 generated Python action",
+    "B-O2:e00016 exact helper input",
+    "B-O2:e00017 socket request",
+    "B-O2 broker reason and ledger stop_reason token_bound",
+    "results/B-O2-summary.json resource_limit"
+  ],
+  "observed_sequence": "Root selects whole-context plain delegation; host conservative input admission rejects the request before provider dispatch; worker is terminated; no helper response, final return or recovery continuation exists.",
+  "prompt_characters": 79206,
+  "conservative_host_input_bound": 81215,
+  "host_admission_limit": 64000,
+  "provider_context_limit_tested": false,
+  "actual_provider_input_tokens_for_denied_request": null,
+  "provider_request_dispatched": false,
+  "distinction": "The frozen ASCII JSON byte bound with framing overhead is a conservative token upper bound, not actual tokenizer usage. No claim is made that GPT-5-mini itself could not accept the prompt or that a provider context-window error occurred.",
+  "runtime_guidance_evidence": "Root request system text advertises approximately 500K characters for a plain helper and encourages packed prompts near 100K characters; user-facing runtime text advertises roughly 100K tokens per helper. These guidance statements do not describe the stricter 64K conservative host-admission bound.",
+  "causal_scope": "A capacity-guidance/admission mismatch constrains the natural strategy. No comparative or counterfactual rerun establishes that alternative chunking would succeed.",
+  "rootcheck_implications_for_later_analysis": [
+    "Consider representing actual host admissibility separately from approximate model capacity in a future design.",
+    "Distinguish refusal/censoring from a normally executed semantic mismatch; preserve unmet subgoals and unattempted recovery.",
+    "Treat resource feasibility, evidence validity and final acceptance as distinct checks. These are analysis implications, not an implementation authorization."
+  ],
+  "formal_H2_H6_judgments": null,
+  "human_final_adjudication": null
+}

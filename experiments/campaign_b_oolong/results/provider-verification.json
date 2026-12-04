@@ -1,0 +1,290 @@
+{
+  "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+  "authorization": {
+    "date": "2026-11-27",
+    "purpose": "B-provider-verification",
+    "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+    "authorized_by": "User/researcher in this conversation",
+    "authorization_reference": "Explicit user message accepting scoped AI-assisted TREC verification and authorizing two existing provider-verification requests, capped at $0.55 total, under the amended policy; no experimental execution or automatic retries.",
+    "maximum_usd": "0.55",
+    "authorized_models": [
+      "openai/gpt-5",
+      "openai/gpt-5-mini"
+    ],
+    "maximum_requests": 2,
+    "automatic_retries_authorized": false,
+    "experimental_execution_authorized": false
+  },
+  "verified": true,
+  "responses": [
+    {
+      "request": {
+        "model": "openai/gpt-5",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Compute 17 * 19. Reply with only the integer."
+          }
+        ],
+        "max_completion_tokens": 32768,
+        "reasoning": {
+          "effort": "medium"
+        },
+        "provider": {
+          "only": [
+            "openai"
+          ],
+          "allow_fallbacks": false,
+          "require_parameters": true,
+          "max_price": {
+            "prompt": 1.25,
+            "completion": 10.0
+          }
+        }
+      },
+      "response": {
+        "id": "gen-1795764762-V43T8C0T0XudxdRWEHOs",
+        "object": "chat.completion",
+        "created": 1795764762,
+        "model": "openai/gpt-5",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "323",
+              "refusal": null,
+              "reasoning": "**Calculating product**\n\nI’m computing 17 multiplied by 19. First, I calculated 17 times 20, which gives me 340. Then, I simply subtract 17 from 340 to get the final answer, 323. I want to make sure I reply with just the integer, which will be 323. It’s nice to double-check my math to avoid mistakes! Hopefully, that’s clear and straightforward.",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.summary",
+                  "summary": "**Calculating product**\n\nI’m computing 17 multiplied by 19. First, I calculated 17 times 20, which gives me 340. Then, I simply subtract 17 from 340 to get the final answer, 323. I want to make sure I reply with just the integer, which will be 323. It’s nice to double-check my math to avoid mistakes! Hopefully, that’s clear and straightforward.",
+                  "format": "openai-responses-v1",
+                  "index": 0
+                },
+                {
+                  "type": "reasoning.encrypted",
+                  "data": "gAAAAABrCTIdTDsFwZRXt5nw-c_89hXFUIY6vXLUesNQyFr-Ydcwt-pwpl9jR-i5S5lEhrPPoHNIGtPSjker11dAK2oSbxYpp3gC3FxWegg1pqMIS_xWkE4BuqVy9-cXy_UWQJxRBUuSqd6In_7iAv9RhCyKs4zjomZJnW_Lnc52jDHcbay42D7-GH8o6LqqLSTRj3Dggm7IPPUEvGkM4lNMO6jG00GgM3QwL6tQUZjz0RDFKILR7aQ4jSUTqSYFmWd4NlUhHyNuAZ0hBP8nFQDUzgigLFasLQMrKe9KnY4riVgK5ew_UiJysZO-0LqAyhEKACu7q3V_hM_ucf7_tIxZdbhSo-LcZ7Ts7fQPqooFbEldCAVICkhfs4A4Ej3kWXoO4Lr1Qd_jvdRtGzr0bKNVaXyMk3ak8w1AYtuV72lhV40o2-IGy7SfLldP4DLZBVeGLQ5TMWzWgaf4gGG8LiA0jV-u-E93-2YSy5ttf-yaC1K9AhB_L5ZEN0ZPS07T7FAXnEo9uq7MZ10PqfZ2GRu4XLu0fOgAWAsbPk-sfPImaIS7vLyUxaG_3QCct6GKcPSS-4XxL6e4wiheS1a2iB-aguawL8jRVMWbj9rjwHlQXAWwDMYbFTOHHBR18HgcPngGG5NagShZUnzNTEbQhw1QeYlX9uxax0gY_DXNo8gczDbZqPbY_mn1FZd_25JqGVX2LZ4eQrLaERqBmhw1VK-uuhEG4CTBvZhPWUQBXhole088kbX_HdeURbLX0QQ09dNTr2d83BLSOtovxLvibxq5Lu_xJ5Ljik1tbH6xjV3sSWEQJ2qGzIcR2oQvGY-vzttiVv95trLr1mytL5AWHMU-afPOPsdl8Mar5rQJBqsLuhnt4C-5lNu_04vtAobndFIXWPbJmqIKOyMWY5rTMNmOFLGx275VMmowfzhF3L1Pb4wjQhuw7xAJ_hqcz-5YEoxxBrr4iML2ShcLrejVFLFaSfnwpH87fc848afJHhLj6OheG7jDR6GJ8SE0NXliSCFTcQ5Pe3j9hzdLF4m_0Vh536HvviLvUPawZlRGo67t0I4rbCYhENGHxjzcOiZF-gThCMEqsSzS51p0Uw-17Yo64RQ9lCq_EPHcUGTN5zX3PUAN0o2rcZPjPiMaUMbsdaPCaNzf5aH_J3CGeP_jw-BX0eJGQpMLOlkLZELjrcJadjBcJJAjZNqehjo5MZi88Y0HD1OdcRwqyenVqbbll3XaiYPAUUTfhLmpDVEra8IHwK_bS43Mby1AhW3mNh_HOchtZqGTTjzoDIR4jEWNqvHBmw8mik5RHWQaLGKrl9u2qouuFF0OVcBc96WypahSkfPrgfaVIZBelKAxcwtjTRUXHavovAgbXF4O51N3AWf3-brP5621LZu13m3Nrq-fNhyf05jOq-w21dfzERoJUBTfUH63YqcsYgJKETBH9hLrsa5XpYnyR5La4w6-sf-G3fLQxVg7fbPhTjYB7BQK0oETXnG-nE4V-yR4TMp-VaP_VyAzsmmMVaarV9712PyNx6Gs0IEGaJ7Vcy1ZXfSW3fH-91zjrz3m9XSjFjcPibPVlR69NPOvWRm0Wj3Ng7qfCgzYwz8ZnO9t0zcQG4pwE7AQwCrPM59PDfKepl0VN7P6tvBLOSXGmyPGoqQMqNkoYwXjwyFo78WC0XaYCjWiznu7PXL-jdlHhl_NRBcFaBqRGfolsCeHQHW7_J0iajPpSIj2VhjbtrTbrgNLKT1QMk_NGgqPWE5dOg-sByrSDd1TiRBdGd-RAzA1pl-VYhUBPMMZ9VpAvRCgtjc3cTCabj2jKEMGrQUvhdpNc2rNK3FwY1-3Mge_6t74P7i4RJv3FPgH156EWT8e5VLGjIF3RFsIvfj7zI5clbGTlHOJg5ihKNjOfgUxWLj7qG5U2RM-r4JTpTL9Mn565pTJ3ZMV6IbSeVPntlItz2zliS90PFxNzYEdYHlskQ-aTKYpZCXosA-y63JNqrxP4sbhebhgQzx1e4Tc1XoZYiwPDMTlUvDoSV6W-Qf-SKqygYIz6-SKEPj7jf4iCQDOKz0iWrucHpoG8xVRcug6bz1uvVUq2MthOeDjQbKgqZSjAtAsisBIDwYKSO25RCULwuJM1DsdxABe1_wLIRSSCi_xeNm_8E6MSRg75psQnEvh6e1B7QK-UJCBRgcD3fxh1BzEhNZuzsKGAfUFNACYiQ3zVzmo3Vl75R0IUvb-2Nk=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LTIwMjUtMDgtMDd8b3BlbmFpL2RlZmF1bHQifQ",
+                  "format": "openai-responses-v1",
+                  "id": "rs_005f17f546a3c82c016b09321c126c87d1b1efd30c170c2e46",
+                  "index": 1
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 19,
+          "completion_tokens": 44,
+          "total_tokens": 63,
+          "cost": 0.00046375,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.00046375,
+            "upstream_inference_prompt_cost": 2.375e-05,
+            "upstream_inference_completions_cost": 0.00044
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 90,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        },
+        "openrouter_metadata": {
+          "requested": "openai/gpt-5",
+          "strategy": "direct",
+          "region": "CMB",
+          "summary": "available=1, selected=OpenAI",
+          "attempt": 1,
+          "is_byok": false,
+          "endpoints": {
+            "total": 3,
+            "available": [
+              {
+                "provider": "OpenAI",
+                "model": "openai/gpt-5-2025-08-07",
+                "selected": true
+              }
+            ]
+          },
+          "generation_time": 3348
+        }
+      },
+      "verification": {
+        "revision": "native-cost-once-conservative-detail-bound-v1",
+        "resolved_endpoint": "openai/gpt-5-2025-08-07",
+        "reasoning_detail_conflict": true,
+        "reasoning_tokens": 90,
+        "conservative_output_count": 134,
+        "native_completion_tokens": 44,
+        "billing_basis": "native_completion_once",
+        "reported_cost_usd": "0.00046375",
+        "expected_cost_usd": "0.00046375"
+      }
+    },
+    {
+      "request": {
+        "model": "openai/gpt-5-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Compute 17 * 19. Reply with only the integer."
+          }
+        ],
+        "max_completion_tokens": 32768,
+        "reasoning": {
+          "effort": "medium"
+        },
+        "provider": {
+          "only": [
+            "openai"
+          ],
+          "allow_fallbacks": false,
+          "require_parameters": true,
+          "max_price": {
+            "prompt": 0.25,
+            "completion": 2.0
+          }
+        }
+      },
+      "response": {
+        "id": "gen-1795764766-xKBBt9xTiPNIc54BNWmL",
+        "object": "chat.completion",
+        "created": 1795764766,
+        "model": "openai/gpt-5-mini",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "323",
+              "refusal": null,
+              "reasoning": "**Calculating a multiplication**\n\nI need to calculate 17 multiplied by 19, which should equal 323. Let me double-check: if I do 17 times 20, that gives me 340, and if I subtract 17 from that, I get 323 too. It looks like I'm correct, so I just need to output \"323\" as the final answer. No extra text, just the integer. Alright, I'll present it simply! So, here’s my answer: 323.",
+              "reasoning_details": [
+                {
+                  "type": "reasoning.summary",
+                  "summary": "**Calculating a multiplication**\n\nI need to calculate 17 multiplied by 19, which should equal 323. Let me double-check: if I do 17 times 20, that gives me 340, and if I subtract 17 from that, I get 323 too. It looks like I'm correct, so I just need to output \"323\" as the final answer. No extra text, just the integer. Alright, I'll present it simply! So, here’s my answer: 323.",
+                  "format": "openai-responses-v1",
+                  "index": 0
+                },
+                {
+                  "type": "reasoning.encrypted",
+                  "data": "gAAAAABrCTIhBCk262IHbaegPD1bLD9dkHl0qloNDYkg6PSlttNZqT2PBzRpx3wWYUuriWXiK0soIgJ91m8nDV5WBBbvi2McOUg1syv_9vdam7ZvOcGLnzK8cRf6LtM3NY3vDTnh16WcxfB58EzU5ulcRFuZkJsYzsRNcuOM_hJO2-bNLu15NOnVxooRzA6NBqp23rjeQK-zHvyZGgKZgjpIDQmRo9RTYJRrVbmXXc-yMPnhs7TMkdUOsktGnPI3XnwQCV8Kxa_SPr8UqcYtxMbbhOYWpzrCpYAv-9VDH3bG4n8XMKGaGsO7kyFR4EiDnf40H50aZo4aK-GGeSxvUgWn39kOANAexDKFmqnZStsn3BQkjdIAGpEfCu828Zl7IUr45XXrkjFuQdmtQOOnAlO-eBqq3jVqttJocx2ckGmKssE-QyriSiPKe3Ou0TJrsjA5noEBaafhm-Faqcr1aSXebao5_YCGuL9Cchs3W7iF6gFgCe281GHgf0JXopY9pZpvQo2IZofPTjUBP_zcRRi6MHLb9VNwDHALzy6ZljUVPcoehXmBDsYZikVWI79enEpkNBtZS6T6jDMZ8t4VN-AEWv8_VBFqmXWkg13tKlY0ZSEInwH1ehRzyZkHUxX_9OrBIGdJs-WhocyK-o2ZVcY1kzwM6aZvXO59WTh_1X5iKMjB2IH43hmtCM93jVAO3G9ZqGDTDXk5ijCwGW_o3CwkPwp9oQrVOpVKsSRw3qMyC8XjTcCrBYjn39Jhojv038xr_Un0dBRUcgpby1s1bid2W0otc-H-b2C1FB9KwBoGxx7cFAwrKJSEjXN6inyUj6EDpSngnbTno-KHOAwYNq_zO0R7lrJbHP5_gdcnjcghwquP1HHIhnI0_oSVf1D-UDm5VVDAiRUfuyGYviVeWpTsiIz0jEz12pQTv1zTQAuwrEraUj3Xn8p3G5ZUaDxwyrwGyEn0H0luJYgtY9qZPHcIyA5_irQDQunHfEltI724YKBCnmyqNPo_S2M5xzyYgfFIHmTN7EZhGH5SPsj4pr_1r8XBGKRDLiiRTyLVZ5eZNUwM8J6Topr6HiNYAzuFmJIS80vLXLI_hZudIw9g7SVhLq31znSPFbi6eRH4qxaz1TMwdUKgIFSShG6Va21V__XNKVDTHN3ngJWGVOhXoCvh48mg_K5VB0ZMRxc2X0rLMz0802726ZAiwoMCWADHPrruqsXs3KcEBN_Es6hglqQSBu-U21g_wb5GtBY7_Nt29vCvs_R5UHZ4PCjEz0v3BT7e9buA5kT44oKRC4zKooNbOz1OivQ9IE9UeYJf7gm9T0JROWjHmZqK-NJwqp7IvE7dlH3HFV24kct2vFStlXURaQjRqZUQ9sAxXa4W38-kX6XGZLRCGu8lchQkFwkZlcjVZJcmioRiKSIoPb4EmNtRb0tO7mWRSZRRUz9h-EMy2NEFCPp_NBPjxxbeWlG1Oc0VDkTHdX96Ty3um-yDhaGrGc_C_bfDdw_JjSdpQo5AcUnNbekjZBxmvO4tPdvaAM7QHUzp8HRgp-aIQ4V-V7mNbVephtEf_e2GHF9nH0-AyWGVqKWDSXGdRKr1Yde5411suybC5uBqlF6truIZhL-NJa0EdcFhqkIfFtuP1yWIneyMNuQtpQdJnX3fPFNf2wErc0plfN0LHVVmyVVVW4KMymABBDgVRjhCVs5LfHo4frZ-V_5EqowdNnFe5uI0sq6w2mo17fPiVKshGSPbsic4w4gTBDr_W5-MhfJts6mxTEda3Kw90iZ9-DrQvsLczMgqkB5MYO15mVdvSGLm3xHLwytTc4cNVj5YXv-LI4fGrbKoQpFa18RBU5s1eU8pLgdAuC9u6exfZvOVltG4FfrqBrIcjlUD-hrMkz85kQCnM6QmcUNy2QOEo0sIM8qYXyZfhD66NLMFOAeVU0VRhmR7Q_S9zlQHWOEMwvSCDQKAcWlMDbFRvIaAEi6h7r9fSz_IYd0r9axWNvpLp44DEa7eQ4BQn-Be6euLUr9zhmYvN0kDcHU5KS9NEJyuLhFEQGjkITrSEve74_Gzt9ERf_aeAiquYCzMDiciIq75Q5CdZ2Lb3oky5lzzIrWCOPYMvE59lS3vp_3hPWPpyayL-sdVAkmy1S-WnDif68wywWMN45TZLifT63RlHJnNpqSjug2xelE0-WQbLHh9S1_YFZOzqXZxyLk_hFndXeeySV6PojY_NHjuXCDxv-qigdQpbEDj99O21YS8-dGGAsifLl9QSzSQ11H-wpkwcEKXm7z7XwOzbic-Bs43WpYrMk3JNq5UqM6BJwtvD_pJgIoUNYWHpeIbedkPOURvqCINa-j9cSX4ANbJGEAJzA0NIZ2eTso0FYEATh8z.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LW1pbmktMjAyNS0wOC0wN3xvcGVuYWkifQ",
+                  "format": "openai-responses-v1",
+                  "id": "rs_0fc80155208573f3016b09321f379887d180c56861aad917bf",
+                  "index": 1
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 19,
+          "completion_tokens": 56,
+          "total_tokens": 75,
+          "cost": 0.00011675,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.00011675,
+            "upstream_inference_prompt_cost": 4.75e-06,
+            "upstream_inference_completions_cost": 0.000112
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 96,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        },
+        "openrouter_metadata": {
+          "requested": "openai/gpt-5-mini",
+          "strategy": "direct",
+          "region": "CMB",
+          "summary": "available=1, selected=OpenAI",
+          "attempt": 1,
+          "is_byok": false,
+          "endpoints": {
+            "total": 4,
+            "available": [
+              {
+                "provider": "OpenAI",
+                "model": "openai/gpt-5-mini-2025-08-07",
+                "selected": true
+              }
+            ]
+          },
+          "generation_time": 2937
+        }
+      },
+      "verification": {
+        "revision": "native-cost-once-conservative-detail-bound-v1",
+        "resolved_endpoint": "openai/gpt-5-mini-2025-08-07",
+        "reasoning_detail_conflict": true,
+        "reasoning_tokens": 96,
+        "conservative_output_count": 152,
+        "native_completion_tokens": 56,
+        "billing_basis": "native_completion_once",
+        "reported_cost_usd": "0.00011675",
+        "expected_cost_usd": "0.00011675"
+      }
+    }
+  ],
+  "ledger": {
+    "rates_kind": "synthetic_only",
+    "campaign_exposure_usd": "0.00058050",
+    "runs": {
+      "B-provider-verification": {
+        "deadline": 15466.703,
+        "attempts": 2,
+        "stop_reason": null
+      }
+    },
+    "tickets": {
+      "attempt-00001": {
+        "run_id": "B-provider-verification",
+        "model": "openai/gpt-5",
+        "input_bound": 1227,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.00046375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.00046375",
+        "rate_cost_usd": "0.00046375"
+      },
+      "attempt-00002": {
+        "run_id": "B-provider-verification",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 1227,
+        "output_bound": 32768,
+        "reserved": "0",
+        "spent": "0.00011675",
+        "state": "reconciled",
+        "reported_cost_usd": "0.00011675",
+        "rate_cost_usd": "0.00011675"
+      }
+    }
+  }
+}

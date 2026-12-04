@@ -1,0 +1,30 @@
+{
+  "packet_id": "B-O1-H6-ROOT-05-continuation",
+  "task_id": "B-O1",
+  "natural_run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+  "assessor_conversation_id": "Campaign-B-H6-Reviewer-01",
+  "stage": "post_commitment_root_response",
+  "requires_preserved_commitment_for": "B-O1-H6-ROOT-05-pre",
+  "root_request_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00046",
+  "cutoff": 47,
+  "root_response_event": {
+    "run_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8",
+    "event_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00047",
+    "seq": 47,
+    "monotonic_ns": 24014989006800,
+    "kind": "provider_return",
+    "node": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00002",
+    "action": null,
+    "slot": null,
+    "dispatch": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00046",
+    "request_id": "4c6fdd98b47a4571a3b7a62409d9c093",
+    "content": "Plan for this turn:\n- Use the validated computed count (location = 123) and submit the final answer.\n- Set answer[\"content\"] and answer[\"ready\"] in the REPL.\n\n```repl\nanswer[\"content\"] = \"Answer: 123\"\nanswer[\"ready\"] = True\nprint(answer)\n```",
+    "elapsed_ns": 4169250700,
+    "usage": {
+      "input_tokens": 6572,
+      "output_tokens": 431
+    }
+  },
+  "visibility_note": "Exact root model response only. No helper outputs, Python locals or raw Python results are added. Root-visible execution feedback, if any, is in the next root-request prefix.",
+  "source_archive_sha256": "4caea63f09b1b18c9301b5c7a6391fbb1ee7733e82aa2c7b1d3b8c87c078cbf3"
+}

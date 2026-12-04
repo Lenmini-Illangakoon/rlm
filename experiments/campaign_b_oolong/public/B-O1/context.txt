@@ -1,0 +1,795 @@
+The following lines contain 787 general-knowledge questions, one per line. Each question has an answer that can be described as one of 6 categories: 'location', 'numeric value', 'description and abstract concept', 'abbreviation', 'human being', 'entity'.
+
+You will be asked to answer questions about the aggregate label statistics across all 787 examples in this dataset. Do not try to guess, estimate, or approximate the result. Calculate the exact answer given these datapoints.
+
+Date: Jun 29, 2022 || User: 44436 || Instance: What does IOC stand for ?
+Date: Apr 08, 2022 || User: 31080 || Instance: What do the letters D.C. stand for in Washington , D.C. ?
+Date: May 16, 2022 || User: 52632 || Instance: What is the current unemployment rate in the U.S. ?
+Date: Jan 20, 2025 || User: 89840 || Instance: What two New York Yankee pitchers swapped wives and families ?
+Date: Feb 12, 2024 || User: 33449 || Instance: How do you recognize anorexia ?
+Date: May 16, 2024 || User: 95871 || Instance: Name the child left on a doorstep at the beginning of Gasoline Alley .
+Date: Nov 19, 2024 || User: 46842 || Instance: Who invented Astroturf ?
+Date: Jul 24, 2023 || User: 25984 || Instance: What does IBM stand for ?
+Date: Mar 27, 2024 || User: 88609 || Instance: Where can I find the names of all the 15 Pokemon ?
+Date: Apr 20, 2023 || User: 16303 || Instance: What is false consciousness ?
+Date: Apr 05, 2025 || User: 34204 || Instance: How many muscles does an oyster have ?
+Date: May 01, 2024 || User: 16359 || Instance: What kind of car did Janis Joplin ask the Lord to buy her ?
+Date: Mar 14, 2023 || User: 66275 || Instance: Where are zebras most likely found ?
+Date: Mar 04, 2023 || User: 15245 || Instance: What do the names Andrew and Christina mean ?
+Date: Apr 07, 2024 || User: 15245 || Instance: How many people died because of a smoking problem in 1997 ?
+Date: Jul 17, 2023 || User: 47450 || Instance: Who replaced Bert Parks as the host of The Miss America Pageant ?
+Date: Jun 01, 2023 || User: 71120 || Instance: What is LMDS ?
+Date: Sep 08, 2022 || User: 91235 || Instance: What U.S. state ends with a G ?
+Date: Feb 09, 2025 || User: 61860 || Instance: What does BTU mean ?
+Date: Nov 09, 2022 || User: 81773 || Instance: What is the snowiest city in the U.S. ?
+Date: Aug 29, 2024 || User: 61243 || Instance: Which of the following celebrities was not born in Philadelphia ?
+Date: Apr 09, 2022 || User: 30104 || Instance: What was the V-8 Juice slogan : `` the tastebud '' ?
+Date: Jan 26, 2025 || User: 88269 || Instance: What is nuclear proliferation ?
+Date: Apr 20, 2024 || User: 58564 || Instance: What is the current ticket fare from from Cairo to Barbados ?
+Date: Feb 25, 2024 || User: 50055 || Instance: What is Franz Kafka 's short story `` A Country Doctor '' trying to tell us ?
+Date: Dec 13, 2023 || User: 90314 || Instance: How long does it take the Milky Way Galaxy to make one revolution ?
+Date: Jul 16, 2024 || User: 90398 || Instance: Who was the oldest U.S. president ?
+Date: Feb 19, 2023 || User: 66275 || Instance: CPR is the abbreviation for what ?
+Date: Dec 27, 2023 || User: 81993 || Instance: What populous state covers 49 , 576 square miles ?
+Date: Nov 22, 2023 || User: 52740 || Instance: What city gained renown for its pea-soup fogs ?
+Date: May 08, 2024 || User: 55798 || Instance: What does the policeman become in the Canadian edition of Monopoly ?
+Date: May 08, 2025 || User: 68170 || Instance: What are Bellworts ?
+Date: Sep 21, 2024 || User: 58322 || Instance: What Tokyo street glitters with famed department stores and nightclubs ?
+Date: Jan 21, 2025 || User: 53594 || Instance: What does NAFTA stand for ?
+Date: Oct 12, 2024 || User: 24601 || Instance: For what reason did the Shea & Gould law firm close their L.A. office ?
+Date: Aug 25, 2022 || User: 78106 || Instance: What are vermicilli , rigati , zitoni , and tubetti ?
+Date: Nov 17, 2024 || User: 85189 || Instance: How many people live in the Falklands ?
+Date: Oct 17, 2022 || User: 57521 || Instance: What is a geoscientist ?
+Date: Sep 24, 2023 || User: 47450 || Instance: How long should a person wash their hands before they are clean ?
+Date: Jun 03, 2024 || User: 25984 || Instance: How do websites like Yahoo and Excite make money ?
+Date: Oct 24, 2024 || User: 48599 || Instance: What is the weather like on the moon ?
+Date: Nov 26, 2024 || User: 41798 || Instance: What is IOC an abbreviation of ?
+Date: Sep 22, 2022 || User: 95496 || Instance: What is fellatio ?
+Date: Mar 19, 2023 || User: 90068 || Instance: What 's the name of the Tampa newspaper ?
+Date: Nov 04, 2024 || User: 64700 || Instance: What are all the rivers in Europe ?
+Date: May 24, 2024 || User: 39909 || Instance: What is the origin of gametophytic tissue ?
+Date: Mar 12, 2025 || User: 92935 || Instance: What is HTML ?
+Date: May 23, 2025 || User: 17610 || Instance: What two European countries entered the War of American Independence against the British ?
+Date: Jul 17, 2023 || User: 16542 || Instance: What year did Montana become a state ?
+Date: Mar 02, 2024 || User: 31080 || Instance: Where is Tornado Alley ?
+Date: May 11, 2024 || User: 60482 || Instance: The Kentucky Horse Park is located near what city ?
+Date: Aug 24, 2022 || User: 62251 || Instance: How many rings are there on a five-zone archery target ?
+Date: Mar 10, 2024 || User: 52094 || Instance: What two major world religions began in India ?
+Date: Aug 08, 2022 || User: 95496 || Instance: Where is the biggest bell ?
+Date: Sep 04, 2024 || User: 64700 || Instance: What does RCA stand for ?
+Date: Apr 26, 2025 || User: 35292 || Instance: Where 's the GUM department store ?
+Date: Feb 25, 2025 || User: 15245 || Instance: How do you ask questions ?
+Date: Jan 02, 2023 || User: 61243 || Instance: Where did makeup originate ?
+Date: Oct 14, 2023 || User: 22522 || Instance: What is the largest natural lake in Pennsylvania ?
+Date: Feb 15, 2025 || User: 63633 || Instance: In what year did Joe DiMaggio compile his 56-game hitting streak ?
+Date: Aug 12, 2022 || User: 57521 || Instance: What Soviet leader owned a Rolls-Royce ?
+Date: Apr 20, 2022 || User: 24901 || Instance: Who invented the radio ?
+Date: Aug 13, 2024 || User: 21014 || Instance: What planet would you visit to see Bebrenia , Arcadia , and Amazonis ?
+Date: Sep 13, 2023 || User: 33735 || Instance: Why shouldn 't you remove a bee stinger with tweezers ?
+Date: Dec 22, 2023 || User: 29940 || Instance: What is HDLC ?
+Date: Jan 17, 2025 || User: 26393 || Instance: How many gallons of paint does it take to paint the Golden Gate Bridge ?
+Date: Jun 11, 2023 || User: 30104 || Instance: How much money are Dumbo 's ears insured for ?
+Date: May 19, 2023 || User: 24901 || Instance: How do vending machines tell if your dollar is a 1 or a 5 ?
+Date: Jul 31, 2023 || User: 52029 || Instance: What radio , TV and movie character did Jackie Gleason and William Bendix play ?
+Date: Feb 02, 2024 || User: 95871 || Instance: Where was Poe born ?
+Date: May 18, 2024 || User: 50169 || Instance: How many pairs of wings does a tsetse fly have ?
+Date: Feb 06, 2023 || User: 73131 || Instance: How many milligrams are in a gram ?
+Date: May 24, 2023 || User: 46842 || Instance: Who was the last U.S. president to reinstate Selective Service registration ?
+Date: Jul 18, 2023 || User: 54707 || Instance: What was the name of the lawyer who represented Randy Steven Craft ?
+Date: Apr 06, 2024 || User: 90314 || Instance: What is the abbreviation for micro ?
+Date: Jan 20, 2023 || User: 28223 || Instance: Whose cupboard was bare ?
+Date: Apr 10, 2022 || User: 24901 || Instance: What 1956 Grace Metalious novel was on the best-seller list for two years ?
+Date: Jan 08, 2025 || User: 15245 || Instance: How many cherubs are there on a Trivial Pursuit board ?
+Date: Aug 08, 2023 || User: 56180 || Instance: How many dogs pull a sled in the Iditarod ?
+Date: Dec 03, 2024 || User: 19799 || Instance: Who killed Caesar ?
+Date: Feb 25, 2024 || User: 89840 || Instance: What is AFS ?
+Date: Dec 19, 2022 || User: 94458 || Instance: What is a stratocaster ?
+Date: Jul 15, 2023 || User: 91858 || Instance: What does the abbreviation OAS stand for ?
+Date: Jun 17, 2025 || User: 12902 || Instance: Boxing Day is celebrated on what date ?
+Date: Nov 12, 2024 || User: 31080 || Instance: What are the names of Jacques Cousteau 's two sons ?
+Date: Mar 04, 2025 || User: 19125 || Instance: Why is black the color of mourning in the West ?
+Date: Jan 05, 2023 || User: 24283 || Instance: Where is your corpus callosum ?
+Date: Aug 07, 2022 || User: 90415 || Instance: What is the abbreviation of the National Bureau of Investigation ?
+Date: May 25, 2025 || User: 89840 || Instance: What is Candlemas Day ?
+Date: Apr 10, 2023 || User: 19341 || Instance: What is the abbreviation of the National Bureau of Investigation ?
+Date: Jul 07, 2022 || User: 57782 || Instance: What is the population of Mozambique ?
+Date: Mar 08, 2025 || User: 29992 || Instance: What does U.S.S.R. stand for ?
+Date: Mar 20, 2023 || User: 77421 || Instance: How do you make a paintball ?
+Date: Jun 19, 2022 || User: 61860 || Instance: How many `` eyes '' does a coconut have ?
+Date: May 07, 2024 || User: 35782 || Instance: Where are the headquarters of Eli Lilly ?
+Date: Jan 10, 2023 || User: 28302 || Instance: What London museum features a Chamber of Horrors ?
+Date: Oct 11, 2022 || User: 53594 || Instance: Why did the Aztecs first think the Spanish were Gods ?
+Date: Aug 20, 2024 || User: 90415 || Instance: In what city is the headquarters of Sinn Fein ?
+Date: Jul 19, 2023 || User: 94024 || Instance: What shape-shifting menace did Rom come to Earth to fight ?
+Date: Apr 22, 2024 || User: 70766 || Instance: What kind of sports team is the Buffalo Sabres ?
+Date: Sep 21, 2024 || User: 16303 || Instance: How many people did the United Nations commit to help restore order and distribute humanitarian relief in Somalia in September 1992 ?
+Date: Jul 29, 2022 || User: 78106 || Instance: What is the normal resting heart rate of a healthy adult ?
+Date: Nov 23, 2023 || User: 44436 || Instance: Who wrote the book , `` Song of Solomon '' ?
+Date: Dec 25, 2022 || User: 92935 || Instance: What does the name Shawn mean ?
+Date: Oct 19, 2022 || User: 49674 || Instance: How many bottles of wine were prisoners in the Bastille allowed per day ?
+Date: Feb 22, 2025 || User: 41798 || Instance: Which city in China has the largest number of foreign financial companies ?
+Date: Aug 17, 2022 || User: 24601 || Instance: What does the `` c '' stand for in the equation E=mc2 ?
+Date: Nov 04, 2022 || User: 46842 || Instance: What did Englishman John Hawkins begin selling to New World colonists in 1562 ?
+Date: Feb 01, 2024 || User: 67247 || Instance: How many quarts of whole milk is needed to make one pound of butter ?
+Date: Apr 12, 2022 || User: 78106 || Instance: What does R.E.M. stand for , as in the rock group R.E.M. ?
+Date: Nov 21, 2024 || User: 81731 || Instance: What is the recommended daily requirement for folic acid for pregnant women ?
+Date: Mar 03, 2024 || User: 90068 || Instance: What is hypnotherapy ?
+Date: Jul 12, 2022 || User: 35782 || Instance: What terrorist group was headed by Donald DeFreeze ?
+Date: Mar 29, 2023 || User: 47450 || Instance: Where on the Internet can I find information on laundry detergent ?
+Date: Mar 20, 2022 || User: 76575 || Instance: What does JESSICA mean ?
+Date: May 17, 2024 || User: 35728 || Instance: How do fuel injectors work ?
+Date: Mar 09, 2025 || User: 28302 || Instance: How many major Nazi leaders went on trial after the war at Nuremberg ?
+Date: Nov 26, 2022 || User: 19117 || Instance: What comedian created a punch-drunk pugilist named Cauliflower McPugg ?
+Date: Oct 15, 2022 || User: 38212 || Instance: What does the channel ESPN stand for ?
+Date: Jul 29, 2022 || User: 91858 || Instance: What is the most number of goals scored by a single team in an NHL hockey game ?
+Date: Apr 18, 2025 || User: 24283 || Instance: How can I find online spelling ?
+Date: Mar 19, 2024 || User: 56758 || Instance: Where is the Danube ?
+Date: Mar 27, 2023 || User: 95496 || Instance: Which of the following celebrities started his show-biz career as a disc jockey ?
+Date: Mar 16, 2022 || User: 35431 || Instance: Who wrote ` The Pines of Rome ' ?
+Date: Jan 27, 2024 || User: 29940 || Instance: What is molybdenum ?
+Date: Sep 29, 2022 || User: 88269 || Instance: In what war was the first submarine used ?
+Date: Sep 18, 2022 || User: 88609 || Instance: What does NN O `` mean when used as a prefix in Irish surnames ?
+Date: Sep 23, 2023 || User: 74173 || Instance: What is DSL ?
+Date: Jul 25, 2022 || User: 46842 || Instance: What is the name of the vaccine for chicken pox ?
+Date: Oct 18, 2023 || User: 90415 || Instance: What U.S. vice-president killed Alexander Hamilton in a duel ?
+Date: Jan 19, 2023 || User: 25984 || Instance: How much did Varian Associates try to sell its vacuum products division to the BOC group for ?
+Date: Jan 19, 2025 || User: 46842 || Instance: Why do recipe books recommend starting with cold water when you boil something ?
+Date: Jul 31, 2024 || User: 17200 || Instance: What film or films has Jude Law appeared in ?
+Date: Sep 11, 2022 || User: 85128 || Instance: What Democratic prankster waved the train out of the station while Richard Nixon spoke from the caboose ?
+Date: Aug 06, 2022 || User: 54707 || Instance: What does CNN stand for ?
+Date: May 11, 2022 || User: 57521 || Instance: What does HIV stand for ?
+Date: Jun 19, 2024 || User: 61860 || Instance: What are the world 's three largest oceans , in order of size ?
+Date: Feb 16, 2022 || User: 16359 || Instance: What Texas surgeon performed the first artificial heart transplant ?
+Date: Dec 31, 2024 || User: 70641 || Instance: Where did Dylan Thomas die ?
+Date: Jan 24, 2023 || User: 10352 || Instance: What is the average time to kiss somene ?
+Date: Jun 18, 2022 || User: 29201 || Instance: What is the proof that houseplants metabolize carcinogens ?
+Date: Mar 03, 2022 || User: 24283 || Instance: Where is Procter & Gamble based in the U.S. ?
+Date: Mar 05, 2022 || User: 83045 || Instance: What robust U.S. President imported his own instructor after seeing a judo match ?
+Date: May 15, 2024 || User: 57521 || Instance: In what year did China and the Republic of Korea establish diplomatic relations ?
+Date: Jul 02, 2022 || User: 76522 || Instance: Who made the rotary engine automobile ?
+Date: Jan 27, 2023 || User: 48599 || Instance: What mountains lie between the Arkansas and Missouri rivers ?
+Date: Oct 22, 2022 || User: 31272 || Instance: Where was George Washington born ?
+Date: Feb 29, 2024 || User: 16542 || Instance: How is cologne made ?
+Date: Jul 01, 2024 || User: 54707 || Instance: What 's new in the postal world in 1999 ?
+Date: Aug 15, 2024 || User: 49701 || Instance: Who won the 1967 Academy Award for Best Actor ?
+Date: Jun 16, 2024 || User: 42371 || Instance: Why does a candle need a wick ?
+Date: Aug 05, 2023 || User: 24901 || Instance: How can I get started in writing for television ?
+Date: Aug 08, 2023 || User: 78106 || Instance: How many grooves are on a dime ?
+Date: Mar 09, 2022 || User: 72122 || Instance: CNN is the abbreviation for what ?
+Date: Mar 16, 2025 || User: 41798 || Instance: Who did the Seven Mules block for ?
+Date: Jun 05, 2023 || User: 31080 || Instance: What 's the Red Planet ?
+Date: May 15, 2025 || User: 56180 || Instance: What is SVHS ?
+Date: Jun 06, 2024 || User: 65958 || Instance: What does LOL mean ?
+Date: Nov 28, 2023 || User: 57712 || Instance: What does `` B.Y.O.B. '' mean ?
+Date: Sep 10, 2022 || User: 27272 || Instance: What 's the abbreviation for trinitrotoluene ?
+Date: Oct 16, 2024 || User: 50411 || Instance: What is the abbreviated form of the National Bureau of Investigation ?
+Date: May 26, 2022 || User: 29940 || Instance: What do most tourists visit in Reims ?
+Date: Oct 10, 2024 || User: 78106 || Instance: What are the four largest mountain ranges in the continental United States ?
+Date: Sep 02, 2022 || User: 81993 || Instance: How many tiles did the Space Shuttle Columbia lose on its second flight ?
+Date: May 01, 2024 || User: 47450 || Instance: What must a Las Vegas blackjack dealer do when he reaches 16 ?
+Date: May 05, 2024 || User: 82221 || Instance: What does BUD stand for ?
+Date: Oct 12, 2022 || User: 28302 || Instance: How would I find the price of different organs that have been donated ?
+Date: Jul 12, 2022 || User: 89840 || Instance: Who are cartoondom 's Super Six ?
+Date: Apr 05, 2024 || User: 12258 || Instance: What are the Valdez Principles ?
+Date: Jan 28, 2023 || User: 49701 || Instance: What is the fastest fish in the world ?
+Date: Jun 25, 2024 || User: 59593 || Instance: How many years of bad luck follow breaking a mirror ?
+Date: Aug 09, 2024 || User: 30250 || Instance: In what year did they build the Berlin Wall ?
+Date: May 31, 2024 || User: 20645 || Instance: What 's the abbreviation for trinitrotoluene ?
+Date: Jan 09, 2024 || User: 24601 || Instance: When did Spielberg direct `` Jaws '' ?
+Date: Aug 08, 2024 || User: 90314 || Instance: How many URL extensions are there ? and what are they ?
+Date: Sep 06, 2022 || User: 66275 || Instance: What U.S. state records the least rainfall ?
+Date: Mar 30, 2022 || User: 95496 || Instance: What two countries are separated by the Bering Strait ?
+Date: Sep 03, 2023 || User: 73131 || Instance: What state has the longest Great Lakes shoreline ?
+Date: May 01, 2023 || User: 88609 || Instance: What is the definition of the Scrabble word ` syzygy ' ?
+Date: Jun 16, 2023 || User: 61860 || Instance: Who is behind the name of the Harvey Wallbanger drink ?
+Date: Mar 18, 2025 || User: 35431 || Instance: Where is the group M People from ?
+Date: Jun 11, 2024 || User: 48599 || Instance: What does the E stand for in the equation E=mc2 ?
+Date: Nov 27, 2023 || User: 28302 || Instance: What are the cookies in Internet ?
+Date: Oct 15, 2023 || User: 13973 || Instance: What is Boston Kreme ?
+Date: Aug 03, 2024 || User: 63633 || Instance: What island has a park called The Battery at is southern tip ?
+Date: Aug 20, 2023 || User: 94024 || Instance: In which Kevin Costner movie did Sioux Indians play a role ?
+Date: May 13, 2023 || User: 89840 || Instance: What anesthetic did Queen Victoria allow to be used for the birth of her seventh child , in 1853 ?
+Date: Apr 14, 2025 || User: 41798 || Instance: How did people respond to the idea of the first millenium ?
+Date: Jun 05, 2022 || User: 24901 || Instance: What does VCR stand for ?
+Date: May 07, 2022 || User: 18815 || Instance: What famed clown appeared on an early Howdy Doody Show and insisted that Clarabell be made up as a real clown ?
+Date: Sep 19, 2024 || User: 91466 || Instance: What is in baby powder and baby lotion that makes it smell the way it does ?
+Date: Sep 28, 2023 || User: 64861 || Instance: What does NASDAQ stand for ?
+Date: Jun 20, 2024 || User: 63633 || Instance: What is being done about the millennium bug ?
+Date: Mar 11, 2023 || User: 64700 || Instance: What player squats an average of 3 times during a baseball doubleheader ?
+Date: Apr 04, 2023 || User: 47450 || Instance: What daughter of Henry VIII and Anne Boleyn became queen of England ?
+Date: Mar 24, 2022 || User: 61860 || Instance: What product did Robert Conrad dare people to knock off his shoulder ?
+Date: Sep 08, 2024 || User: 64896 || Instance: What is DTMF ?
+Date: Dec 12, 2022 || User: 17200 || Instance: How tall is the replica of the Matterhorn at Disneyland ?
+Date: Sep 07, 2024 || User: 89840 || Instance: What basketball player is credited with 23 , 924 rebounds ?
+Date: Nov 26, 2022 || User: 85176 || Instance: Who wrote The Secret Life of Walter Mitty ?
+Date: Aug 08, 2022 || User: 17200 || Instance: What is the abbreviated term used for the National Bureau of Investigation ?
+Date: Dec 31, 2022 || User: 25984 || Instance: Where did Indian Pudding come from ?
+Date: Aug 30, 2024 || User: 50169 || Instance: How many times was pitcher , Warren Spahn , a 20-game winner in his 21 major league seasons ?
+Date: Jun 05, 2025 || User: 15587 || Instance: What does pH stand for ?
+Date: Jan 22, 2023 || User: 64700 || Instance: How many U.S. presidents were assassinated during Queen Victoria 's reign ?
+Date: Oct 30, 2022 || User: 89840 || Instance: What is the origin of the peace symbol ?
+Date: Apr 14, 2022 || User: 30104 || Instance: What is p.m. an abbreviation for , as in 5 p.m. ?
+Date: Aug 03, 2023 || User: 28483 || Instance: What does the word LASER mean ?
+Date: Oct 18, 2023 || User: 76522 || Instance: What does S.O.S. stand for ?
+Date: Apr 25, 2022 || User: 95496 || Instance: Who should I call to get a tour of the New York Stock Exchange ?
+Date: Nov 18, 2022 || User: 50055 || Instance: What first name was Nipsy Russell given at birth ?
+Date: May 11, 2024 || User: 91466 || Instance: What is Supergirl 's secret identity ?
+Date: Jan 05, 2024 || User: 19125 || Instance: What does the `` c '' stand for in the equation E=mc2 ?
+Date: Oct 02, 2023 || User: 92200 || Instance: How does light travel through the void of space if there is no medium for it to ` wave ' or ` pulse ' .
+Date: Apr 01, 2025 || User: 95871 || Instance: How much is a Canadian 1967 twenty dollar gold coin worth ?
+Date: Mar 08, 2022 || User: 56758 || Instance: What percentage of children between the ages of two and eleven watch ` The Simpsons ' ?
+Date: Jul 28, 2023 || User: 12455 || Instance: What colorful sea 's region does Greek legend say the Amazons lived near ?
+Date: Jun 05, 2022 || User: 47245 || Instance: What is the origin of the word assassinate ?
+Date: Feb 12, 2024 || User: 28302 || Instance: How do you write a correct critical analysis of a poem ?
+Date: Jan 10, 2024 || User: 48599 || Instance: What Leon Uris novel dealt with the Russian capture of Berlin ?
+Date: Jun 28, 2022 || User: 71120 || Instance: How many bends are there in a standard paper clip ?
+Date: Oct 29, 2022 || User: 49471 || Instance: What country was Brian Boru an 11th-century king of ?
+Date: Feb 13, 2024 || User: 16842 || Instance: What cathedral was Thomas Becket murdered in ?
+Date: Apr 30, 2025 || User: 57521 || Instance: What does EKG stand for ?
+Date: Jul 27, 2024 || User: 42371 || Instance: What is a bone marrow transplant ?
+Date: Mar 01, 2025 || User: 44436 || Instance: How much did a knight 's armor weigh ?
+Date: Dec 07, 2022 || User: 17200 || Instance: What does CPR stand for ?
+Date: Nov 27, 2023 || User: 66275 || Instance: How often are brain cells replaced ?
+Date: Oct 16, 2023 || User: 90332 || Instance: How many times has `` Louie , Louie '' been recorded ?
+Date: Jan 27, 2023 || User: 88269 || Instance: How hot does the inside of an active volcano get ?
+Date: May 23, 2023 || User: 71120 || Instance: Where 's the Bernini-Bristol Hotel ?
+Date: Mar 06, 2022 || User: 67247 || Instance: What 's the most common street name in America ?
+Date: May 23, 2025 || User: 30104 || Instance: How long does the average domesticated ferret live ?
+Date: Apr 28, 2024 || User: 90068 || Instance: What non-alcoholic syrup is made from pomegranate juice ?
+Date: Jun 26, 2024 || User: 68170 || Instance: Who loved Flash Gordon besides Dale ?
+Date: Aug 16, 2023 || User: 95899 || Instance: What is the name of the chronic neurological autoimmune disease which attacks the protein sheath that surrounds nerve cells causing a gradual loss of movement in the body ?
+Date: Jun 11, 2025 || User: 30104 || Instance: What is DEET ?
+Date: Aug 07, 2022 || User: 48599 || Instance: What is the temperature for baking Peachy Oat Muffins ?
+Date: Apr 08, 2023 || User: 80764 || Instance: Name Li 'l Abner 's favorite Indian drink .
+Date: May 21, 2024 || User: 25857 || Instance: What do the red-and-white stripes on a barbershop pole stand for ?
+Date: Jun 02, 2022 || User: 89469 || Instance: Who markets Spaghetti-o 's ?
+Date: Apr 16, 2024 || User: 60482 || Instance: What was her real name ?
+Date: Nov 02, 2024 || User: 91466 || Instance: Who followed up his first two underwater thrillers with The Girl of the Sea of Cortez ?
+Date: Feb 06, 2025 || User: 30104 || Instance: What is the starting salary of a radiographer ?
+Date: Jan 09, 2024 || User: 94024 || Instance: What building built in 18 contains 327 miles of book shelves ?
+Date: Sep 27, 2024 || User: 78106 || Instance: On what avenue is the original Saks department store located ?
+Date: Oct 01, 2023 || User: 53594 || Instance: What is the salary of a U.S. Representative ?
+Date: Apr 10, 2025 || User: 90415 || Instance: In South Korea , how many American Soldiers are there ?
+Date: Aug 15, 2022 || User: 29327 || Instance: What is RAM in the computer ?
+Date: Jul 04, 2023 || User: 63633 || Instance: What 's known as The queen of Drinks ?
+Date: Nov 16, 2022 || User: 81368 || Instance: Who was the first Holy Roman Emperor ?
+Date: Jan 24, 2025 || User: 66563 || Instance: How many stars are there in Big Dipper ?
+Date: Aug 07, 2024 || User: 89840 || Instance: CNN is an acronym for what ?
+Date: Aug 08, 2024 || User: 58322 || Instance: What is the recommended weight of a 15 year-old male that is 5 , 6 ?
+Date: Aug 20, 2024 || User: 85128 || Instance: How far away is the moon ?
+Date: Apr 30, 2022 || User: 30104 || Instance: How do you get silly putty out of fabric ?
+Date: Jan 02, 2024 || User: 28291 || Instance: In Waugh 's `` A Handful of Dust , '' what does the mad old man force the hero to do every afternoon ?
+Date: Sep 16, 2024 || User: 17200 || Instance: What does NASA stand for ?
+Date: Mar 04, 2025 || User: 91858 || Instance: What does IQ stand for ?
+Date: Nov 05, 2024 || User: 90398 || Instance: What is Nicholas Cage 's occupation ?
+Date: Oct 22, 2023 || User: 76522 || Instance: What does INRI stand for when used on Jesus ' cross ?
+Date: Jun 23, 2024 || User: 15245 || Instance: What is the name of the 1919 occurrence in which British troops killed over 3 unarmed Indian protestors ?
+Date: Mar 18, 2022 || User: 94024 || Instance: What does the E stand for in the equation E=mc2 ?
+Date: Jul 03, 2024 || User: 66275 || Instance: Which two products use a tiger as their symbol ?
+Date: May 01, 2023 || User: 50169 || Instance: What actor learned to play the saxophone and speak Russian for a role in a movie ?
+Date: May 23, 2023 || User: 89715 || Instance: How many people was Randy Craft convicted of killing ?
+Date: Nov 23, 2023 || User: 90398 || Instance: Where does the U.S. get most of its energy ?
+Date: Jul 08, 2023 || User: 68170 || Instance: What is the difference between college and graduate school ?
+Date: Nov 05, 2022 || User: 71120 || Instance: What name does the world know Renaissance artist Kyriakos Theotokopoulos by ?
+Date: Apr 22, 2024 || User: 61860 || Instance: What is the rarest coin ?
+Date: Oct 25, 2024 || User: 61860 || Instance: Who makes the `` Die Hard '' car battery ?
+Date: Apr 29, 2025 || User: 43225 || Instance: What 's the American dollar equivalent for 8 pounds in the U.K. ?
+Date: Aug 05, 2023 || User: 50169 || Instance: What product does `` Mrs. Olsen '' promote ?
+Date: Mar 23, 2022 || User: 41798 || Instance: What was the price of Varian Associates ' vacuum products division ?
+Date: Dec 19, 2022 || User: 68170 || Instance: Where was the first restaurant ?
+Date: Nov 17, 2024 || User: 72408 || Instance: What does the channel ESPN stand for ?
+Date: Apr 08, 2022 || User: 34880 || Instance: What was the date of CNN 's first broadcast ?
+Date: Feb 08, 2025 || User: 66275 || Instance: What does e.g. stand for ?
+Date: Jun 08, 2024 || User: 20018 || Instance: How many of every 10 members of the Rodeo Cowboys Association have never worked a ranch ?
+Date: Dec 25, 2023 || User: 42744 || Instance: Who created Dennis the Menace ?
+Date: Apr 14, 2024 || User: 13973 || Instance: What plant has the largest seed ?
+Date: Feb 10, 2023 || User: 16359 || Instance: What President 's favorite Biblical quotation was : `` Come now , and let us reason together '' .
+Date: Dec 08, 2022 || User: 47450 || Instance: What is a Cartesian Diver ?
+Date: Dec 31, 2023 || User: 48599 || Instance: What is RAM in the computer ?
+Date: Feb 02, 2024 || User: 64861 || Instance: What island group contains Jersey , Guernsey , Sark and Herm ?
+Date: Nov 15, 2024 || User: 35431 || Instance: What 's the world 's longest suspension bridge ?
+Date: Apr 05, 2023 || User: 19125 || Instance: How many feet are there in a fathom ?
+Date: Sep 20, 2024 || User: 17200 || Instance: What state did Helen Keller call home ?
+Date: Feb 20, 2023 || User: 79363 || Instance: What relative of Leo Tolstoy translated War and Peace eight times ?
+Date: Feb 15, 2024 || User: 41798 || Instance: What is Occam 's Razor ?
+Date: Jan 13, 2025 || User: 28302 || Instance: What Nevada center has been dubbed The Biggest Little City in the World ?
+Date: Jul 02, 2023 || User: 24601 || Instance: What city was President William McKinley shot in ?
+Date: Nov 25, 2024 || User: 35398 || Instance: What is DSL ?
+Date: Jul 04, 2024 || User: 16359 || Instance: Why are electric cars less efficient in the northeast than in California ?
+Date: Jun 10, 2022 || User: 50411 || Instance: In a computer , what does SCSI mean ?
+Date: Apr 23, 2022 || User: 94024 || Instance: What does G.M.T. stand for ?
+Date: Feb 04, 2025 || User: 78106 || Instance: What is the address for the main government office in Rome , Italy ?
+Date: Mar 17, 2025 || User: 74173 || Instance: What famous communist leader died in Mexico City ?
+Date: Apr 28, 2023 || User: 90987 || Instance: How long does it take for Spider-Man 's web to evaporate ?
+Date: Aug 09, 2023 || User: 50169 || Instance: How many letters appear with the numbers 2 to 9 on a telephone dial ?
+Date: Apr 18, 2024 || User: 91858 || Instance: What does e.g. stand for ?
+Date: May 26, 2022 || User: 32618 || Instance: What does the abbreviation OAS stand for ?
+Date: Oct 11, 2024 || User: 73131 || Instance: How many claws has a lobster called a pistol lost ?
+Date: Oct 17, 2024 || User: 81731 || Instance: How many people own pets ?
+Date: Jul 12, 2022 || User: 28223 || Instance: How many cables support the main span of the Golden Gate Bridge ?
+Date: Aug 08, 2023 || User: 42896 || Instance: What fictional character is known as the `` melancholy Dane '' ?
+Date: Oct 18, 2024 || User: 90415 || Instance: What does NAFTA stand for ?
+Date: Jul 20, 2023 || User: 41379 || Instance: What year did Hitler die ?
+Date: May 10, 2024 || User: 28926 || Instance: What does U.S.S.R. stand for ?
+Date: Dec 11, 2022 || User: 44436 || Instance: What is the abbreviated expression for the National Bureau of Investigation ?
+Date: Nov 04, 2022 || User: 46842 || Instance: Where are the Haversian canals ?
+Date: Jul 02, 2022 || User: 63538 || Instance: In what year was the first patent for the pull-tab opener on cans obtained ?
+Date: Oct 06, 2022 || User: 42371 || Instance: What does Ouija mean ?
+Date: Jul 06, 2023 || User: 28302 || Instance: Who played the title role in My Favorite Martian ?
+Date: Aug 17, 2022 || User: 72469 || Instance: How much caffeine is in a 16 oz cup of coffee ?
+Date: Oct 21, 2023 || User: 68170 || Instance: What Tom Wolfe book is about the Mercury astronauts ?
+Date: Mar 31, 2022 || User: 31080 || Instance: What is the website for the USA journal ?
+Date: Nov 24, 2022 || User: 40766 || Instance: How do you exterminate bees that are in the walls of your home ? Will bee eggs remain over winter ?
+Date: Feb 14, 2023 || User: 53594 || Instance: What American naval officer broke Japan 's isolationist policy in 1853 ?
+Date: Oct 20, 2022 || User: 94024 || Instance: Who gave us the `` Rolling Writer '' ?
+Date: Oct 27, 2022 || User: 68170 || Instance: What is the abbreviation of the International Olympic Committee ?
+Date: Jun 14, 2025 || User: 25984 || Instance: What does SHIELD stand for ?
+Date: Jan 18, 2023 || User: 60482 || Instance: What is the population of Arcadia , Florida ?
+Date: Apr 16, 2022 || User: 70766 || Instance: Who created private detective Philip Marlowe ?
+Date: Dec 12, 2024 || User: 31080 || Instance: What is an ecological niche ?
+Date: Oct 22, 2023 || User: 66275 || Instance: How many Israeli athletes were killed at the Munich Olympics ?
+Date: Mar 11, 2023 || User: 85128 || Instance: What man-made waterways is 1.76 miles long ?
+Date: Jun 18, 2024 || User: 35782 || Instance: What is the abbreviated expression for the National Bureau of Investigation ?
+Date: Apr 04, 2022 || User: 16303 || Instance: What does VCR stand for ?
+Date: Sep 02, 2023 || User: 16542 || Instance: How does crosstalk relate to InSb thickness in infrared detectors ?
+Date: Nov 09, 2022 || User: 92935 || Instance: What comedian was banned from the Ed Sullivan Show for allegedly making an obscene gesture at the show 's host ?
+Date: Dec 22, 2022 || User: 42744 || Instance: What knighted actor narrates TV 's The World at War ?
+Date: Nov 25, 2023 || User: 76522 || Instance: What eastern state sprouted the first commercial nuclear power plant in the U.S. ?
+Date: Apr 12, 2022 || User: 22693 || Instance: What city does Orly Airport serve ?
+Date: May 29, 2023 || User: 73131 || Instance: Which former Ku Klux Klan member won an elected office in the U.S. ?
+Date: Jun 05, 2022 || User: 63633 || Instance: What ocean does Mauritania border ?
+Date: Mar 25, 2022 || User: 60482 || Instance: What was the proper Laugh-In respones to : `` Say goodnight , Dick '' ?
+Date: Oct 11, 2024 || User: 50055 || Instance: What is the abbreviated form of the National Bureau of Investigation ?
+Date: May 01, 2025 || User: 90415 || Instance: What President was assassinated by Charles J. Guiteau ?
+Date: Jun 16, 2022 || User: 14922 || Instance: What is the name of the inventor of silly putty ?
+Date: Jun 22, 2024 || User: 90314 || Instance: How many websites are there in the world ?
+Date: May 21, 2022 || User: 90776 || Instance: What are liver enzymes ?
+Date: Jun 23, 2023 || User: 90987 || Instance: What do humans catch zoonose diseases from ?
+Date: Oct 04, 2022 || User: 24283 || Instance: In what year did the US Marine Corps adopt the motto `` Semper Fidelis '' ?
+Date: May 22, 2023 || User: 88609 || Instance: Who directed the first Woody Woodpecker cartoon ?
+Date: Jun 24, 2022 || User: 85128 || Instance: What ill-fated American general dragged a bull terrier named Willie through World War II ?
+Date: Apr 20, 2024 || User: 64861 || Instance: Who is stationed at Camp Swampy in the comic strips ?
+Date: Aug 03, 2024 || User: 90415 || Instance: Who invented the horoscope ?
+Date: Jan 28, 2024 || User: 78106 || Instance: How do they find an epicenter ?
+Date: Apr 03, 2025 || User: 34402 || Instance: What does S.O.S. stand for ?
+Date: Dec 05, 2024 || User: 95871 || Instance: What 's the abbreviation for limited partnership ?
+Date: Dec 03, 2023 || User: 41798 || Instance: What suburban housewife and mother of three wrote The Feminine Mystique ?
+Date: May 04, 2023 || User: 63633 || Instance: What country was General Douglas McArthur in when he was recalled by President Truman ?
+Date: Nov 22, 2022 || User: 16542 || Instance: What is the former name of Zimbabwe ?
+Date: Apr 14, 2025 || User: 78106 || Instance: What is Dick Clark 's birthday ?
+Date: Dec 28, 2022 || User: 90068 || Instance: What airport is on the Piccadilly subway line ?
+Date: Jul 09, 2024 || User: 49701 || Instance: What does VCR stand for ?
+Date: Mar 07, 2024 || User: 41798 || Instance: What is the largest city in the world ?
+Date: May 03, 2022 || User: 35782 || Instance: Who was Picasso ?
+Date: Mar 01, 2022 || User: 61860 || Instance: Where in a tree does photosynthesis occur ?
+Date: May 01, 2024 || User: 54707 || Instance: How many games are played in a five-team round-robin tournament ?
+Date: Jul 02, 2022 || User: 97750 || Instance: What is the correct way to abbreviate cc. at the bottom of a business letter ?
+Date: Aug 26, 2024 || User: 49674 || Instance: How many events make up the decathlon ?
+Date: Apr 19, 2023 || User: 58322 || Instance: Who was Jean Nicolet ?
+Date: Apr 09, 2024 || User: 90398 || Instance: How is carbon dioxide removed from natural gas ?
+Date: Sep 19, 2023 || User: 50055 || Instance: Name of King Arthur 's sword ?
+Date: May 04, 2025 || User: 85265 || Instance: Where did the Japanese Imperial Forces surrender to end WWII ?
+Date: Aug 19, 2023 || User: 63633 || Instance: What is the full name of the PLO ?
+Date: May 30, 2024 || User: 90398 || Instance: What is a Certified Nurse Midwife ?
+Date: Aug 31, 2022 || User: 58322 || Instance: What do the letters CE stand for on so many products , particularly electrical , purchased now ?
+Date: Apr 20, 2023 || User: 29327 || Instance: Who created Big Ben ?
+Date: Jul 03, 2024 || User: 70766 || Instance: What color is an Arctic fox in winter ?
+Date: Dec 12, 2022 || User: 88269 || Instance: Name a novel written by John Steinbeck .
+Date: Jan 14, 2024 || User: 16303 || Instance: How many degrees cooler is the inside of a cucumber than the air outside ?
+Date: Mar 07, 2025 || User: 91858 || Instance: Why does sound travel quicker through water than air ?
+Date: Nov 11, 2022 || User: 81993 || Instance: Who was the famous door-to-door brush salesman ?
+Date: Nov 08, 2024 || User: 50411 || Instance: What German city do Italians call The Monaco of Bavaria ?
+Date: Oct 25, 2022 || User: 94024 || Instance: What magazine gives us the cream , not the skim ?
+Date: Jan 13, 2023 || User: 31272 || Instance: Who lives at 39 Stone Canyon Way ?
+Date: Sep 01, 2024 || User: 92346 || Instance: What kind of substance is dextropropoxyphen napsylate ?
+Date: Mar 16, 2022 || User: 60482 || Instance: How many zeros are there in a trillion ?
+Date: Apr 27, 2024 || User: 74173 || Instance: Who wrote the bestselling Missionary Travels and Researches in South Africa , published in 1857 ?
+Date: Apr 14, 2025 || User: 16359 || Instance: What does A&W of root beer fame stand for ?
+Date: Jul 03, 2024 || User: 30104 || Instance: What does BMW stand for ?
+Date: Aug 14, 2023 || User: 89904 || Instance: What are amphibians ?
+Date: Oct 21, 2023 || User: 24901 || Instance: What Lewis Carroll book introduced Humpty Dumpty to the world ?
+Date: Oct 29, 2022 || User: 19125 || Instance: How many spears are there on Kenya 's flag ?
+Date: Oct 25, 2022 || User: 90314 || Instance: What does R.E.M. stand for , as in the rock group R.E.M. ?
+Date: Apr 23, 2024 || User: 79384 || Instance: What does the term 3 mean to a newspaper editor ?
+Date: Aug 31, 2023 || User: 13973 || Instance: What does G.M.T. stand for ?
+Date: Jun 23, 2022 || User: 79363 || Instance: Who made the first airplane that could fly ?
+Date: Aug 21, 2024 || User: 56180 || Instance: Name the largest country in South America .
+Date: Aug 22, 2023 || User: 35782 || Instance: What is the acronym for the National Bureau of Investigation ?
+Date: Jun 25, 2024 || User: 49674 || Instance: What does the abbreviation OAS stand for ?
+Date: Apr 01, 2025 || User: 89276 || Instance: What is SAP ?
+Date: Nov 12, 2023 || User: 94024 || Instance: How long is the world 's largest ship , in meters ?
+Date: Dec 26, 2022 || User: 21961 || Instance: Which U.S. President is buried in Washington , D.C. ?
+Date: Apr 01, 2022 || User: 16303 || Instance: What is the second highest mountain peak in the world ?
+Date: Dec 27, 2024 || User: 88609 || Instance: When was the first flush toilet invented ?
+Date: Feb 17, 2024 || User: 90115 || Instance: What is p.m. an abbreviation for , as in 5 p.m. ?
+Date: Dec 15, 2023 || User: 90068 || Instance: Where do lobsters like to live ?
+Date: Oct 08, 2023 || User: 94024 || Instance: What does snafu stand for ?
+Date: Sep 30, 2023 || User: 31272 || Instance: What does the abbreviation IOC stand for ?
+Date: Dec 03, 2022 || User: 90415 || Instance: What do the letters D.C. stand for in Washington , D.C. ?
+Date: Jun 30, 2024 || User: 47450 || Instance: What country is the worlds leading supplier of cannabis ?
+Date: Oct 21, 2024 || User: 31080 || Instance: What is RCD ?
+Date: May 17, 2022 || User: 95496 || Instance: What does `` Philebus-like '' mean ?
+Date: Dec 13, 2022 || User: 15245 || Instance: Where is Mozambique located ?
+Date: Mar 06, 2024 || User: 54707 || Instance: How many people did Randy Craft murder ?
+Date: Jun 24, 2022 || User: 70766 || Instance: How old was Sir Edmund Hillary when he climbed Mt. Everest ?
+Date: Jan 20, 2023 || User: 49674 || Instance: What Jules Verne novel features scientists held captive in the submarine Nautilus ?
+Date: Sep 08, 2022 || User: 46842 || Instance: How many years ago did Led Zeppelin release its last album ?
+Date: Dec 17, 2024 || User: 95871 || Instance: What war did Florence Nightingale tend the troops in ?
+Date: May 19, 2023 || User: 61243 || Instance: What does LOL mean ?
+Date: Mar 13, 2023 || User: 41798 || Instance: What beer 's name is translated as `` lion brew '' ?
+Date: Mar 19, 2022 || User: 89205 || Instance: How do I know if I 'm jealous of someone ?
+Date: Sep 22, 2024 || User: 90398 || Instance: What 's the second-most-used murder weapon in the U.S. ?
+Date: Jul 07, 2022 || User: 54220 || Instance: What countries have the highest ratio of university students ?
+Date: May 30, 2025 || User: 85128 || Instance: Who is William Wordsworth ?
+Date: Oct 01, 2022 || User: 88609 || Instance: What song put James Taylor in the limelight ?
+Date: May 22, 2022 || User: 91466 || Instance: What is DTMF ?
+Date: Apr 28, 2022 || User: 13643 || Instance: What was the nickname of German flying ace Manfred von Richthofen ?
+Date: Nov 15, 2023 || User: 46842 || Instance: What is the difference between classical conditioning and operant conditioning ?
+Date: Jun 19, 2025 || User: 28302 || Instance: What 's the middle name of movie producer Joseph E. Levine ?
+Date: Jan 12, 2023 || User: 24901 || Instance: What is the abbreviation for micro ?
+Date: Mar 25, 2023 || User: 50411 || Instance: What is the origin of the ethnic category `` caucasian '' ?
+Date: Aug 18, 2024 || User: 68170 || Instance: What was the orca 's name that died of a fungal infection at Sea World ?
+Date: Nov 05, 2023 || User: 95871 || Instance: What Marx Brothers movie centers on a stolen painting ?
+Date: Aug 24, 2023 || User: 15245 || Instance: For what reason did some San Diego schools stop serving apples ?
+Date: Mar 24, 2025 || User: 72387 || Instance: What novel has Big Brother watching ?
+Date: Mar 06, 2025 || User: 28223 || Instance: What constellation contains the twins Castor and Pollux ?
+Date: Apr 02, 2022 || User: 50055 || Instance: What are the three most populated countries in the world ?
+Date: Jul 28, 2023 || User: 88269 || Instance: How much did the Iran-Contra investigation cost ?
+Date: Mar 08, 2023 || User: 70766 || Instance: What is the last name of Lucy and Linus from the Peanut 's comic strip ?
+Date: Dec 29, 2022 || User: 90068 || Instance: How many grooves are on a dime 's edge ?
+Date: Jun 05, 2023 || User: 28302 || Instance: What was the name of Darth Vader 's son ?
+Date: Apr 12, 2023 || User: 66872 || Instance: What country is famous for Persian rugs ?
+Date: Apr 09, 2025 || User: 95496 || Instance: What are the largest deserts in the world ?
+Date: Jan 02, 2023 || User: 13973 || Instance: Who is Edmund Kemper ?
+Date: Jun 20, 2024 || User: 29327 || Instance: How many furlongs are there in a mile-and-a-quarter recetrack ?
+Date: Sep 17, 2022 || User: 31272 || Instance: What was unusual about Alexandra 's appearance in Josie and the Pussycats ?
+Date: Jun 11, 2022 || User: 98432 || Instance: What is capitalism according to Max Weber ?
+Date: Jul 16, 2024 || User: 94024 || Instance: What is a firewall ?
+Date: May 17, 2022 || User: 13973 || Instance: How many people died on South Carolina highways in 1998 ?
+Date: May 21, 2023 || User: 53594 || Instance: What is porphyria ?
+Date: Feb 25, 2024 || User: 35782 || Instance: What kind of hat does Bat Masterson wear ?
+Date: Nov 07, 2024 || User: 19125 || Instance: What does NAFTA stand for ?
+Date: Jul 14, 2022 || User: 16542 || Instance: How many people have been Captain America ?
+Date: Mar 02, 2023 || User: 33850 || Instance: When reading classified ads , what does EENTY : other stand for ?
+Date: Nov 14, 2024 || User: 90398 || Instance: Where are the U.S. headquarters for Procter & Gamble ?
+Date: Apr 09, 2022 || User: 22522 || Instance: Who famously rode to warn the people of Massachusetts that the British were coming ?
+Date: Apr 13, 2022 || User: 24283 || Instance: How do I change a file from an ART file to a JPEG or Bitmap file ?
+Date: Jan 30, 2025 || User: 25984 || Instance: What is e-commerce ?
+Date: May 21, 2024 || User: 24901 || Instance: What is the celtic symbol for `` life '' ?
+Date: Apr 03, 2024 || User: 57521 || Instance: What country was Hitler the chancellor of ?
+Date: May 22, 2023 || User: 91858 || Instance: How do you clean up a cache ?
+Date: May 19, 2022 || User: 16059 || Instance: What is HDLC ?
+Date: Nov 14, 2023 || User: 57002 || Instance: Ray Charles plays which instrument ?
+Date: Apr 27, 2024 || User: 78106 || Instance: Who were leaders of the Byzantine empire ?
+Date: Jul 05, 2023 || User: 24901 || Instance: What does the abbreviation cwt. ?
+Date: Jun 15, 2024 || User: 39909 || Instance: What city is . KDGE Radio located in ?
+Date: Apr 08, 2023 || User: 13973 || Instance: What is the abbreviation of the company name ` General Motors ' ?
+Date: Mar 25, 2025 || User: 60273 || Instance: How come a doughnut has a hole in it ?
+Date: Sep 12, 2023 || User: 38053 || Instance: What is SAP ?
+Date: Jan 22, 2023 || User: 31272 || Instance: How do ants have sex ?
+Date: Feb 19, 2022 || User: 57521 || Instance: What is Archimedes famous for ?
+Date: May 28, 2025 || User: 35431 || Instance: What does SHIELD stand for ?
+Date: Oct 26, 2024 || User: 88609 || Instance: What does ` PSI ' stand for ?
+Date: Jan 31, 2025 || User: 71120 || Instance: What seven digits follow the area code in the number for long distance information ?
+Date: Jul 12, 2023 || User: 81731 || Instance: What does the abbreviation IOC stand for ?
+Date: Jun 19, 2025 || User: 25984 || Instance: How can I call a friend in another country when I do not know the telephone number ?
+Date: Sep 04, 2023 || User: 49674 || Instance: What ocean liner burned and sank in Hong Kong harbor ?
+Date: Jun 13, 2024 || User: 84104 || Instance: What does Ms. , Miss , and Mrs. stand for ?
+Date: Sep 13, 2022 || User: 54707 || Instance: What Caribbean island is northeast of Trinidad ?
+Date: Jan 17, 2024 || User: 24601 || Instance: What is BPH ?
+Date: Jun 10, 2022 || User: 50169 || Instance: How long were Tyrannosaurus Rex 's teeth ?
+Date: Sep 02, 2024 || User: 50055 || Instance: When was CNN 's first broadcast ?
+Date: Dec 10, 2023 || User: 67247 || Instance: What is average salary of restaurant manager in United States ?
+Date: May 04, 2022 || User: 49674 || Instance: What Broadway musical featured the song , `` If I were a rich man ? ''
+Date: Apr 15, 2024 || User: 13647 || Instance: How did former WWF wrestler Rick Rude die ?
+Date: Mar 17, 2023 || User: 39909 || Instance: Name four famous cartoon cats .
+Date: Feb 05, 2025 || User: 42371 || Instance: Why do they call it a `` funny bone '' ?
+Date: Jul 01, 2023 || User: 30104 || Instance: What overalls are named for Dungri , a suburb of Bombay ?
+Date: May 09, 2023 || User: 66275 || Instance: What does IBM stand for ?
+Date: Oct 15, 2024 || User: 16303 || Instance: Who was the author of the famous fairy tale `` Snow White and Seven Dwarfs '' ?
+Date: Dec 23, 2024 || User: 23962 || Instance: Which mayonnaise refers to itself as `` real '' mayonnaise ?
+Date: Dec 10, 2024 || User: 53594 || Instance: What does Ms. , Miss , and Mrs. stand for ?
+Date: Oct 22, 2022 || User: 39909 || Instance: How many countries are there ?
+Date: Nov 26, 2024 || User: 16542 || Instance: How many different kinds of ice cream are there ?
+Date: May 13, 2025 || User: 30104 || Instance: CNN is an acronym for what ?
+Date: Dec 08, 2022 || User: 13578 || Instance: What was the rallying cry of the early American revolutionaries ?
+Date: Apr 13, 2022 || User: 52029 || Instance: How can you tell if someone is lying ?
+Date: Aug 20, 2024 || User: 70766 || Instance: Which comic book was not spawned directly from the pulp magazines ?
+Date: Dec 24, 2024 || User: 46842 || Instance: Who commanded the French forces at the Battle of Orleans ?
+Date: Feb 20, 2024 || User: 76714 || Instance: How many horses died during the civil war ?
+Date: Mar 06, 2023 || User: 35167 || Instance: Where is there information on the novel `` El Cid '' ?
+Date: Dec 31, 2024 || User: 17200 || Instance: What do the letters CE stand for on so many products , particularly electrical , purchased now ?
+Date: Feb 25, 2022 || User: 13973 || Instance: What is the secret of the universe ?
+Date: Aug 03, 2023 || User: 52029 || Instance: What does the abbreviation AIDS stand for ?
+Date: Dec 23, 2024 || User: 30104 || Instance: Why is the moon different sizes and colors ?
+Date: Oct 21, 2024 || User: 95496 || Instance: What is LMDS ?
+Date: Sep 15, 2023 || User: 24283 || Instance: What Scottish poet penned To a Mouse and To a Louse ?
+Date: Feb 16, 2022 || User: 13973 || Instance: What does the abbreviation cwt. ?
+Date: May 24, 2022 || User: 12646 || Instance: Where can I get mailing lists ?
+Date: Dec 20, 2024 || User: 79363 || Instance: Why did Egyptians shave their eyebrows ?
+Date: Aug 03, 2024 || User: 76522 || Instance: How many airline schools are there in the U.S. ?
+Date: Apr 29, 2023 || User: 81731 || Instance: What is a plant supplement ?
+Date: Nov 21, 2023 || User: 80940 || Instance: What is the meaning of caliente , in English , ?
+Date: Sep 25, 2023 || User: 15245 || Instance: How many years ago did the ship Titanic sink ?
+Date: Aug 03, 2022 || User: 56758 || Instance: What is hydrogen ?
+Date: Mar 02, 2023 || User: 64700 || Instance: In a computer , what does SCSI mean ?
+Date: Mar 10, 2022 || User: 92935 || Instance: What year were the Olympic Games played in where Nadia Comaneci became popular ?
+Date: Jun 11, 2022 || User: 63633 || Instance: What is the protection rate of using condoms ?
+Date: Jun 24, 2024 || User: 64700 || Instance: How do they get Teflon to stick to the pan ?
+Date: Sep 24, 2024 || User: 30250 || Instance: What card game has variations called Canfield , Klondike and Spider ?
+Date: Nov 16, 2024 || User: 92935 || Instance: What does A&W of root beer fame stand for ?
+Date: Feb 10, 2024 || User: 16542 || Instance: What is the abbreviated expression for the National Bureau of Investigation ?
+Date: Dec 14, 2023 || User: 81993 || Instance: What country did King Wenceslas rule ?
+Date: Apr 20, 2023 || User: 25984 || Instance: Which two states enclose Chesapeake Bay ?
+Date: Jan 23, 2023 || User: 88269 || Instance: What brand number graces the black label of a bottle of Jack Daniel 's ?
+Date: Mar 12, 2023 || User: 13501 || Instance: What was Al Capone 's nickname ?
+Date: Apr 10, 2023 || User: 91466 || Instance: What actress has received the most Oscar nominations ?
+Date: Oct 19, 2022 || User: 28302 || Instance: Who advised listeners to `` see the U.S.A. in your Chevrolet '' ?
+Date: Mar 08, 2023 || User: 81993 || Instance: Where is South Bend ?
+Date: Jan 01, 2024 || User: 81993 || Instance: What does Aaron mean ?
+Date: Apr 22, 2025 || User: 27272 || Instance: How do I find a snowboarding website ?
+Date: Jul 06, 2023 || User: 50733 || Instance: What Peruvian city is home to the mummified body of Francisco Pizarro ?
+Date: Mar 15, 2024 || User: 16359 || Instance: How many layers of yellow paint is a Faber Mongol pencil lucky enough to be sprayed with ?
+Date: Mar 13, 2024 || User: 76522 || Instance: In what nation is Edessa located nowadays ?
+Date: Oct 19, 2022 || User: 89570 || Instance: What is the abbreviation for Original Equipment Manufacturer ?
+Date: Apr 04, 2024 || User: 39909 || Instance: What Asian leader was known as The Little Brown Saint ?
+Date: Apr 10, 2024 || User: 17200 || Instance: How much iron is in your body ?
+Date: May 29, 2025 || User: 44430 || Instance: What is the full form of .com ?
+Date: Dec 25, 2023 || User: 54220 || Instance: What is the nickname of the Cleveland Indians ?
+Date: Sep 17, 2022 || User: 95496 || Instance: How many bytes are in a terabyte ?
+Date: Sep 27, 2023 || User: 42371 || Instance: What is the abbreviation of the National Bureau of Investigation ?
+Date: Jan 14, 2025 || User: 52029 || Instance: What is the abbreviation of the company name ` General Motors ' ?
+Date: Mar 09, 2022 || User: 28302 || Instance: Who 's played the most games for the New York Yankees ?
+Date: Jan 12, 2023 || User: 15245 || Instance: What is the difference between optical and digital video ?
+Date: Sep 09, 2024 || User: 65256 || Instance: Who played Humpty Dumpty in the 1933 film Alice in Wonderland ?
+Date: Mar 12, 2025 || User: 24283 || Instance: What is the medical condition of hypertension ?
+Date: Feb 24, 2023 || User: 57521 || Instance: What does an average daycare provider get paid in New England ?
+Date: Sep 09, 2022 || User: 41798 || Instance: What is the size of the largest akita ?
+Date: Feb 06, 2024 || User: 92935 || Instance: What is the abbreviation of General Motors ?
+Date: Feb 03, 2023 || User: 25984 || Instance: What are all the southern states of the United States ?
+Date: Jan 24, 2024 || User: 35782 || Instance: How many people visit the Pope each month ?
+Date: Sep 25, 2023 || User: 19125 || Instance: Who invented baseball ?
+Date: Dec 22, 2022 || User: 41798 || Instance: What is Answers.com 's address ?
+Date: Aug 27, 2024 || User: 85128 || Instance: What do you do when your mouse is n't working as fast as it 's supposed to ?
+Date: Aug 01, 2022 || User: 31272 || Instance: What 's the largest island in the West Indies ?
+Date: Dec 24, 2024 || User: 92935 || Instance: What year did Spielberg make `` Jaws '' ?
+Date: Jul 19, 2024 || User: 16359 || Instance: What film was Jude Law in ?
+Date: Jul 04, 2022 || User: 32228 || Instance: What does the name `` Anthony '' mean ?
+Date: Apr 04, 2022 || User: 90987 || Instance: Name the country of giants twelve times the size of man in `` Gulliver 's Travels . ''
+Date: Nov 06, 2024 || User: 78510 || Instance: What is a caldera ?
+Date: Jun 24, 2024 || User: 54220 || Instance: When was General Manuel Noriega ousted as the leader of Panama and turned over to U.S. authorities ?
+Date: Mar 20, 2025 || User: 46842 || Instance: What New Orleans D.A. claimed : `` My staff and I solved the assassination weeks ago '' ?
+Date: Aug 08, 2022 || User: 42371 || Instance: What female faith healer wrote the inspirational book I Believe in Miracles ?
+Date: Nov 06, 2022 || User: 63633 || Instance: What is p.m. an abbreviation for , as in 5 p.m. ?
+Date: Sep 02, 2022 || User: 73001 || Instance: In what state was there an 11 million gallon oil spill ?
+Date: Jan 13, 2025 || User: 49674 || Instance: Who was Gerald Ford 's vice president ?
+Date: Mar 11, 2024 || User: 53594 || Instance: How many cards is each player dealt in Contract Bridge ?
+Date: Jan 26, 2023 || User: 44436 || Instance: What city is Logan Airport in ?
+Date: Mar 31, 2025 || User: 27272 || Instance: How do you make the color purple ?
+Date: May 13, 2023 || User: 28223 || Instance: What is HTML ?
+Date: Jul 10, 2023 || User: 31080 || Instance: What does JESSICA mean ?
+Date: Jun 08, 2025 || User: 24901 || Instance: What other name were the `` Little Rascals '' known as ?
+Date: Mar 02, 2022 || User: 16542 || Instance: What does Larry King do for a living ?
+Date: Nov 09, 2023 || User: 89840 || Instance: Who is the head of the World Bank ?
+Date: Nov 11, 2024 || User: 24601 || Instance: Who made the first surfboard ?
+Date: Aug 13, 2024 || User: 94024 || Instance: Madonna hocks which soft drink ?
+Date: Jan 30, 2024 || User: 90415 || Instance: How many months does a normal human pregnancy last ?
+Date: Mar 03, 2023 || User: 16542 || Instance: What does SIDS stand for ?
+Date: Apr 01, 2024 || User: 91466 || Instance: What is the abbreviation for micro ?
+Date: Jun 14, 2022 || User: 95496 || Instance: What 's the Olympic motto ?
+Date: Mar 02, 2023 || User: 30104 || Instance: What does RCA stand for ?
+Date: Mar 11, 2025 || User: 50055 || Instance: What two animals are specifically mentioned as being in Noah 's Ark ?
+Date: Aug 28, 2024 || User: 51158 || Instance: What 's the official language of Algeria ?
+Date: Jun 08, 2022 || User: 98056 || Instance: Who did Doris Day mean when she said : `` I call him Ernie because he 's certainly no Rock '' ?
+Date: Sep 07, 2023 || User: 71120 || Instance: What continent pushes up the Executive Committee mountain range ?
+Date: Apr 18, 2024 || User: 30250 || Instance: What is AFS ?
+Date: May 12, 2023 || User: 58322 || Instance: What color is `` ash '' ?
+Date: Apr 07, 2025 || User: 57521 || Instance: What was Eduard Shevardnadze 's job in the Soviet Union ?
+Date: Jul 27, 2022 || User: 16303 || Instance: What does IQ stand for ?
+Date: May 25, 2023 || User: 54707 || Instance: What city 's the kickoff point for climbs of Mount Everest ?
+Date: Apr 03, 2025 || User: 19125 || Instance: Who is the President of Pergament ?
+Date: Dec 04, 2023 || User: 27272 || Instance: What is the all-time stock high of Apple Computer , and where can I find this information ?
+Date: Apr 06, 2025 || User: 59473 || Instance: How many equal sides are there on a scalene triangle ?
+Date: Aug 13, 2022 || User: 25984 || Instance: What are the living conditions in Cuba ?
+Date: Oct 26, 2022 || User: 95496 || Instance: What does the abbreviation AIDS stand for ?
+Date: Feb 12, 2025 || User: 16303 || Instance: What President was buried at his ancestral home overlooking the Hudson River at Hyde Park , New York ?
+Date: Mar 29, 2023 || User: 79363 || Instance: What is the origin of `` Beauty is in the eye of the beholder '' ?
+Date: Apr 29, 2023 || User: 61243 || Instance: What is Columbia Tristar 's phone number ?
+Date: Apr 24, 2024 || User: 49520 || Instance: Where is the Kentucky Horse Park ?
+Date: Nov 04, 2024 || User: 30104 || Instance: What country offered Albert Einstein its presidency in 1952 ?
+Date: May 17, 2023 || User: 70766 || Instance: How can I get someone 's email address ?
+Date: Aug 28, 2024 || User: 33229 || Instance: What is the abbreviation of the International Olympic Committee ?
+Date: Feb 07, 2024 || User: 88269 || Instance: Name an art gallery in New York .
+Date: Jun 08, 2022 || User: 16303 || Instance: What does the number 33 on the Rolling Rock beer bottle mean ?
+Date: Sep 26, 2024 || User: 93076 || Instance: What South Vietnamese president was assassinated by his generals in 1963 ?
+Date: Dec 21, 2023 || User: 31272 || Instance: What Mexican leader was shot dead in 1923 ?
+Date: Jun 13, 2022 || User: 47450 || Instance: How many people were executed for Abraham Lincoln 's assassination ?
+Date: Oct 19, 2023 || User: 24901 || Instance: What is the approximate weight of a teaspoon of matter in a black hole ?
+Date: Nov 04, 2022 || User: 36473 || Instance: How come light bulbs go out ?
+Date: Jun 14, 2025 || User: 90314 || Instance: What is the frequency of VHF ?
+Date: Aug 21, 2023 || User: 16303 || Instance: Jackson Pollock was a native of what country ?
+Date: Nov 23, 2022 || User: 77962 || Instance: What London street claims to be the world center for men 's tailoring ?
+Date: Apr 24, 2023 || User: 22522 || Instance: What does NN O `` mean when used as a prefix in Irish surnames ?
+Date: Sep 03, 2024 || User: 24901 || Instance: What is an aortic abdominal aneurysm ?
+Date: Jun 06, 2022 || User: 28302 || Instance: What U.S. state includes the San Juan Islands ?
+Date: Jan 11, 2024 || User: 66275 || Instance: Who has won the most Super Bowls ?
+Date: Jan 06, 2025 || User: 30250 || Instance: What kind of fruit is a Yellow Transparent ?
+Date: May 07, 2024 || User: 17200 || Instance: What is the feudal system ?
+Date: Mar 28, 2025 || User: 97625 || Instance: What does pH stand for ?
+Date: Jul 29, 2024 || User: 81731 || Instance: Where was the largest concentration camp in World War II ?
+Date: Dec 07, 2023 || User: 60909 || Instance: What is the biggest `` thing '' humans have made ?
+Date: Jan 26, 2025 || User: 63633 || Instance: What is the student population at the University of Massachusetts in Amherst ?
+Date: May 03, 2025 || User: 42371 || Instance: What happens when lightning strikes a body of water ?
+Date: Dec 11, 2023 || User: 63633 || Instance: What was the first TV set to include a remote control ?
+Date: Jun 04, 2024 || User: 58322 || Instance: CNN is the abbreviation for what ?
+Date: Dec 29, 2022 || User: 88269 || Instance: How many minutes were there on the original GE College Bowl clock ?
+Date: Oct 18, 2024 || User: 42371 || Instance: What is the quantity of American soldiers still unaccounted for from the Vietnam war ?
+Date: Oct 21, 2022 || User: 54220 || Instance: What is the abbreviated form of the National Bureau of Investigation ?
+Date: May 27, 2025 || User: 54170 || Instance: What is the acronym for the National Bureau of Investigation ?
+Date: Mar 17, 2025 || User: 90415 || Instance: What does MSG stand for ?
+Date: Nov 30, 2023 || User: 41798 || Instance: How many milliseconds in a second ?
+Date: Aug 22, 2023 || User: 24283 || Instance: When reading classified ads , what does EENTY : other stand for ?
+Date: Sep 02, 2022 || User: 64861 || Instance: Where are the Austerlitz and Victor Hugo subway stops ?
+Date: Jul 17, 2022 || User: 28143 || Instance: What does the name Calder mean ?
+Date: Jun 15, 2025 || User: 67247 || Instance: What dumb-but-loveable character did Maurice Gosfield play on The Phil Silvers Show ?
+Date: Jul 07, 2023 || User: 28223 || Instance: What is the root of all evil ?
+Date: Aug 21, 2024 || User: 76284 || Instance: How do you determine if a computer monitor has an SVGA adapter ?
+Date: Oct 02, 2022 || User: 61243 || Instance: What does the channel ESPN stand for ?
+Date: Dec 09, 2023 || User: 44436 || Instance: What does snafu stand for ?
+Date: Jul 29, 2023 || User: 27272 || Instance: What is a disaccharide ?
+Date: Mar 31, 2024 || User: 46353 || Instance: What is RCD ?
+Date: May 15, 2024 || User: 52029 || Instance: What was the 1940 annual salary for a boilermaker ?
+Date: Mar 28, 2022 || User: 56758 || Instance: What actor was the first man to appear on the cover of McCall 's ?
+Date: Mar 20, 2022 || User: 55555 || Instance: What does the T.S. stand for in T.S. Eliot 's name ?
+Date: Apr 15, 2025 || User: 24901 || Instance: What is Britain 's possession on the Chinese mainland ?
+Date: Jun 19, 2023 || User: 54707 || Instance: What is a country that starts with the letter x ?
+Date: Jan 22, 2023 || User: 16873 || Instance: How many films are made by the major studios in a year ?
+Date: Mar 13, 2025 || User: 27113 || Instance: What was the number of assassinations and attempts to assassinate in the U.S. since 1865 ?
+Date: Jun 21, 2023 || User: 46842 || Instance: Where can one find Mozambique ?
+Date: Jul 22, 2022 || User: 44166 || Instance: What does the T.S. stand for in T.S. Eliot 's name ?
+Date: Jun 08, 2025 || User: 52029 || Instance: What does INRI stand for when used on Jesus ' cross ?
+Date: Feb 23, 2023 || User: 41798 || Instance: What is a camel hair brush actually made out of ?
+Date: Sep 23, 2024 || User: 70766 || Instance: How long does it take the moon to revolve around the Earth ?
+Date: Feb 21, 2022 || User: 73500 || Instance: Who asked the musical question : `` Have you ever been to electric lady land ? ''
+Date: Sep 08, 2022 || User: 49701 || Instance: What does S.O.S. stand for ?
+Date: Jan 12, 2025 || User: 90415 || Instance: What is the name of the American who was captured when his plane went down over Syrian-held Lebanon ?
+Date: Jun 29, 2024 || User: 61243 || Instance: What country has been called The Queen of the Antilles ?
+Date: Mar 18, 2023 || User: 46842 || Instance: How many people live in Tokyo ?
+Date: Sep 09, 2022 || User: 41798 || Instance: How many times larger than life size is the Statue of Liberty ?
+Date: May 14, 2024 || User: 42744 || Instance: What does the word LASER mean ?
+Date: Feb 17, 2025 || User: 64861 || Instance: Why do we ask for the `` check '' and not the bill at a restaurant ?
+Date: Mar 04, 2022 || User: 22522 || Instance: What is the leading pecan and peanut growing state ?
+Date: Feb 15, 2025 || User: 25984 || Instance: What does the acronym CPR mean ?
+Date: Aug 14, 2024 || User: 42744 || Instance: How many people in America snore ?
+Date: Dec 02, 2022 || User: 57521 || Instance: What country did the Romans call Hibernia ?
+Date: May 14, 2025 || User: 29327 || Instance: What does SIDS stand for ?
+Date: May 13, 2023 || User: 29940 || Instance: What 's the second-biggest-selling magazine in America ?
+Date: Feb 26, 2024 || User: 59269 || Instance: Why are there olives in martinis ?
+Date: Nov 26, 2024 || User: 76522 || Instance: Where are the 49 steps ?
+Date: Dec 19, 2024 || User: 90314 || Instance: How do you say I love you in Spanish ?
+Date: Oct 28, 2023 || User: 53594 || Instance: What does RCA stand for ?
+Date: May 21, 2023 || User: 66275 || Instance: What 's the population of Biloxi , Mississippi ?
+Date: Dec 24, 2023 || User: 19271 || Instance: What film did Louise Fletcher win the best actress Oscar for ?
+Date: May 29, 2025 || User: 53594 || Instance: What is the full form of .com ?
+Date: Sep 10, 2024 || User: 34087 || Instance: What 's the population of Mississippi ?
+Date: Apr 08, 2025 || User: 48599 || Instance: How many home runs did Lou Gehrig have during his career ?
+Date: May 02, 2024 || User: 47450 || Instance: What is the abbreviated term used for the National Bureau of Investigation ?
+Date: May 17, 2024 || User: 24601 || Instance: CNN is the abbreviation for what ?
+Date: Aug 05, 2022 || User: 58322 || Instance: What percentage of American men are alcoholic ?
+Date: May 27, 2023 || User: 42744 || Instance: Who manufactures the software , `` PhotoShop '' ?
+Date: Jul 15, 2022 || User: 58322 || Instance: What is SAP ?
+Date: Feb 02, 2023 || User: 42371 || Instance: Where was `` I have fallen , and I can 't get up '' said first ?
+Date: Nov 13, 2023 || User: 28302 || Instance: What does the acronym CPR mean ?
+Date: May 05, 2025 || User: 13973 || Instance: What does NASDAQ stand for ?
+Date: Dec 26, 2024 || User: 54707 || Instance: What does appropriates money mean ?
+Date: Sep 17, 2022 || User: 24283 || Instance: What nationality were the 123 people who died in the Black Hole of Calcutta ?
+Date: Feb 21, 2022 || User: 35431 || Instance: What is the acronym for the rating system for air conditioner efficiency ?
+Date: Aug 21, 2023 || User: 91858 || Instance: Who was Garrett Morgan married to ?
+Date: Jun 06, 2023 || User: 50169 || Instance: What does the abbreviation AIDS stand for ?
+Date: Oct 30, 2024 || User: 90455 || Instance: How many propellers helped power the plane the Wright brothers flew into history ?
+Date: May 27, 2024 || User: 35782 || Instance: The Iraqis launched their attack on Kuwait on what day ?
+Date: Apr 18, 2024 || User: 63854 || Instance: How many times more than 3
+Date: Aug 13, 2022 || User: 42371 || Instance: What does CPR stand for ?
+Date: Feb 03, 2024 || User: 35782 || Instance: What sport is Chris Jogis a top player of ?
+Date: Sep 07, 2022 || User: 57667 || Instance: What plant is rum made from ?
+Date: Jan 17, 2024 || User: 51049 || Instance: Who is Charles Lindbergh ?
+Date: Jun 09, 2024 || User: 89840 || Instance: What is the average hourly rate of American workers ?
+Date: Mar 14, 2023 || User: 66275 || Instance: What phone number can I call to have a tree planted ?
+Date: Feb 20, 2024 || User: 24796 || Instance: What U.S. state are the Finger Lakes in ?
+Date: Mar 01, 2024 || User: 58322 || Instance: What year was the Avery Dennison company founded ?
+Date: Feb 04, 2024 || User: 88269 || Instance: How many people was Randy Craft convicted of murdering ?
+Date: Feb 25, 2025 || User: 55849 || Instance: What is the Motto for the State of Maryland ?
+Date: Jun 12, 2025 || User: 40719 || Instance: What is the abbreviation for Original Equipment Manufacturer ?
+Date: Nov 03, 2022 || User: 91466 || Instance: What does NASA stand for ?
+Date: Jan 29, 2024 || User: 15984 || Instance: What do I have to do to get good grades in school ?
+Date: Apr 21, 2024 || User: 44436 || Instance: What desert has been called The Garden of Allah ?
+Date: Aug 23, 2022 || User: 15840 || Instance: What does Tiffany mean ?
+Date: Aug 05, 2024 || User: 52206 || Instance: Why do horseshoes bring luck ?
+Date: Oct 25, 2022 || User: 56180 || Instance: What 's the origin of the word ` news ' ?
+Date: Dec 03, 2023 || User: 58322 || Instance: How many bones are in the human hand ?
+Date: Sep 16, 2022 || User: 35782 || Instance: Who was the only person convicted in the My Lai Massacre ?
+Date: Apr 03, 2023 || User: 64861 || Instance: What rock group raised a ruckus at the White House by singing American Woman ?
+Date: Nov 23, 2022 || User: 23670 || Instance: What lake is the source of the White Nile ?
+Date: Jan 10, 2023 || User: 16542 || Instance: How many cards are dealt to each player in Gin Rummy ?
+Date: Apr 28, 2025 || User: 27272 || Instance: What is AFS ?
+Date: Aug 03, 2022 || User: 58322 || Instance: Where is the Keck telescope ?
+Date: Feb 26, 2022 || User: 16359 || Instance: What was the death toll at the eruption of Mount Pinatubo ?
+Date: Sep 11, 2024 || User: 49701 || Instance: What 's the abbreviation for limited partnership ?
+Date: Nov 20, 2022 || User: 90314 || Instance: Whose video is titled Shape Up with Arnold ?
+Date: Sep 02, 2022 || User: 24601 || Instance: How many sonnets did Shakespeare write ?
+Date: Mar 24, 2022 || User: 33399 || Instance: What mountain range extends from the Gulf of St. Lawrence to Alabama ?
+Date: Mar 09, 2024 || User: 71120 || Instance: What does the `` c '' stand for in the equation E=mc2 ?
+Date: Dec 12, 2022 || User: 42939 || Instance: How big is Australia ?
+Date: Mar 08, 2024 || User: 30250 || Instance: What two presidents of the U.S. published books of poetry ?
+Date: Jun 11, 2024 || User: 88269 || Instance: Where are there aborigines ?
+Date: Apr 03, 2024 || User: 30250 || Instance: How many athletes did Puerto Rico enter in the 1984 Winter Olympics ?
+Date: Jul 14, 2024 || User: 95871 || Instance: What is the acronym for the National Bureau of Investigation ?
+Date: Jun 14, 2022 || User: 78106 || Instance: By how much will the California state gas tax rise by the year 2000 ?
+Date: Nov 27, 2024 || User: 54707 || Instance: How does a submarine operate ?
+Date: Jan 01, 2025 || User: 88609 || Instance: What was the Great Britain population from 1699-172 ?
+Date: Jul 31, 2024 || User: 54707 || Instance: What is the function of RAM ?
+Date: Nov 15, 2024 || User: 85128 || Instance: Name the two actress daughters of John Mills .
+Date: Nov 26, 2024 || User: 19125 || Instance: How many different vegetation zones are there ?
+Date: Nov 09, 2022 || User: 42371 || Instance: What does IOC stand for ?
+Date: Feb 01, 2025 || User: 88609 || Instance: What does BTU mean ?
+Date: Jun 11, 2022 || User: 90415 || Instance: What is the acronym for the rating system for air conditioner efficiency ?
+Date: Jan 22, 2023 || User: 30104 || Instance: What is the abbreviation of General Motors ?
+Date: Sep 02, 2023 || User: 63633 || Instance: Who did Bobby Fischer beat to win the world chess championship ?
+Date: Sep 13, 2024 || User: 67247 || Instance: What is the name of the planet that the Ewoks live on ?
+Date: Apr 30, 2025 || User: 63633 || Instance: What was the name of the sitcom that Alyssa Milano starred in with Tony Danza ?
+Date: May 25, 2024 || User: 44436 || Instance: Who is the Incredible Hulk in reality ?
+Date: Apr 08, 2024 || User: 95871 || Instance: What state full of milk and honey was the destination in The Grapes of Wrath ?
+Date: Jan 17, 2023 || User: 90398 || Instance: What do you call a group of geese ?
+Date: Aug 14, 2024 || User: 97695 || Instance: What President lived at 219 North Delaware Street , Independence , Missouri ?
+Date: Jun 19, 2023 || User: 49701 || Instance: What is the pig population of the world ?
+Date: Mar 20, 2022 || User: 29940 || Instance: Who was Whitcomb Judson ?
+Date: Mar 25, 2025 || User: 56758 || Instance: Where can I find up-to-date coastal ocean surface temperature information , preferably along North America and the Caribbean ?
+Date: Nov 02, 2023 || User: 31260 || Instance: What does Inuit and Eskimo mean ?
+Date: Apr 11, 2025 || User: 70766 || Instance: How many Americans have HIV ?
+Date: May 18, 2022 || User: 49701 || Instance: What is the location of McCarren Airport ?
+Date: Nov 24, 2024 || User: 54220 || Instance: What country was Erich Honecker the leader of ?
+Date: Mar 28, 2024 || User: 92177 || Instance: How can I look up someone 's E-mail address on the Internet ?
+Date: Jul 30, 2023 || User: 68170 || Instance: What is LMDS ?
+Date: Oct 23, 2022 || User: 48599 || Instance: What is the acronym for the rating system for air conditioner efficiency ?
+Date: Dec 27, 2023 || User: 16303 || Instance: What title did Shevardnadze have during the Soviet era ?
+Date: Nov 08, 2023 || User: 50411 || Instance: How much snow equals an inch of rain ?
+Date: Mar 14, 2025 || User: 29327 || Instance: Which city has the oldest relationship as a sister city with Los Angeles ?
+Date: Sep 29, 2022 || User: 50786 || Instance: What do the letters ZIP stand for in the phrase `` ZIP code '' ?
+Date: May 04, 2024 || User: 57856 || Instance: What is a common anti-AIDS drug ?
+Date: Jun 02, 2025 || User: 64861 || Instance: What is the full name of the PLO ?
+Date: May 22, 2023 || User: 56758 || Instance: What does CNN stand for ?
+Date: Oct 11, 2023 || User: 46842 || Instance: Who portrayed George M. Cohan in 1942 's Yankee Doodle Dandy ?
+Date: Nov 23, 2023 || User: 66383 || Instance: What trophy is awarded to the winners of the Super Bowl ?
+Date: Mar 20, 2025 || User: 49674 || Instance: What Asian gulf were the destroyers Maddox and C Turner Joy shot up in ?
+Date: Feb 21, 2024 || User: 16542 || Instance: How do you find the area of a circle ?
+Date: Oct 01, 2023 || User: 31080 || Instance: What do the letters ZIP stand for in the phrase `` ZIP code '' ?
+Date: Oct 01, 2023 || User: 16542 || Instance: What does IOC stand for ?
+Date: Feb 27, 2022 || User: 30250 || Instance: What is the occupation of Nicholas Cage ?
+Date: Mar 27, 2024 || User: 95496 || Instance: What does NASDAQ stand for ?
+Date: Dec 26, 2024 || User: 28223 || Instance: What 's the meaning of the Latin battle cry : Ad arma , ad arma .
+Date: Mar 05, 2022 || User: 76522 || Instance: How is the element strontium purified ?
+Date: Aug 15, 2022 || User: 50254 || Instance: What is the difference between khaki and chino ?
+Date: Jun 23, 2023 || User: 31080 || Instance: How many people died in the Vietnam war ?
+Date: Jan 31, 2024 || User: 91466 || Instance: Where is it planned to berth the merchant ship , Lane Victory , which Merchant Marine veterans are converting into a floating museum ?
+Date: Aug 30, 2022 || User: 16359 || Instance: What year did Jack Nicklaus join the Professional Golfers Association tour ?
+Date: Apr 24, 2025 || User: 53628 || Instance: How does a bill become law ?
+Date: Jul 07, 2022 || User: 88269 || Instance: What is the origin of the word `` tampon '' ?
+Date: Dec 04, 2023 || User: 30250 || Instance: What does the E stand for in the equation E=mc2 ?
+Date: May 21, 2023 || User: 74820 || Instance: What is the length of border between the Ukraine and Russia ?
+Date: Jan 04, 2024 || User: 74173 || Instance: What county is Chicago in ?
+Date: Mar 01, 2023 || User: 68044 || Instance: Where can one find Rider College ?
+Date: May 28, 2022 || User: 13973 || Instance: What does EKG stand for ?
+Date: Sep 29, 2023 || User: 58322 || Instance: How many points is a disk in the center hole worth in Crokinole ?
+Date: Feb 18, 2023 || User: 67247 || Instance: Who murdered Leno and Rosemary LaBianca on August 1
+Date: Sep 30, 2023 || User: 79678 || Instance: What is RAM in the computer ?
+Date: Sep 19, 2023 || User: 24901 || Instance: What is the abbreviation of General Motors ?
+Date: Apr 05, 2022 || User: 95144 || Instance: What is the full form of .com ?
+Date: Mar 11, 2024 || User: 42744 || Instance: How tall was the animated Frankenstein
+Date: Nov 01, 2023 || User: 95871 || Instance: Which large U.S. city had the highest murder rate for 1988 ?
+Date: Sep 25, 2023 || User: 90314 || Instance: What is the only substance that gives food its `` taste '' when eaten ?
+Date: Dec 06, 2022 || User: 49674 || Instance: What river runs through Colorado , Kansas , and Oklahoma ?
+Date: Oct 16, 2023 || User: 64700 || Instance: What was the target rate for M3 growth in 1992 ?
+Recall: the preceding lines contain 787 general-knowledge questions, one per line. Each question has an answer that can be described as one of 6 categories: 'location', 'numeric value', 'description and abstract concept', 'abbreviation', 'human being', 'entity'.
+
+You will be asked to answer questions about the aggregate label statistics across all 787 examples in this dataset. Do not try to guess, estimate, or approximate the result. Calculate the exact answer given these datapoints.
+

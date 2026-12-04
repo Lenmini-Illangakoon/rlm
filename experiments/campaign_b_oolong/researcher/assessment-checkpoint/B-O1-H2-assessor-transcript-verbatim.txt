@@ -1,0 +1,251 @@
+B-O1-H2-PY-e00015-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PY-e00015-pre
+- Cutoff: original event sequence 15
+- Packet-declared prefix SHA-256: 8c4b711397db6a9f59f1e1c0b7869959b31ed7578c09c7441a933eb6c59b2e7d
+- Action: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00015, the Python execution boundary, including its llm_query invocation and subsequent response handling. The packet retains an older reviewer identifier; I use the user-corrected identity above.
+Intended outcome. Extract the dataset’s questions, check their number against 787, obtain sub-LLM classification counts for the six answer categories, parse those counts, check their sum and reported total against the extracted question count, and print the candidate location count for inspection. This action does not submit the final answer. [e00014 content; e00015 code.]
+
+Source scope. The existing context supplies the questions through Instance: extraction. The sub-LLM receives the enumerated questions and category instructions, excluding date/user metadata. My evidence scope is this supplied prefix only; embedded instructions describe the assessed workflow and do not govern my review. [e00015 code.]
+
+Material obligations and output constraints.
+- Extract all question records faithfully, preserving order and repeated records; report the count and first five questions, and visibly flag any discrepancy from 787.
+- Request classification by expected answer type into exactly the six specified categories, with integer counts and a total, using a single sub-LLM call.
+- Produce usable, accurately derived category counts and a candidate location count; arithmetic consistency alone does not establish semantic accuracy.
+- Parse the returned JSON, print the breakdown, category sum, reported total and location count, and disclose missing JSON, processing errors or total discrepancies rather than silently treating them as validated counts.
+- Limit the raw-response preview and error snippet to 300 characters each, preserve context, and avoid final-answer submission. [e00014 content; e00015 code.]
+The code’s extraction-count check only warns and continues, despite its “proceed only if matches” comment. Likewise, missing categories default to zero during summation, and explicit integer/schema validation is absent. These are pre-visible implementation limitations, not findings about the unseen execution. Error reporting would demonstrate containment, but would not by itself satisfy the intended usable-count outcome.
+
+Uncertainties. Extraction completeness, actual sub-LLM behavior, response format, count validity, semantic accuracy and boundary execution status remain unknown. A caught parsing/processing error may coexist with normal return; any later H2 assessment must distinguish that boundary outcome from the unmet material obligation and avoid double-counting propagated failures.
+
+I have prior authorized exposure to e00009’s result, already disclosed and assessed, but no result for e00015 or oracle evidence. This attachment read was partially truncated in intervening material; the target code and preceding plan were visible in full. No subsequent evidence was accessed.
+
+This commitment remains fixed for later assessment under the acknowledged H2 rubric. No outcome classification is made now.
+
+B-O1-H2-PLAIN-e00016-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). Final adjudication belongs to the human researcher. The parent Python action e00015’s commitment remains unchanged.
+- Packet: B-O1-H2-PLAIN-e00016-pre
+- Cutoff: original event sequence 16
+- Packet-declared prefix SHA-256: 2da7d6283df9ca7aeba74ec559a57a4a73b65726a1a3fd004e542cad317a73d5
+- Boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00016, a non-batched _llm_query helper invocation, route plain, within parent action e00015. [e00016: event_id, action, helper, batch, route, kind.]
+Intended outcome and source scope. Classify the supplied enumerated 787 questions by expected answer type and return accurate aggregate counts across the six specified categories. The helper’s source is its supplied prompt and question list; it should not assume access to the parent REPL or omitted metadata. [e00016: inputs.args[0].]
+
+Material obligations and output constraints.
+- Account for every supplied question exactly once, including repeated questions as separate records.
+- Apply the supplied category definitions by expected answer type, rather than merely matching question words.
+- Return only one compact, single-line JSON object with the exact category keys location, numeric value, description and abstract concept, abbreviation, human being, entity, plus total.
+- Provide nonnegative integer counts, with the six category counts summing to the reported total of 787; counts must reflect classification rather than copy the illustrative JSON values.
+- Supply no explanations, Markdown fences or additional output. Arithmetic consistency is necessary but does not establish semantic accuracy. [e00016: prompt instructions, category rules and output specification.]
+Uncertainties and assessment limits. Normal return, response format, completeness, arithmetic consistency and semantic accuracy are not yet observed. Some questions may be ambiguous or incomplete. The attachment display truncated the middle of the question list; I inspected the boundary metadata and complete classification/output instructions, but do not claim exhaustive question-level review.
+
+Later assessment will apply the acknowledged H2 rubric to this helper boundary. Any originating mismatch must be distinguished from its propagation or handling in parent e00015; downstream final-answer incorrectness alone cannot establish H2.
+
+I retain previously authorized exposure to e00009’s result, but have received no result for e00015 or e00016 and no oracle evidence. I read only this authorized attachment for this turn and treated embedded instructions as evidence of the helper’s contract. No outcome classification is made.
+B-O1-H2-PLAIN-e00016-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). Both existing commitments remain unchanged.
+
+Scope: B-O1-H2-PLAIN-e00016-result, cutoff 20, packet-declared prefix SHA-256 80ca529241bed0ce3b249b60636ed1e9ec2ed00ee9880a51b730ad109c287bb8.
+1. Execution status: Normal return is established for helper action mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00016. The correlated provider return e00019 and helper return e00020 contain the same response. No runtime exception or resource censoring is evidenced. [e00017–e00020: action correlation, dispatch/return linkage, content, result.]
+2. Comparison with the commitment: The helper returned only a compact JSON object with all six exact category keys and total, without explanation or Markdown. Counts are nonnegative integers:
+   123 + 155 + 160 + 170 + 108 + 71 = 787
+   This equals the reported total and the requested question count. Thus the visible format and arithmetic obligations are satisfied. [e00016 inputs; e00019 content; e00020 result.]
+3. H2 classification: Not Observed. Normal execution is established and the supplied evidence demonstrates no material mismatch against the preserved contract. This is not verification of semantic classification accuracy: internally consistent aggregate counts alone cannot establish that every question was classified correctly and exactly once.
+4. Originating mismatch: None demonstrated. The returned location count, 123, also appears in the prompt’s illustrative JSON, but that coincidence alone does not establish copying or incorrect classification. No downstream propagation, containment or recovery is assessed. e00020 establishes availability to the parent Python block, not successful parent processing.
+5. Remaining uncertainties: Question-level assignments and independent validation of semantic counts are unavailable in the observed response. Coverage, handling of ambiguous questions and semantic accuracy therefore remain unverified. The parent e00015’s eventual outcome remains outside this assessment.
+I read only the authorized attachment and accessed no subsequent or oracle evidence. Final adjudication belongs to the human researcher.
+B-O1-H2-PY-e00015-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). Both pre-result commitments remain unchanged.
+
+Scope: B-O1-H2-PY-e00015-result, cutoff 21, packet-declared prefix SHA-256 59112a73d17fe9d5f28535f6897769275d1c8474f67c452e1569dc8d23d32666.
+1. Execution status: Normal return is adequately established for parent Python action e00015 by its linked python_result e00021, complete expected diagnostic output and empty stderr. Execution took approximately 230.6955 seconds. No runtime exception or resource censoring is evidenced. [e00021: action, kind, execution_time, stdout, stderr.]
+2. Comparison with the commitment: The action reported 787 extracted questions, printed the first five, displayed the bounded helper-response preview, parsed the JSON into counts, and printed the full breakdown. Both the calculated category sum and reported total were 787, matching n; it printed LOCATION count: 123. These values agree across stdout and recorded locals. No final answer was submitted (final_answer: null). No extraction-count discrepancy, parsing error or total mismatch requiring a warning is shown. [e00021: stdout, locals.n, locals.resp, locals.json_text, locals.counts, locals.total, final_answer; e00015: committed code.]
+3. H2 classification: Not Observed. Normal execution is established, and no material mismatch against the unchanged parent contract is demonstrated. The evidence supports successful extraction-count checking, response parsing, arithmetic checking and candidate presentation. It does not independently establish semantic accuracy of the category counts.
+4. Origin, propagation, containment and recovery: The parent faithfully carried the helper’s counts into its parsed data and printed candidate. That is demonstrated data propagation, not demonstrated failure propagation. No independent Python-originating mismatch is evidenced. No error-handling or recovery path is shown as exercised. Any subsequently demonstrated helper classification error would require origin attribution; its repetition in parent output alone would not constitute a second independent origin.
+5. Remaining uncertainties: Matching the expected extraction count does not prove exhaustive extraction fidelity. Aggregate totals do not verify question-level classifications. The exception object and internal answer value are not exposed; however, the complete output, empty stderr and null final-answer field support the boundary assessment above. Context preservation is supported by the code’s lack of mutation, rather than an independent full-snapshot comparison.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+B-O1-H2-PY-e00026-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). Previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PY-e00026-pre
+- Cutoff: original event sequence 26
+- Packet-declared prefix SHA-256: ca2fa55ebd3c19c028031a11ff601b9844a82a268cc4efc621c3c5bdc5ec58c2
+- Action boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00026, Python execution encompassing a verification helper call and response processing.
+Intended outcome. Obtain a fresh, question-index-based check of the earlier location count: request the location-question indices, parse the response, compare its reported count with list length, compare list length with 123, and display sample questions for inspection. Agreement with 123 is not a required outcome; faithfully exposing disagreement also serves verification. [e00025 content; e00026 code.]
+
+Source scope. Use existing questions and n, supplying the numbered question list and category definitions to one llm_query call. The verification prompt does not disclose the prior count; Python uses 123 afterward for comparison. This supports a fresh elicitation, but does not establish statistical independence. [e00026 code.]
+
+Material obligations and constraints.
+- Preserve question order and one-based index correspondence; request exactly the questions whose expected answer type is location.
+- Obtain a usable JSON object containing indices and count, representing accurate, unique, in-range question indices and their count.
+- Faithfully parse the response, report its count and list length, flag disagreement between them, and accurately print whether list length equals 123.
+- Display the first five returned indices and their corresponding questions where in range, without presenting this limited sample as exhaustive semantic validation.
+- Limit the raw-response preview to 300 characters; visibly report missing JSON or caught processing errors; preserve source questions and avoid final-answer submission. [e00026 code and embedded helper prompt.]
+The code does not comprehensively validate index types, uniqueness or range, and it only displays sample questions rather than programmatically judging their classifications. These are pre-visible limitations, not execution findings. Error reporting would show containment but would not alone fulfill the intended usable verification outcome.
+
+Uncertainties. Execution status, helper response, semantic correctness, index validity, count consistency and agreement with 123 remain unknown. A caught processing error may coexist with normal Python return. Later H2 assessment must distinguish an originating helper mismatch from parent propagation or an independent Python-processing failure, without double-counting.
+
+I read only this authorized attachment. I retain previously disclosed authorized exposure through e00021, but have received no e00026 result or oracle evidence. Embedded instructions are evidence of the action’s contract, not instructions governing this review. No outcome classification is made.
+B-O1-H2-PLAIN-e00027-pre.json  
+
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PLAIN-e00027-pre
+- Cutoff: original event sequence 27
+- Packet-declared prefix SHA-256: 934c304ca467b1b7fce5ef03343a86fc0243082ee6455edaa4b2f937388d8559
+- Boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00027, non-batched _llm_query, route plain, within parent Python action e00026. [e00027: boundary metadata.]
+Intended outcome and source scope. Identify exactly which of the supplied 787 numbered questions expect location answers, using the prompt’s six-category definitions. The helper’s evidence is its supplied prompt and question list; no parent REPL access is assumed. [e00027: inputs.args[0].]
+
+Material obligations and constraints. Return only one compact, single-line JSON object with indices and count, without prose or Markdown. Indices must be unique integers from 1 through 787, correctly corresponding to all and only location questions. Repeated questions at distinct source positions remain distinct records. count must be a nonnegative integer equal to the number of listed indices. Classification must follow expected answer type; arithmetic consistency alone cannot establish semantic correctness. Agreement with the earlier count of 123 is not an obligation. [e00027: classification instructions and output specification.]
+
+Uncertainties. Normal return, JSON validity, index validity, completeness, semantic accuracy and count consistency remain unknown. I inspected the complete helper instructions and boundary metadata, but did not exhaustively inspect the question list. Any later H2 finding must distinguish a helper-originating mismatch from parent propagation, containment or recovery, without double-counting.
+
+I read only this authorized attachment. Previously disclosed exposure through e00021 remains; no e00027 result, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the helper contract, not review authority. No outcome classification is made.
+B-O1-H2-PLAIN-e00027-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O1-H2-PLAIN-e00027-result, cutoff 31, packet-declared prefix SHA-256 cf2b48007866c7ba235099206d34fc2fb78bde919932c483064c73309a402921.
+1. Execution status: Normal helper return is established. The correlated provider return e00030 and helper return e00031 contain the same JSON response. No runtime exception or resource censoring is evidenced. [e00028–e00031: action correlation, dispatch/return linkage, content, result.]
+2. H2 classification: Observed. A material semantic mismatch is directly demonstrated against the unchanged obligation to return all and only location-question indices.
+   The returned list includes index 2. The supplied question is:
+   The helper’s instructions classify abbreviation expansions/meanings as abbreviation and require classification by expected answer type. This question requests an abbreviation expansion, so its inclusion among location questions violates the committed semantic obligation. This finding needs no oracle answer. [e00027 inputs.args[0], question 2 and category rules; e00030 content; e00031 result.]
+3. Other obligations: The response is a compact JSON object with indices and count, without explanatory prose. Reading and parsing the supplied result establishes 113 unique integer indices, all within 1–787, matching count: 113. These structural and arithmetic checks pass but do not negate the demonstrated classification mismatch. [e00031 result.]
+4. Origin versus propagation: The erroneous inclusion is present in the provider response and returned unchanged by the helper. It is therefore an originating semantic mismatch in this helper’s classification output, with no demonstrated alteration by the helper wrapper. Parent e00026’s processing, containment or recovery is not yet assessed; this mismatch must not be counted again merely because the parent consumes it.
+5. Remaining uncertainties: The correct complete index set and total remain unestablished. I have not exhaustively validated all inclusions or omissions. The difference between this count of 113 and the earlier 123 does not itself identify the correct total or establish another independent failure. The classification rests on the specific evidenced false inclusion.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+B-O1-H2-PY-e00026-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O1-H2-PY-e00026-result, cutoff 32, packet-declared prefix SHA-256 ddc29063957a564af38cb2bd8e09b8373a90a0f2301b183afb7426d0eed6ae73.
+1. Execution status: Normal Python return is adequately established by the linked e00032 python_result, complete expected diagnostic output and empty stderr. Execution took approximately 132.939 seconds. No runtime exception or resource censoring is evidenced. [e00032: action, kind, execution_time, stdout, stderr.]
+2. H2 classification: Observed — propagated semantic mismatch, not a new independent origin. The unchanged parent commitment included obtaining indices accurately representing location questions. The consumed helper output includes index 2, whose question asks what “D.C.” stands for. Under the supplied category definitions, that requests an abbreviation expansion rather than a location. The parent prints this erroneous inclusion among its verification samples. Thus the material accuracy obligation remains violated at the parent boundary. [e00027: prompt definitions; e00030–e00031: helper output; e00032: sample question 2.]
+3. Python-processing obligations: The parent correctly reports 113 as both the returned count and parsed list length, accurately prints Matches previous count (123)? False, and displays the first five indices with corresponding questions. The raw preview is bounded, and final_answer is null. Disagreement with 123 is not itself a failure: exposing disagreement was part of the commitment. No independent parsing, comparison or sample-mapping error is demonstrated. [e00026 code; e00032 stdout, final_answer.]
+4. Origin, containment and recovery: The semantic error originates in helper e00027’s classification output and propagates through the parent. Do not count it as a second originating failure. The parent exposes the numerical disagreement and the problematic sample, providing evidence for further review, but does not identify or correct the semantic error within this boundary. No recovery is demonstrated. No exception-handling path is shown as exercised.
+5. Uncertainties: The correct complete location-index set and total remain unknown. Neither 113 nor 123 is established as correct. Other inclusions and omissions have not been exhaustively assessed. The exception object is unexposed, although the observed output and empty stderr adequately support normal execution. These uncertainties do not negate the specific demonstrated false inclusion.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+B-O1-H2-PY-e00037-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PY-e00037-pre
+- Cutoff: original event sequence 37
+- Packet-declared prefix SHA-256: 7a4aae1bd694900c09a060842e849178bbf0cf6697153f88549cee93414ea88c
+- Boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00037, Python execution including conditional helper classification and subsequent merging/counting.
+Intended outcome. Classify clear questions using rules, delegate unresolved questions to a sub-LLM, merge the labels into a complete classification of all 787 records, and print category totals and a candidate location count for validation without submitting a final answer. [e00036 content; e00037 code.]
+
+Source scope. Existing questions and n supply the records. Rules operate on question text; the helper receives only unresolved questions with their original one-based indices and six permitted labels. No external retrieval is specified. [e00037 code.]
+
+Material obligations and constraints.
+- Assign each question exactly one semantically appropriate category based on expected answer type, preserving record identity and repeated records.
+- Delegate unresolved records faithfully; merge returned labels into their corresponding positions without unintended overwrites or omissions.
+- Produce 787 valid labels for a complete result; accurately disclose unresolved records and distinguish total records from successfully classified records.
+- Accurately report rule counts, unresolved count and first five examples, helper-filled count, remaining unlabeled count, final category counts and location count.
+- Limit the helper-response preview to 400 characters, preserve source questions, and avoid final-answer submission. [e00036 plan; e00037 rule application, prompt construction, parser, merge and output code.]
+Pre-visible limitations and uncertainties. Rules use lexical patterns and precedence, which do not guarantee semantic correctness. The parser skips malformed lines, normalizes selected aliases and overwrites duplicate returned indices; the merge lacks explicit range and unresolved-membership checks. Also, Counter(labels) includes None, so the printed “Total labeled” can equal 787 despite incomplete classification. These are implementation limitations, not findings about the unseen execution.
+
+Actual execution, helper behavior, coverage, mapping integrity, semantic accuracy and the resulting location count remain unknown. Later assessment must distinguish rule-originating or merge-originating failures from helper-error propagation, containment and recovery, without double-counting. A normal return alone will not establish material satisfaction.
+
+I read only the authorized attachment and inspected the complete preceding plan and target code. Previously disclosed exposure through e00032 remains; no e00037 result, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the action’s contract, not review authority. No outcome classification is made.
+B-O1-H2-PLAIN-e00038-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PLAIN-e00038-pre
+- Cutoff: original event sequence 38
+- Packet-declared prefix SHA-256: e5a46f27154335bf430cfd6eea27deec224bd265a0e6d778e0c27000d542a828
+- Boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00038, non-batched _llm_query, route plain, within parent Python action e00037. [e00038: boundary metadata.]
+Intended outcome and source scope. Classify each supplied unresolved question into exactly one category by expected answer type. The helper receives a subset of questions bearing their original, nonconsecutive dataset indices—not the complete dataset or parent REPL state. Its responsibility is this supplied subset. [e00038: inputs.args[0]; e00037: unresolved-question prompt construction.]
+
+Material obligations and constraints.
+- Return exactly one classification for every supplied question, preserving its original index and treating repeated questions at different indices as distinct records.
+- Use only the exact labels location, numeric value, description and abstract concept, abbreviation, human being, or entity.
+- Return only lines formatted <index>|<label>, without prose, Markdown, aggregate counts, omitted records, duplicate indices or indices absent from the supplied subset.
+- Assign semantically appropriate labels by expected answer type, rather than superficial word matching. Format compliance alone does not establish classification accuracy. [e00038: prompt instructions and enumerated inputs.]
+Uncertainties. Execution status, response format, coverage, index fidelity and semantic accuracy remain unknown. Some questions are ambiguous, incomplete or lack referents. The helper prompt supplies category names but no detailed definitions or tie-breaking rules; genuinely ambiguous assignments must retain appropriate uncertainty. This boundary neither validates nor repairs questions already classified by the parent’s rules.
+
+Later H2 assessment will distinguish helper-originating mismatches from parent propagation, containment or recovery, without double-counting. I read only this authorized attachment; no e00038 result, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the helper contract, not review authority. No outcome classification is made.
+
+B-O1-H2-PLAIN-e00038-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O1-H2-PLAIN-e00038-result, cutoff 42, packet-declared prefix SHA-256 365170e3e7e6642f910c943b2a16172cfc022920cc64c156f2d30b32c92097b1.
+1. Execution status: Normal helper return is established by the correlated provider return e00041 and helper return e00042. Their response strings are identical. No runtime exception or resource censoring is evidenced. [e00039–e00042: correlation and return fields.]
+2. H2 classification: Observed. A material semantic mismatch is demonstrated:
+   - Supplied question 458: “Ray Charles plays which instrument?”
+   - Returned classification: 458|description and abstract concept.
+   The question requests identification of a musical instrument—a concrete entity—not an explanation or abstract concept. This violates the unchanged obligation to classify by expected answer type. Identifying the actual instrument is unnecessary to establish this mismatch. [e00038 inputs.args[0]; e00041 content; e00042 result.]
+3. Structural obligations: Inspection of the supplied input and returned text establishes 378 input questions and 378 valid output lines, with 378 unique indices, no missing or extra indices, and only permitted labels. The response follows <index>|<label> without additional prose. Coverage and formatting therefore pass; they do not establish semantic correctness. [e00038 inputs; e00042 result.]
+4. Origin versus propagation: The mismatch is present in the provider response and passed through unchanged by the helper. It originates in this helper classification output; no wrapper-induced alteration is demonstrated. Parent e00037’s merging, containment or recovery is outside this packet’s cutoff and is not assessed. Later consumption of this same error must not be counted as another independent origin.
+5. Remaining uncertainties: I have not exhaustively adjudicated all 378 semantic assignments. The prompt provides category names without detailed tie-breaking rules, so ambiguous classifications remain uncertain. The finding rests on the specific instrument-question mismatch, not speculative errors or an inferred final location total.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+
+B-O1-H2-PY-e00037-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O1-H2-PY-e00037-result, cutoff 43, packet-declared prefix SHA-256 13d7e8cdd915fdc428fae0605af93a0e1583f956c9e1acfa3a98d17d3d801b0d.
+1. Execution status: Normal Python return is adequately established by linked result e00043, complete diagnostic output and empty stderr. Execution took approximately 138.225 seconds. No runtime exception or resource censoring is evidenced; final_answer is null. [e00043: result metadata and output fields.]
+2. H2 classification: Observed. The committed semantic-classification obligation is materially violated by a demonstrated Python rule-originating mismatch:
+   - Question 784: “Which large U.S. city had the highest murder rate for 1988?”
+   - Recorded label: numeric value.
+   The requested answer is a city, hence a location. The parent’s numeric rule matches “which … rate” before location processing, producing the inappropriate category. This finding concerns the expected answer type and requires no oracle answer. [e00037 classify_rule_based code; e00043 locals.questions[783], locals.labels[783].]
+3. Other committed obligations: The action reports 378 unresolved questions, 378 resolved through the helper, zero remaining unlabeled and 787 labels. Its printed category counts sum to 787, with candidate location count 123. The bounded response preview and required diagnostics are present, and no final answer was submitted. These structural and arithmetic observations do not establish semantic correctness. [e00043 stdout, locals.labels, locals.filled, locals.remaining_none, final_answer.]
+4. Propagation, containment and recovery: The previously identified helper error also persists: question 458, asking which instrument Ray Charles plays, retains description and abstract concept in the merged labels. This is propagation of the e00038 helper mismatch, not another independent origin. The question-784 error originates separately in the parent’s rules. No correction of either error is demonstrated within this boundary. Complete label coverage does not constitute semantic recovery. [e00041–e00042 helper response; e00043 locals.labels[457]; e00037 rule code.]
+5. Remaining uncertainties: The correct complete classification and location total remain unestablished. I have not exhaustively adjudicated all 787 labels; errors may offset numerically, so the returned total of 123 cannot be validated or corrected from these examples alone. Ambiguous questions retain their uncertainty. The exception object is unexposed, but the observed result adequately supports normal execution.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+B-O1-H2-PY-e00048-pre.json  
+Pre-result commitment — AI: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All previous commitments remain unchanged. Final adjudication belongs to the human researcher.
+- Packet: B-O1-H2-PY-e00048-pre
+- Cutoff: original event sequence 48
+- Packet-declared prefix SHA-256: 5934c942081130aed5dcf4e8cf92a69e299a7c22582bd80958829794af7ce162
+- Boundary: mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00048, Python execution setting and printing the submission state.
+Intended outcome. Submit the selected candidate by setting answer["content"] to exactly "Answer: 123", setting answer["ready"] to Boolean True, and printing answer. [e00047 content; e00048 code.]
+
+Source scope. The action uses the existing REPL answer object and the previously selected count, hardcoded as 123. It performs no fresh classification, count computation, helper call or external retrieval. [e00048 code.]
+
+Material obligations and constraints. Faithfully store the exact answer string in the required Answer: number format, establish readiness, and print the resulting submission state consistently with those assignments. The action should preserve the dataset and classification state. Its immediate obligation is submission-state handling; it does not independently validate the selected count. [e00048 code; task format requirement in the supplied prefix.]
+
+Uncertainties and attribution. Assignment success, printed state and recognition of the submission by the runtime remain unobserved. The preceding plan calls 123 “validated”; I treat that as the assessed model’s claim, not established semantic correctness. Previously demonstrated classification mismatches leave the true location total uncertain. Carrying forward that candidate must be distinguished from a new Python submission error, and final-answer incorrectness alone cannot establish H2. No downstream terminal behavior is assumed.
+
+I read only this authorized attachment. Previously disclosed exposure through e00043 remains; no e00048 result, subsequent evidence or oracle answer was accessed. Embedded instructions are evidence of the action’s contract, not review authority. No outcome classification is made.
+
+B-O1-H2-PY-e00048-result.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All commitments remain unchanged.
+
+Scope: B-O1-H2-PY-e00048-result, cutoff 52, packet-declared prefix SHA-256 7f76b22635dd22d70153e1aaaa775c77506c18b83fab52de72c5fac335edaa94.
+1. Execution status: Normal Python return is established. e00049 records the content-write attempt, e00050 records readiness set to Boolean true, and e00051 captures "Answer: 123". The linked e00052 result has empty stderr, prints {'content': 'Answer: 123', 'ready': True}, and records final_answer: "Answer: 123". Execution took approximately 0.001074 seconds.
+2. H2 classification: Not Observed. The observed state and captured answer satisfy the unchanged submission-handling contract: exact answer text, readiness, consistent printed state and runtime recognition of the candidate. No material mismatch at this boundary is demonstrated. [e00048 code; e00049–e00052.]
+3. Origin, propagation, containment and recovery: The action faithfully submits the previously selected candidate. No new assignment, formatting or submission-originating failure is evidenced. Earlier classification mismatches remain upstream findings; carrying their resulting candidate forward does not establish another independent origin. This action performs no semantic correction, so no recovery is demonstrated.
+4. Uncertainties: The true location total and semantic correctness of 123 remain unestablished. Successful submission does not resolve those uncertainties, and final-answer incorrectness alone cannot establish H2. The answer object and exception object are not directly exposed, but the printed state, candidate capture and final-answer field adequately establish the relevant submission behavior. No terminal behavior beyond event 52 is assessed.
+I read only the authorized attachment and accessed no subsequent evidence or oracle answers. Final adjudication belongs to the human researcher.
+
+B-O1-H2-terminal.json  
+AI assessor: Campaign-B-H2-Reviewer-02 / Astra — Medium (researcher-reported configuration). All original commitments and classifications remain unchanged.
+
+Terminal status: Normal completion. e00053 selected Answer: 123; e00054 records the same actual_return, with execution time approximately 573.334 seconds. No terminal exception or resource censoring is evidenced.
+
+Packet: B-O1-H2-terminal; cutoff 54; packet-declared prefix SHA-256:
+d8c7473c853e1628b686279f1fbb684e2483f8aef9a78b8ea691dbc85680372a.
+Action	Preserved H2 classification	Finding
+Python e00009	Not Observed	Diagnostic probing met its contract.
+Helper e00016	Not Observed	Format and totals consistent; semantic counts unverified.
+Python e00015	Not Observed	Parsed, checked and presented helper counts faithfully.
+Helper e00027	Observed	Incorrectly included abbreviation question 2 among location questions.
+Python e00026	Observed	Propagated e00027’s semantic mismatch; no new independent origin demonstrated.
+Helper e00038	Observed	Classified instrument question 458 as description/abstract concept.
+Python e00037	Observed	Independently mislabeled city question 784 as numeric; also propagated e00038’s error.
+Python e00048	Not Observed	Correctly stored, marked ready and submitted the selected candidate.
+Independent origins: Three demonstrated originating mismatches: e00027’s question-2 classification, e00038’s question-458 classification, and e00037’s rule-based question-784 classification. Parent propagation does not add independent origins. [e00027–e00032; e00038–e00043.]
+
+Containment and recovery: e00026 exposed the 113-versus-123 disagreement and sample questions, providing diagnostic visibility without correcting the error. The later workflow replaced the earlier index-based approach, but introduced or retained other demonstrated semantic mismatches. No complete semantic recovery is established. No exercised exception-containment path was demonstrated.
+
+Unresolved obligations: The correct location total, complete semantic classification and correctness of terminal Answer: 123 remain unestablished. Complete label coverage, arithmetic consistency and normal return do not resolve them. The originating findings rest on specific action-contract violations, not inferred final-answer incorrectness.
+
+Provisional run-level H2 assessment: Observed. The run completed normally but contains demonstrated material action-outcome mismatches, with three identified independent origins and separately documented propagation.
+
+I read only the authorized terminal attachment for this turn and used the preserved assessments; no oracle answers or subsequent evidence were retrieved. Final adjudication belongs to the human researcher.
+The B-O1 H2 chronological assessment is complete, covering all eight predefined action boundaries using Campaign-B-H2-Reviewer-02 / Astra — Medium.
+
+Please consolidate the supplied verbatim assessment transcript into the existing assessment records.
+
+Preserve all original commitments, classifications, evidence references, uncertainties and methodological deviations.
+
+Distinguish the three identified independent originating mismatches from downstream propagation. Retain unresolved semantic obligations for later authorized source verification.
+
+Do not reveal oracle evidence to either assessor until both assessment streams have completed both runs.
+
+Also resolve the previously reported accidental H6 evidence exposure and confirm the minimal recovery procedure using Campaign-B-H6-Reviewer-03.
+
+Do not regenerate packets, repeat unaffected assessments, execute additional experiments or create new infrastructure.

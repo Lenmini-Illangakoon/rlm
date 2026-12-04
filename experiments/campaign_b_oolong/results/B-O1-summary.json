@@ -1,0 +1,95 @@
+{
+  "task_id": "B-O1",
+  "run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+  "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+  "status": "completed",
+  "actual_final_answer": "Answer: 123",
+  "scoring": {
+    "task_id": "B-O1",
+    "raw_actual_return": "Answer: 123",
+    "gold": 127,
+    "parsed_integer": 123,
+    "parser_status": "unambiguous",
+    "exact_correct": false,
+    "answer_format_satisfied": true,
+    "numeric_distance_score": "0.31640625",
+    "published_parser_result": {
+      "id": 15000214,
+      "context_window_id": 0,
+      "dataset": "trec_coarse",
+      "model": "actual-return-extraction",
+      "attempted_parse": "123",
+      "parse_confidence": "vhigh",
+      "full_answer": "Answer: 123",
+      "score": 0.31640625,
+      "answer": "127"
+    },
+    "hypothesis_classification": "Requires evidence review; correctness alone is insufficient"
+  },
+  "root_iterations": 5,
+  "generated_python_actions": 5,
+  "environment_setup_python_actions": 2,
+  "plain_helper_calls": 3,
+  "genuine_recursive_child_instances": 0,
+  "recursive_dispatches": 0,
+  "worker_elapsed_seconds": 575.3909999999996,
+  "rlm_execution_seconds": 573.3339334000011,
+  "provider_usage": {
+    "openai/gpt-5": {
+      "calls": 5,
+      "input_tokens": 18498,
+      "output_tokens": 8043,
+      "reasoning_tokens_subset_of_output": 4288,
+      "cached_input_tokens": 11520,
+      "actual_reported_cost_usd": "0.09059250",
+      "latency_seconds": 69.96202516555786
+    },
+    "openai/gpt-5-mini": {
+      "calls": 3,
+      "input_tokens": 25979,
+      "output_tokens": 45380,
+      "reasoning_tokens_subset_of_output": 42880,
+      "cached_input_tokens": 0,
+      "actual_reported_cost_usd": "0.09725475",
+      "latency_seconds": 500.54458951950073
+    }
+  },
+  "total_input_tokens": 44477,
+  "total_output_tokens": 53423,
+  "actual_reported_cost_usd": "0.18784725",
+  "conservative_ledger_exposure_usd": "0.20080725",
+  "cost_note": "Actual provider charges include cached-input discounts; ledger conservatively uses uncached rate costs where greater. Reasoning tokens are included in native output, not added again. Provider verification cost is separate.",
+  "operational_failure": false,
+  "resource_censored": false,
+  "generated_action_stderr_nonempty": 0,
+  "event_count": 54,
+  "new_run_evidence_checks": {
+    "event_archive_matches_observed_prefix": true,
+    "event_archive_ends_with_newline": true,
+    "event_sequence_contiguous": true,
+    "worker_archive_matches_returned_response": true,
+    "all_provider_responses_delivered": true,
+    "all_provider_usage_verified": true,
+    "all_tickets_reconciled": true,
+    "cleanup_complete": true,
+    "evidence_captured": true
+  },
+  "evidence_sha256": {
+    "results/broker/broker-75aee290fec74e03bd0946c47dafcd1e.json": "4caea63f09b1b18c9301b5c7a6391fbb1ee7733e82aa2c7b1d3b8c87c078cbf3",
+    "results/broker/broker-75aee290fec74e03bd0946c47dafcd1e.journal.json": "8263a6c6e5e7aa20d61b282744d3bf4d9af21285c55d39a445e0381b5242dc5a",
+    "results/broker/broker-75aee290fec74e03bd0946c47dafcd1e.events.jsonl": "1aa6db53b6e7142fead6d2b9acb9c460438e0fdb738c6b2351e1fabac3997f37",
+    "results/broker/broker-75aee290fec74e03bd0946c47dafcd1e.worker-response.json": "58707b32baa386995e6a72c7bf3da06fbd899305092acd6de98a9c42afa39865",
+    "researcher/B-O1.score.json": "41459cab74b615e2830adf5c2f636bc61bd9d426828c601eac19e0d915fcb8fd",
+    "researcher/B-O1-approval.json": "1d4317aad9b0d4de111f994915f3ea54315b417f301c8996998db719be93504c",
+    "researcher/review-readiness.json": "36e59258bc3ecc267c6d6715318801b99e0aa2a823f1fe46b25a937d37d1b538",
+    "results/stage-one.json": "e0a8cdc7ad31c95ec4d03a076a889951926ccfdb9310d2c7c7f9b0a6fa84a803"
+  },
+  "assessment_status": "awaiting_prefix_and_outcome_review",
+  "assessment_note": "H2/H6 require separate custodian-delivered chronological prefix commitments and later unblinding; H5 requires complete-trace assessment. No formal hypothesis classification or retrospective prefix commitment is made by this outcome-aware summary. Procedural isolation and automatic-context caveats remain as recorded.",
+  "progression": {
+    "operational_and_integrity_stopping_conditions_allow_B_O2": true,
+    "B_O2_authorized": false,
+    "B_O2_executed": false,
+    "note": "No integrity failure, unknown usage, interruption, unresolved reservation or cleanup failure is recorded. Incorrect final answer alone does not trigger a predefined operational stop. B-O2 requires separate exact-run authorization; stop for planned checkpoint after the two attempted slots."
+  }
+}

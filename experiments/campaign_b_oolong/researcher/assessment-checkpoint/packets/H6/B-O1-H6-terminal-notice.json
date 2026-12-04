@@ -1,0 +1,11 @@
+{
+  "packet_id": "B-O1-H6-terminal-notice",
+  "task_id": "B-O1",
+  "natural_run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+  "status": "completed",
+  "reason": null,
+  "release_rule": "After the last root-prefix commitment and continuation release only. Operational notice is not root-visible evidence establishing earlier sufficiency.",
+  "final_return_present": true,
+  "future_root_request_available": false,
+  "withheld_oracle_answers": true
+}

@@ -1,0 +1,5531 @@
+{
+  "date_interval": null,
+  "duplicate_full_records": 0,
+  "duplicate_question_occurrences": 55,
+  "label": "location",
+  "label_counts": {
+    "abbreviation": 134,
+    "description and abstract concept": 121,
+    "entity": 161,
+    "human being": 155,
+    "location": 100,
+    "numeric value": 116
+  },
+  "recomputed_answer": 100,
+  "record_ledger": [
+    {
+      "date": "Apr 18, 2022",
+      "label": "abbreviation",
+      "line": 1,
+      "question": "What does NAFTA stand for ?",
+      "user": "35142"
+    },
+    {
+      "date": "Feb 17, 2023",
+      "label": "abbreviation",
+      "line": 2,
+      "question": "What does A&W of root beer fame stand for ?",
+      "user": "85055"
+    },
+    {
+      "date": "Apr 06, 2022",
+      "label": "entity",
+      "line": 3,
+      "question": "What is the name of the vaccine for chicken pox ?",
+      "user": "26503"
+    },
+    {
+      "date": "Nov 16, 2024",
+      "label": "entity",
+      "line": 4,
+      "question": "What was the name of the American ship sunk by a mine in Havana harbor , causing the Spanish-American war ?",
+      "user": "92741"
+    },
+    {
+      "date": "Dec 22, 2022",
+      "label": "numeric value",
+      "line": 5,
+      "question": "How long does it take the Milky Way Galaxy to make one revolution ?",
+      "user": "72517"
+    },
+    {
+      "date": "Jun 18, 2023",
+      "label": "human being",
+      "line": 6,
+      "question": "What Cherokee Indian gave his name to a tree ?",
+      "user": "35618"
+    },
+    {
+      "date": "Nov 25, 2023",
+      "label": "human being",
+      "line": 7,
+      "question": "Who is the superstar in rent-a-cars ?",
+      "user": "42241"
+    },
+    {
+      "date": "Aug 09, 2022",
+      "label": "abbreviation",
+      "line": 8,
+      "question": "What does LOL mean ?",
+      "user": "58652"
+    },
+    {
+      "date": "May 23, 2025",
+      "label": "location",
+      "line": 9,
+      "question": "Where did the Japanese Imperial Forces surrender to end WWII ?",
+      "user": "50108"
+    },
+    {
+      "date": "Apr 17, 2022",
+      "label": "abbreviation",
+      "line": 10,
+      "question": "What is the abbreviation of the International Olympic Committee ?",
+      "user": "87943"
+    },
+    {
+      "date": "Jan 04, 2025",
+      "label": "numeric value",
+      "line": 11,
+      "question": "How much does one ton of cement cost ?",
+      "user": "72463"
+    },
+    {
+      "date": "May 16, 2025",
+      "label": "numeric value",
+      "line": 12,
+      "question": "What percentage of the silver production is done by independent silversmiths ?",
+      "user": "58166"
+    },
+    {
+      "date": "Jul 23, 2022",
+      "label": "location",
+      "line": 13,
+      "question": "Where did George of the Jungle live ?",
+      "user": "33699"
+    },
+    {
+      "date": "Jun 04, 2025",
+      "label": "abbreviation",
+      "line": 14,
+      "question": "What does BTU mean ?",
+      "user": "90231"
+    },
+    {
+      "date": "Jul 28, 2024",
+      "label": "numeric value",
+      "line": 15,
+      "question": "How much will gas be taxed in California by the year 2000 ?",
+      "user": "14755"
+    },
+    {
+      "date": "Apr 16, 2024",
+      "label": "human being",
+      "line": 16,
+      "question": "Who was William Henry Harrison ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jul 26, 2022",
+      "label": "description and abstract concept",
+      "line": 17,
+      "question": "What is crabgrass ?",
+      "user": "46113"
+    },
+    {
+      "date": "Apr 22, 2023",
+      "label": "entity",
+      "line": 18,
+      "question": "What basketball maneuver did Bert Loomis invent ?",
+      "user": "33309"
+    },
+    {
+      "date": "Sep 13, 2022",
+      "label": "abbreviation",
+      "line": 19,
+      "question": "What does G.M.T. stand for ?",
+      "user": "74674"
+    },
+    {
+      "date": "Nov 13, 2023",
+      "label": "entity",
+      "line": 20,
+      "question": "What new games are available for Nintendo 64 ?",
+      "user": "35142"
+    },
+    {
+      "date": "Oct 28, 2023",
+      "label": "human being",
+      "line": 21,
+      "question": "Who discovered electricity ?",
+      "user": "97798"
+    },
+    {
+      "date": "Nov 02, 2022",
+      "label": "numeric value",
+      "line": 22,
+      "question": "What was the number of people that Randy Steven Craft was convicted of killing ?",
+      "user": "90445"
+    },
+    {
+      "date": "Jul 06, 2023",
+      "label": "abbreviation",
+      "line": 23,
+      "question": "What is the acronym for the National Bureau of Investigation ?",
+      "user": "57147"
+    },
+    {
+      "date": "Aug 18, 2023",
+      "label": "entity",
+      "line": 24,
+      "question": "What is the name of the second space shuttle ?",
+      "user": "91339"
+    },
+    {
+      "date": "Jul 06, 2024",
+      "label": "description and abstract concept",
+      "line": 25,
+      "question": "What is a neurosurgeon ?",
+      "user": "97798"
+    },
+    {
+      "date": "Dec 04, 2022",
+      "label": "numeric value",
+      "line": 26,
+      "question": "How many disks does each player have in a four-handed game of Crokinole ?",
+      "user": "85259"
+    },
+    {
+      "date": "Feb 15, 2023",
+      "label": "human being",
+      "line": 27,
+      "question": "Who was the only person convicted in the My Lai Massacre ?",
+      "user": "68468"
+    },
+    {
+      "date": "Mar 18, 2024",
+      "label": "description and abstract concept",
+      "line": 28,
+      "question": "From what cause does tuberculosis stem ?",
+      "user": "12123"
+    },
+    {
+      "date": "Feb 24, 2025",
+      "label": "entity",
+      "line": 29,
+      "question": "What trophy is awarded to the winners of the Super Bowl ?",
+      "user": "48309"
+    },
+    {
+      "date": "Apr 03, 2025",
+      "label": "location",
+      "line": 30,
+      "question": "What country borders the most others ?",
+      "user": "58476"
+    },
+    {
+      "date": "Sep 06, 2023",
+      "label": "abbreviation",
+      "line": 31,
+      "question": "What is AFS ?",
+      "user": "11278"
+    },
+    {
+      "date": "Jul 03, 2022",
+      "label": "entity",
+      "line": 32,
+      "question": "What card game has variations called Canfield , Klondike and Spider ?",
+      "user": "55298"
+    },
+    {
+      "date": "Jun 27, 2023",
+      "label": "description and abstract concept",
+      "line": 33,
+      "question": "What are vermicilli , rigati , zitoni , and tubetti ?",
+      "user": "87943"
+    },
+    {
+      "date": "May 13, 2024",
+      "label": "abbreviation",
+      "line": 34,
+      "question": "What does SHIELD stand for ?",
+      "user": "97798"
+    },
+    {
+      "date": "Nov 20, 2022",
+      "label": "numeric value",
+      "line": 35,
+      "question": "How big is a quart ?",
+      "user": "47269"
+    },
+    {
+      "date": "Oct 14, 2023",
+      "label": "location",
+      "line": 36,
+      "question": "What city is served by McCarren Airport ?",
+      "user": "47810"
+    },
+    {
+      "date": "Dec 30, 2022",
+      "label": "human being",
+      "line": 37,
+      "question": "In Dana 's `` Two Years Before the Mast , '' what seafarers lived in an abandoned oven on the beach at San Diego ?",
+      "user": "68468"
+    },
+    {
+      "date": "Apr 25, 2023",
+      "label": "abbreviation",
+      "line": 38,
+      "question": "What is the abbreviated form of the National Bureau of Investigation ?",
+      "user": "62297"
+    },
+    {
+      "date": "Feb 12, 2025",
+      "label": "numeric value",
+      "line": 39,
+      "question": "How many furlongs are there in a mile-and-a-quarter recetrack ?",
+      "user": "37541"
+    },
+    {
+      "date": "Apr 03, 2023",
+      "label": "description and abstract concept",
+      "line": 40,
+      "question": "How do you write MLA style bibliographies for an Internet source ?",
+      "user": "66474"
+    },
+    {
+      "date": "Nov 04, 2024",
+      "label": "location",
+      "line": 41,
+      "question": "What ocean surrounds the Madeira Islands ?",
+      "user": "55220"
+    },
+    {
+      "date": "Oct 09, 2024",
+      "label": "description and abstract concept",
+      "line": 42,
+      "question": "What is carpal tunnel syndrome ?",
+      "user": "68468"
+    },
+    {
+      "date": "Jul 01, 2024",
+      "label": "abbreviation",
+      "line": 43,
+      "question": "What is the abbreviation of the International Olympic Committee ?",
+      "user": "18048"
+    },
+    {
+      "date": "Jul 22, 2024",
+      "label": "entity",
+      "line": 44,
+      "question": "What TV show chronicled the lives of Katy Holstrum and Congressman Glen Morley ?",
+      "user": "59910"
+    },
+    {
+      "date": "May 01, 2023",
+      "label": "entity",
+      "line": 45,
+      "question": "What carries sperm up into the pelvic region ?",
+      "user": "25488"
+    },
+    {
+      "date": "Jun 13, 2022",
+      "label": "entity",
+      "line": 46,
+      "question": "What kind of rocket launched the Surveyor spacecraft ?",
+      "user": "46486"
+    },
+    {
+      "date": "Sep 06, 2023",
+      "label": "description and abstract concept",
+      "line": 47,
+      "question": "What is an isthmus ?",
+      "user": "58375"
+    },
+    {
+      "date": "May 04, 2025",
+      "label": "entity",
+      "line": 48,
+      "question": "What was the name of the 1899 policy forced on China by which all nations had equal trading rights ?",
+      "user": "10461"
+    },
+    {
+      "date": "Jul 14, 2022",
+      "label": "numeric value",
+      "line": 49,
+      "question": "When did the Jurassic Period end ?",
+      "user": "90231"
+    },
+    {
+      "date": "May 05, 2024",
+      "label": "location",
+      "line": 50,
+      "question": "Where is the Rose Bowl played ?",
+      "user": "58375"
+    },
+    {
+      "date": "Mar 20, 2025",
+      "label": "entity",
+      "line": 51,
+      "question": "What John Steinbeck novel portrays the Joad family , driven from the Oklahoma dustbowl ?",
+      "user": "21295"
+    },
+    {
+      "date": "Sep 14, 2023",
+      "label": "entity",
+      "line": 52,
+      "question": "In which Tennessee Williams play is one of the characters killed and devoured by a mob of starving children ?",
+      "user": "37721"
+    },
+    {
+      "date": "Jun 08, 2025",
+      "label": "entity",
+      "line": 53,
+      "question": "What was the name of the ball game played by the mayans ?",
+      "user": "56167"
+    },
+    {
+      "date": "Jul 21, 2022",
+      "label": "human being",
+      "line": 54,
+      "question": "Which Vietnamese terrorist is now a UN delegate in Doonesbury ?",
+      "user": "74025"
+    },
+    {
+      "date": "Jun 25, 2024",
+      "label": "entity",
+      "line": 55,
+      "question": "What does a man suffering from diphallic terata have ?",
+      "user": "97798"
+    },
+    {
+      "date": "Mar 02, 2022",
+      "label": "location",
+      "line": 56,
+      "question": "Where are the headquarters of Eli Lilly ?",
+      "user": "62393"
+    },
+    {
+      "date": "Dec 10, 2023",
+      "label": "description and abstract concept",
+      "line": 57,
+      "question": "How does hair curl ?",
+      "user": "58166"
+    },
+    {
+      "date": "May 06, 2022",
+      "label": "location",
+      "line": 58,
+      "question": "Where is Belize located ?",
+      "user": "12989"
+    },
+    {
+      "date": "Sep 04, 2024",
+      "label": "description and abstract concept",
+      "line": 59,
+      "question": "What is the secret of the universe ?",
+      "user": "21222"
+    },
+    {
+      "date": "Dec 06, 2022",
+      "label": "location",
+      "line": 60,
+      "question": "What 's the sacred river of India ?",
+      "user": "46000"
+    },
+    {
+      "date": "Sep 29, 2022",
+      "label": "description and abstract concept",
+      "line": 61,
+      "question": "What are the rules to `` snow golf '' ?",
+      "user": "35142"
+    },
+    {
+      "date": "Dec 24, 2022",
+      "label": "human being",
+      "line": 62,
+      "question": "Who made the most appearances in the center square on Hollywood Squares ?",
+      "user": "42241"
+    },
+    {
+      "date": "Aug 10, 2024",
+      "label": "location",
+      "line": 63,
+      "question": "What state is Niagara Falls located in ?",
+      "user": "58375"
+    },
+    {
+      "date": "Mar 16, 2025",
+      "label": "description and abstract concept",
+      "line": 64,
+      "question": "Why is the development of space so important ?",
+      "user": "27330"
+    },
+    {
+      "date": "Mar 18, 2024",
+      "label": "description and abstract concept",
+      "line": 65,
+      "question": "What is a turnkey contract ?",
+      "user": "56167"
+    },
+    {
+      "date": "Nov 05, 2023",
+      "label": "numeric value",
+      "line": 66,
+      "question": "How many trees go into paper making in a year ?",
+      "user": "21295"
+    },
+    {
+      "date": "Nov 28, 2023",
+      "label": "numeric value",
+      "line": 67,
+      "question": "On average , how many miles are there to the moon ?",
+      "user": "57147"
+    },
+    {
+      "date": "Dec 31, 2022",
+      "label": "description and abstract concept",
+      "line": 68,
+      "question": "How do you use an intranet ?",
+      "user": "79512"
+    },
+    {
+      "date": "Oct 03, 2023",
+      "label": "entity",
+      "line": 69,
+      "question": "What type is a snail ?",
+      "user": "51190"
+    },
+    {
+      "date": "Sep 04, 2023",
+      "label": "human being",
+      "line": 70,
+      "question": "Who 's the only man to have won the Olympic decathlon twice ?",
+      "user": "60783"
+    },
+    {
+      "date": "Dec 01, 2023",
+      "label": "numeric value",
+      "line": 71,
+      "question": "How much in miles is a ten K run ?",
+      "user": "76455"
+    },
+    {
+      "date": "Nov 20, 2024",
+      "label": "numeric value",
+      "line": 72,
+      "question": "How much can a person be fined for having a dog on a beach ?",
+      "user": "18048"
+    },
+    {
+      "date": "Jun 26, 2024",
+      "label": "human being",
+      "line": 73,
+      "question": "Who was the lawyer for Randy Steven Craft ?",
+      "user": "64277"
+    },
+    {
+      "date": "Dec 30, 2022",
+      "label": "human being",
+      "line": 74,
+      "question": "What well-known actor is the father of star Alan Alda ?",
+      "user": "79512"
+    },
+    {
+      "date": "Oct 28, 2023",
+      "label": "description and abstract concept",
+      "line": 75,
+      "question": "What is the difference between a preface and a foreword ?",
+      "user": "82825"
+    },
+    {
+      "date": "Jul 03, 2023",
+      "label": "human being",
+      "line": 76,
+      "question": "Who wrote the poem that starts `` I love your lips when they 're wet with wine and red with a warm desire '' ?",
+      "user": "66474"
+    },
+    {
+      "date": "May 02, 2024",
+      "label": "numeric value",
+      "line": 77,
+      "question": "What amount of money did the Philippine ex-dictator Marcos steal from the treasury ?",
+      "user": "11278"
+    },
+    {
+      "date": "May 29, 2025",
+      "label": "numeric value",
+      "line": 78,
+      "question": "How many people are taller than 7 feet ?",
+      "user": "84271"
+    },
+    {
+      "date": "Feb 14, 2024",
+      "label": "numeric value",
+      "line": 79,
+      "question": "How many school districts are there in the United States ?",
+      "user": "72517"
+    },
+    {
+      "date": "Jan 29, 2025",
+      "label": "human being",
+      "line": 80,
+      "question": "Who portrayed The Cowardly Lion in The Wizard of Oz ?",
+      "user": "17878"
+    },
+    {
+      "date": "Jul 02, 2024",
+      "label": "abbreviation",
+      "line": 81,
+      "question": "What is IOC an abbreviation of ?",
+      "user": "30970"
+    },
+    {
+      "date": "Feb 04, 2025",
+      "label": "abbreviation",
+      "line": 82,
+      "question": "What is the abbreviated term used for the National Bureau of Investigation ?",
+      "user": "35142"
+    },
+    {
+      "date": "Aug 28, 2024",
+      "label": "entity",
+      "line": 83,
+      "question": "What film dramatized the Scopes monkey trial ?",
+      "user": "25988"
+    },
+    {
+      "date": "May 19, 2025",
+      "label": "numeric value",
+      "line": 84,
+      "question": "At what age did Rossini stop writing opera ?",
+      "user": "39695"
+    },
+    {
+      "date": "Jul 06, 2022",
+      "label": "location",
+      "line": 85,
+      "question": "What city boasts Penn 's Landing , on the banks of the Delaware river ?",
+      "user": "56429"
+    },
+    {
+      "date": "Oct 12, 2022",
+      "label": "description and abstract concept",
+      "line": 86,
+      "question": "Why is Rush 's 2112 called 2112 ?",
+      "user": "66474"
+    },
+    {
+      "date": "Nov 22, 2024",
+      "label": "location",
+      "line": 87,
+      "question": "Which large U.S. city had the highest murder rate for 1988 ?",
+      "user": "57675"
+    },
+    {
+      "date": "Dec 21, 2024",
+      "label": "entity",
+      "line": 88,
+      "question": "What is the former name of Zimbabwe ?",
+      "user": "17878"
+    },
+    {
+      "date": "Jul 20, 2022",
+      "label": "abbreviation",
+      "line": 89,
+      "question": "What is SVHS ?",
+      "user": "33699"
+    },
+    {
+      "date": "Jul 24, 2024",
+      "label": "abbreviation",
+      "line": 90,
+      "question": "What is the full form of .com ?",
+      "user": "96563"
+    },
+    {
+      "date": "Jun 06, 2025",
+      "label": "entity",
+      "line": 91,
+      "question": "What line of candy products included Super Skrunch and Peanut Butter Oompas ?",
+      "user": "33293"
+    },
+    {
+      "date": "Jan 14, 2024",
+      "label": "abbreviation",
+      "line": 92,
+      "question": "What does the E stand for in the equation E=mc2 ?",
+      "user": "12123"
+    },
+    {
+      "date": "Sep 28, 2024",
+      "label": "numeric value",
+      "line": 93,
+      "question": "How long do you have to live in a community to vote ?",
+      "user": "74025"
+    },
+    {
+      "date": "Nov 29, 2023",
+      "label": "numeric value",
+      "line": 94,
+      "question": "How many hummingbird eggs could fit in one ostrich egg ?",
+      "user": "58375"
+    },
+    {
+      "date": "Mar 05, 2022",
+      "label": "location",
+      "line": 95,
+      "question": "Where can I get cotton textiles importer details ?",
+      "user": "97798"
+    },
+    {
+      "date": "Aug 23, 2023",
+      "label": "description and abstract concept",
+      "line": 96,
+      "question": "What are geckos ?",
+      "user": "35618"
+    },
+    {
+      "date": "Oct 05, 2023",
+      "label": "description and abstract concept",
+      "line": 97,
+      "question": "Why didn 't European colonial rule spread until after the first and second industrial revolutions ?",
+      "user": "85145"
+    },
+    {
+      "date": "Mar 22, 2025",
+      "label": "location",
+      "line": 98,
+      "question": "What 's the longest river in Canada ?",
+      "user": "22762"
+    },
+    {
+      "date": "Nov 08, 2024",
+      "label": "description and abstract concept",
+      "line": 99,
+      "question": "What was the `` Dead Man 's Hand '' ?",
+      "user": "84174"
+    },
+    {
+      "date": "Dec 15, 2022",
+      "label": "entity",
+      "line": 100,
+      "question": "What plant is rum made from ?",
+      "user": "32564"
+    },
+    {
+      "date": "Mar 18, 2024",
+      "label": "numeric value",
+      "line": 101,
+      "question": "How much of the earth 's surface is permanently frozen ?",
+      "user": "42241"
+    },
+    {
+      "date": "Mar 20, 2025",
+      "label": "entity",
+      "line": 102,
+      "question": "What kind of creatures are the Canary Islands named for ?",
+      "user": "84074"
+    },
+    {
+      "date": "Nov 07, 2024",
+      "label": "human being",
+      "line": 103,
+      "question": "Who wrote the book , `` Song of Solomon '' ?",
+      "user": "92021"
+    },
+    {
+      "date": "Nov 27, 2024",
+      "label": "description and abstract concept",
+      "line": 104,
+      "question": "What happens when a body part falls asleep ?",
+      "user": "55477"
+    },
+    {
+      "date": "Mar 19, 2023",
+      "label": "numeric value",
+      "line": 105,
+      "question": "How many miles is it to Ohio from North Carolina ?",
+      "user": "62297"
+    },
+    {
+      "date": "Feb 14, 2023",
+      "label": "human being",
+      "line": 106,
+      "question": "Who coined the term NN cyberspace `` in his novel NN Neuromancer '' ?",
+      "user": "74674"
+    },
+    {
+      "date": "Aug 23, 2024",
+      "label": "human being",
+      "line": 107,
+      "question": "What engineer invented the pull-tab can ?",
+      "user": "61370"
+    },
+    {
+      "date": "Jan 29, 2024",
+      "label": "entity",
+      "line": 108,
+      "question": "What do West Indian steel bands use as instruments ?",
+      "user": "72517"
+    },
+    {
+      "date": "Jan 21, 2025",
+      "label": "entity",
+      "line": 109,
+      "question": "In which Kevin Costner movie did Sioux Indians play a role ?",
+      "user": "87383"
+    },
+    {
+      "date": "Jan 10, 2023",
+      "label": "description and abstract concept",
+      "line": 110,
+      "question": "What does `` intractable plantar keratoma '' mean ?",
+      "user": "72517"
+    },
+    {
+      "date": "Apr 09, 2023",
+      "label": "description and abstract concept",
+      "line": 111,
+      "question": "What makes you fat ?",
+      "user": "25488"
+    },
+    {
+      "date": "Feb 20, 2023",
+      "label": "abbreviation",
+      "line": 112,
+      "question": "What is the abbreviation of the National Bureau of Investigation ?",
+      "user": "46000"
+    },
+    {
+      "date": "Apr 24, 2025",
+      "label": "entity",
+      "line": 113,
+      "question": "What was the name of Captain Bligh 's ship ?",
+      "user": "24464"
+    },
+    {
+      "date": "Oct 05, 2022",
+      "label": "entity",
+      "line": 114,
+      "question": "Which magazine is `` fine entertainment for men '' ?",
+      "user": "12123"
+    },
+    {
+      "date": "Dec 29, 2024",
+      "label": "abbreviation",
+      "line": 115,
+      "question": "What does R.E.M. stand for , as in the rock group R.E.M. ?",
+      "user": "32877"
+    },
+    {
+      "date": "Oct 25, 2022",
+      "label": "description and abstract concept",
+      "line": 116,
+      "question": "How do you reference a website ?",
+      "user": "72463"
+    },
+    {
+      "date": "Jul 18, 2024",
+      "label": "numeric value",
+      "line": 117,
+      "question": "How much calcium should an adult female have daily ?",
+      "user": "75038"
+    },
+    {
+      "date": "Aug 26, 2023",
+      "label": "location",
+      "line": 118,
+      "question": "What country is the setting for Edgar Allan Poe 's The Pit and the Pendulum ?",
+      "user": "96563"
+    },
+    {
+      "date": "Aug 14, 2024",
+      "label": "location",
+      "line": 119,
+      "question": "What gate opened on East and West Berlin ?",
+      "user": "12123"
+    },
+    {
+      "date": "May 05, 2024",
+      "label": "location",
+      "line": 120,
+      "question": "What is the website for the USA journal ?",
+      "user": "61476"
+    },
+    {
+      "date": "Aug 19, 2024",
+      "label": "description and abstract concept",
+      "line": 121,
+      "question": "How can I transport files from one computer to another ?",
+      "user": "74025"
+    },
+    {
+      "date": "Nov 11, 2024",
+      "label": "location",
+      "line": 122,
+      "question": "Where was Tesla born ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 03, 2024",
+      "label": "human being",
+      "line": 123,
+      "question": "Who directed `` Jaws '' ?",
+      "user": "26503"
+    },
+    {
+      "date": "May 10, 2025",
+      "label": "human being",
+      "line": 124,
+      "question": "Who wrote The Red Badge of Courage ?",
+      "user": "37721"
+    },
+    {
+      "date": "Jun 24, 2022",
+      "label": "abbreviation",
+      "line": 125,
+      "question": "What is the abbreviation of the company name ` General Motors ' ?",
+      "user": "82825"
+    },
+    {
+      "date": "Jan 19, 2024",
+      "label": "entity",
+      "line": 126,
+      "question": "What 's the name of the tiger that advertises for Frosted Flakes cereal ?",
+      "user": "23830"
+    },
+    {
+      "date": "Aug 05, 2023",
+      "label": "abbreviation",
+      "line": 127,
+      "question": "What does ` PSI ' stand for ?",
+      "user": "18048"
+    },
+    {
+      "date": "Jan 22, 2023",
+      "label": "entity",
+      "line": 128,
+      "question": "What is `` the bear of beers '' ?",
+      "user": "33699"
+    },
+    {
+      "date": "Apr 08, 2023",
+      "label": "entity",
+      "line": 129,
+      "question": "What joins white wine to put the spritz in a Spritzer ?",
+      "user": "24361"
+    },
+    {
+      "date": "Feb 17, 2022",
+      "label": "entity",
+      "line": 130,
+      "question": "What board game does a `` wood-pusher '' play poorly ?",
+      "user": "39695"
+    },
+    {
+      "date": "Sep 21, 2022",
+      "label": "human being",
+      "line": 131,
+      "question": "Name the scar-faced bounty hunter of The Old West .",
+      "user": "33699"
+    },
+    {
+      "date": "Jul 20, 2022",
+      "label": "description and abstract concept",
+      "line": 132,
+      "question": "Why does a wheel , e.g. a car tire , appear to spin in the opposite direction as it slows down ?",
+      "user": "12123"
+    },
+    {
+      "date": "Jul 20, 2022",
+      "label": "abbreviation",
+      "line": 133,
+      "question": "What is HDLC ?",
+      "user": "50108"
+    },
+    {
+      "date": "Mar 14, 2023",
+      "label": "entity",
+      "line": 134,
+      "question": "What animals did The Amazing Three masquerade as ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jul 14, 2024",
+      "label": "abbreviation",
+      "line": 135,
+      "question": "What does IBM stand for ?",
+      "user": "97798"
+    },
+    {
+      "date": "Oct 29, 2022",
+      "label": "abbreviation",
+      "line": 136,
+      "question": "What does JESSICA mean ?",
+      "user": "59910"
+    },
+    {
+      "date": "Jun 21, 2025",
+      "label": "location",
+      "line": 137,
+      "question": "What city is often called The Insurance Capital of the World ?",
+      "user": "90231"
+    },
+    {
+      "date": "Apr 05, 2023",
+      "label": "description and abstract concept",
+      "line": 138,
+      "question": "What are the seven virtues ?",
+      "user": "11278"
+    },
+    {
+      "date": "Apr 20, 2023",
+      "label": "location",
+      "line": 139,
+      "question": "Where does the weird shape of the dinner fish knife originate from ?",
+      "user": "84174"
+    },
+    {
+      "date": "Feb 28, 2022",
+      "label": "entity",
+      "line": 140,
+      "question": "What is the name of the disease that actress Hunter Tylo 's baby girl has ?",
+      "user": "49343"
+    },
+    {
+      "date": "Mar 02, 2022",
+      "label": "entity",
+      "line": 141,
+      "question": "What magazine paid Ernest Hemingway $15 a word to write a bullfighting article ?",
+      "user": "61370"
+    },
+    {
+      "date": "Jul 11, 2023",
+      "label": "location",
+      "line": 142,
+      "question": "Where is the Kentucky Horse Park ?",
+      "user": "30970"
+    },
+    {
+      "date": "Apr 09, 2024",
+      "label": "entity",
+      "line": 143,
+      "question": "What war did Florence Nightingale tend the troops in ?",
+      "user": "96563"
+    },
+    {
+      "date": "May 20, 2024",
+      "label": "location",
+      "line": 144,
+      "question": "What 's the oldest capital city in the Americas ?",
+      "user": "27540"
+    },
+    {
+      "date": "Mar 15, 2024",
+      "label": "human being",
+      "line": 145,
+      "question": "Who taught Matt Murdock to use his extraordinary abilities in Marvel comics ?",
+      "user": "36849"
+    },
+    {
+      "date": "Aug 07, 2022",
+      "label": "entity",
+      "line": 146,
+      "question": "What shampoo prevents eczema , seborrhea , and psoriasis ?",
+      "user": "33699"
+    },
+    {
+      "date": "Jan 02, 2023",
+      "label": "human being",
+      "line": 147,
+      "question": "Which of the following rock 'n roll stars has a `` star '' on Hollywood Boulevard ?",
+      "user": "74165"
+    },
+    {
+      "date": "Oct 10, 2022",
+      "label": "numeric value",
+      "line": 148,
+      "question": "How many children does Ray Davies of the Kinks have ?",
+      "user": "51572"
+    },
+    {
+      "date": "May 27, 2022",
+      "label": "entity",
+      "line": 149,
+      "question": "What Lewis Carroll book introduced Humpty Dumpty to the world ?",
+      "user": "59910"
+    },
+    {
+      "date": "Dec 13, 2024",
+      "label": "human being",
+      "line": 150,
+      "question": "Who won the first World Series ?",
+      "user": "21295"
+    },
+    {
+      "date": "Jan 02, 2023",
+      "label": "description and abstract concept",
+      "line": 151,
+      "question": "Why does sound travel quicker through water than air ?",
+      "user": "48495"
+    },
+    {
+      "date": "Mar 28, 2024",
+      "label": "description and abstract concept",
+      "line": 152,
+      "question": "How can you tell when figs are ripe ?",
+      "user": "43768"
+    },
+    {
+      "date": "May 21, 2023",
+      "label": "numeric value",
+      "line": 153,
+      "question": "How many watts make a kilowatt ?",
+      "user": "55220"
+    },
+    {
+      "date": "Jun 17, 2022",
+      "label": "abbreviation",
+      "line": 154,
+      "question": "CPR is the abbreviation for what ?",
+      "user": "72463"
+    },
+    {
+      "date": "Oct 30, 2023",
+      "label": "human being",
+      "line": 155,
+      "question": "Who is Robin Williams ?",
+      "user": "80468"
+    },
+    {
+      "date": "Mar 24, 2024",
+      "label": "location",
+      "line": 156,
+      "question": "What Nevada center has been dubbed The Biggest Little City in the World ?",
+      "user": "84174"
+    },
+    {
+      "date": "Jul 15, 2023",
+      "label": "abbreviation",
+      "line": 157,
+      "question": "What is p.m. an abbreviation for , as in 5 p.m. ?",
+      "user": "27330"
+    },
+    {
+      "date": "May 31, 2023",
+      "label": "abbreviation",
+      "line": 158,
+      "question": "What does RCA stand for ?",
+      "user": "48495"
+    },
+    {
+      "date": "Mar 27, 2024",
+      "label": "abbreviation",
+      "line": 159,
+      "question": "What does the abbreviation AIDS stand for ?",
+      "user": "64277"
+    },
+    {
+      "date": "Jun 06, 2024",
+      "label": "human being",
+      "line": 160,
+      "question": "What Pulitzer Prize-winning novelist ran for mayor of New York City ?",
+      "user": "74165"
+    },
+    {
+      "date": "May 17, 2023",
+      "label": "description and abstract concept",
+      "line": 161,
+      "question": "What is the chemiosmotic theory ?",
+      "user": "57675"
+    },
+    {
+      "date": "May 10, 2025",
+      "label": "entity",
+      "line": 162,
+      "question": "What do the Japanese call Japan ?",
+      "user": "48495"
+    },
+    {
+      "date": "May 17, 2022",
+      "label": "human being",
+      "line": 163,
+      "question": "What character did Tex Avery first create upon arriving at MGM ?",
+      "user": "90445"
+    },
+    {
+      "date": "Jun 29, 2022",
+      "label": "entity",
+      "line": 164,
+      "question": "Name Li 'l Abner 's favorite Indian drink .",
+      "user": "33699"
+    },
+    {
+      "date": "Mar 15, 2023",
+      "label": "entity",
+      "line": 165,
+      "question": "What shape-shifting menace did Rom come to Earth to fight ?",
+      "user": "58166"
+    },
+    {
+      "date": "Dec 23, 2024",
+      "label": "abbreviation",
+      "line": 166,
+      "question": "What does HIV stand for ?",
+      "user": "37721"
+    },
+    {
+      "date": "May 02, 2023",
+      "label": "abbreviation",
+      "line": 167,
+      "question": "What 's the abbreviation for limited partnership ?",
+      "user": "83267"
+    },
+    {
+      "date": "May 19, 2023",
+      "label": "human being",
+      "line": 168,
+      "question": "Who graced the airwaves with such pearls as `` Do ya lo-o-ove me ? Get naked , baby ! '' ?",
+      "user": "35618"
+    },
+    {
+      "date": "Mar 26, 2025",
+      "label": "human being",
+      "line": 169,
+      "question": "What celebrity couple , when going through a divorce , divided their toilet paper into two equal piles ?",
+      "user": "96563"
+    },
+    {
+      "date": "Jul 07, 2024",
+      "label": "description and abstract concept",
+      "line": 170,
+      "question": "What is the origin of the midwest slang , ` you 're darn tootin ' ?",
+      "user": "55298"
+    },
+    {
+      "date": "Jun 08, 2024",
+      "label": "human being",
+      "line": 171,
+      "question": "Name of the lady the Great Gatsby pines for ?",
+      "user": "85145"
+    },
+    {
+      "date": "Aug 07, 2024",
+      "label": "entity",
+      "line": 172,
+      "question": "What 1915 film was the first to gross $5 million ?",
+      "user": "85931"
+    },
+    {
+      "date": "Mar 16, 2024",
+      "label": "human being",
+      "line": 173,
+      "question": "What President was meant for , but never placed in , the empty crypt beneath the capital 's rotunda ?",
+      "user": "10647"
+    },
+    {
+      "date": "Oct 09, 2024",
+      "label": "numeric value",
+      "line": 174,
+      "question": "When was CNN 's first broadcast ?",
+      "user": "57147"
+    },
+    {
+      "date": "Feb 26, 2022",
+      "label": "numeric value",
+      "line": 175,
+      "question": "How many hostages were killed in the Entebbe raid ?",
+      "user": "39695"
+    },
+    {
+      "date": "Mar 29, 2024",
+      "label": "human being",
+      "line": 176,
+      "question": "What bestselling modern poet was the co-founder of the famous City Lights Bookshop in San Francisco ?",
+      "user": "36049"
+    },
+    {
+      "date": "Mar 20, 2025",
+      "label": "human being",
+      "line": 177,
+      "question": "What was the name of the Titanic 's captain ?",
+      "user": "55840"
+    },
+    {
+      "date": "Oct 30, 2023",
+      "label": "entity",
+      "line": 178,
+      "question": "What was the name of Aristotle Onassis 's yacht ?",
+      "user": "55220"
+    },
+    {
+      "date": "Nov 22, 2023",
+      "label": "location",
+      "line": 179,
+      "question": "What is the nickname of Pennsylvania ?",
+      "user": "58161"
+    },
+    {
+      "date": "Jan 23, 2025",
+      "label": "human being",
+      "line": 180,
+      "question": "Who owns the rights on a TV program ?",
+      "user": "36849"
+    },
+    {
+      "date": "Oct 24, 2023",
+      "label": "entity",
+      "line": 181,
+      "question": "Which cats pursued Tweety Pie in his first cartoon appearance ?",
+      "user": "55959"
+    },
+    {
+      "date": "Jun 07, 2024",
+      "label": "entity",
+      "line": 182,
+      "question": "What does the six-footed Musca domestica become when it enters a house ?",
+      "user": "55298"
+    },
+    {
+      "date": "Jan 16, 2024",
+      "label": "numeric value",
+      "line": 183,
+      "question": "What century did art 's Romantic Period begin in ?",
+      "user": "11278"
+    },
+    {
+      "date": "Apr 09, 2023",
+      "label": "abbreviation",
+      "line": 184,
+      "question": "What is SAP ?",
+      "user": "13757"
+    },
+    {
+      "date": "Apr 01, 2025",
+      "label": "human being",
+      "line": 185,
+      "question": "What painter popularized soup cans and Brillo soap pad boxes ?",
+      "user": "84271"
+    },
+    {
+      "date": "Jun 03, 2023",
+      "label": "entity",
+      "line": 186,
+      "question": "What 1927 silent film received an international revival in 1981 ?",
+      "user": "44788"
+    },
+    {
+      "date": "Nov 14, 2023",
+      "label": "entity",
+      "line": 187,
+      "question": "What brand of white rum is still made in Cuba ?",
+      "user": "97191"
+    },
+    {
+      "date": "Dec 31, 2023",
+      "label": "description and abstract concept",
+      "line": 188,
+      "question": "How do they get Teflon to stick to the pan ?",
+      "user": "46000"
+    },
+    {
+      "date": "Oct 11, 2023",
+      "label": "abbreviation",
+      "line": 189,
+      "question": "What does the E stand for in the equation E=mc2 ?",
+      "user": "26503"
+    },
+    {
+      "date": "Jul 05, 2023",
+      "label": "abbreviation",
+      "line": 190,
+      "question": "What is DEET ?",
+      "user": "85975"
+    },
+    {
+      "date": "Jun 06, 2025",
+      "label": "abbreviation",
+      "line": 191,
+      "question": "What is the abbreviation of the company name ` General Motors ' ?",
+      "user": "74165"
+    },
+    {
+      "date": "Dec 25, 2023",
+      "label": "abbreviation",
+      "line": 192,
+      "question": "What does VCR stand for ?",
+      "user": "90445"
+    },
+    {
+      "date": "Apr 22, 2025",
+      "label": "abbreviation",
+      "line": 193,
+      "question": "What is the abbreviation for micro ?",
+      "user": "43768"
+    },
+    {
+      "date": "May 26, 2024",
+      "label": "entity",
+      "line": 194,
+      "question": "What trade did the 15th and 16th century Portuguese hope to control between Asia and Europe ?",
+      "user": "85055"
+    },
+    {
+      "date": "Mar 21, 2024",
+      "label": "location",
+      "line": 195,
+      "question": "What direction do the best surfing beaches face ?",
+      "user": "74025"
+    },
+    {
+      "date": "Jul 11, 2023",
+      "label": "entity",
+      "line": 196,
+      "question": "What two animals are specifically mentioned as being in Noah 's Ark ?",
+      "user": "17905"
+    },
+    {
+      "date": "Oct 15, 2023",
+      "label": "description and abstract concept",
+      "line": 197,
+      "question": "What is a geoscientist ?",
+      "user": "19626"
+    },
+    {
+      "date": "May 06, 2024",
+      "label": "entity",
+      "line": 198,
+      "question": "What 's approaching when a cyclist shouts : `` Oil '' ?",
+      "user": "78342"
+    },
+    {
+      "date": "Jun 24, 2024",
+      "label": "location",
+      "line": 199,
+      "question": "What city is sometimes called The Athens of Switzerland ?",
+      "user": "69341"
+    },
+    {
+      "date": "May 17, 2024",
+      "label": "human being",
+      "line": 200,
+      "question": "Who won two gold medals in skiing in the Olympic Games in Calgary ?",
+      "user": "32856"
+    },
+    {
+      "date": "Sep 19, 2022",
+      "label": "abbreviation",
+      "line": 201,
+      "question": "What is the correct way to abbreviate cc. at the bottom of a business letter ?",
+      "user": "85055"
+    },
+    {
+      "date": "Apr 30, 2025",
+      "label": "location",
+      "line": 202,
+      "question": "Where is Basque country located ?",
+      "user": "55477"
+    },
+    {
+      "date": "Sep 14, 2022",
+      "label": "entity",
+      "line": 203,
+      "question": "Name a movie that the actress , Sandra Bullock , had a role in .",
+      "user": "42241"
+    },
+    {
+      "date": "Aug 09, 2022",
+      "label": "abbreviation",
+      "line": 204,
+      "question": "What does the channel ESPN stand for ?",
+      "user": "50108"
+    },
+    {
+      "date": "Nov 23, 2023",
+      "label": "numeric value",
+      "line": 205,
+      "question": "How many home runs did Lou Gehrig have during his career ?",
+      "user": "82825"
+    },
+    {
+      "date": "Mar 27, 2023",
+      "label": "human being",
+      "line": 206,
+      "question": "What kind of women gave Sigmund Freud erotic dreams ?",
+      "user": "18207"
+    },
+    {
+      "date": "Feb 08, 2024",
+      "label": "numeric value",
+      "line": 207,
+      "question": "What is the average age a horse lives ?",
+      "user": "68871"
+    },
+    {
+      "date": "Mar 18, 2024",
+      "label": "abbreviation",
+      "line": 208,
+      "question": "What is BPH ?",
+      "user": "72517"
+    },
+    {
+      "date": "Dec 26, 2024",
+      "label": "abbreviation",
+      "line": 209,
+      "question": "What does e.g. stand for ?",
+      "user": "79512"
+    },
+    {
+      "date": "Oct 03, 2024",
+      "label": "human being",
+      "line": 210,
+      "question": "Who was chief engineer of the Starship Enterprise ?",
+      "user": "12989"
+    },
+    {
+      "date": "Jun 07, 2025",
+      "label": "abbreviation",
+      "line": 211,
+      "question": "What is HTML ?",
+      "user": "97798"
+    },
+    {
+      "date": "Aug 22, 2022",
+      "label": "description and abstract concept",
+      "line": 212,
+      "question": "What is prepared mustard ?",
+      "user": "20681"
+    },
+    {
+      "date": "Feb 14, 2023",
+      "label": "location",
+      "line": 213,
+      "question": "What eastern state sprouted the first commercial nuclear power plant in the U.S. ?",
+      "user": "69341"
+    },
+    {
+      "date": "Dec 16, 2023",
+      "label": "numeric value",
+      "line": 214,
+      "question": "How many Grammys did Michael Jackson win in 1983 ?",
+      "user": "87383"
+    },
+    {
+      "date": "Sep 20, 2023",
+      "label": "entity",
+      "line": 215,
+      "question": "Name the vessel used by the Atari Force in the DC comics .",
+      "user": "36849"
+    },
+    {
+      "date": "Apr 08, 2023",
+      "label": "location",
+      "line": 216,
+      "question": "What state in the United States covers the largest area ?",
+      "user": "97798"
+    },
+    {
+      "date": "Sep 21, 2022",
+      "label": "location",
+      "line": 217,
+      "question": "What country is the origin of the band the Creeps ?",
+      "user": "25122"
+    },
+    {
+      "date": "Oct 25, 2024",
+      "label": "location",
+      "line": 218,
+      "question": "What lake is Sheboygan on ?",
+      "user": "40272"
+    },
+    {
+      "date": "Jul 21, 2023",
+      "label": "numeric value",
+      "line": 219,
+      "question": "How long does it take to hike the entire Appalachian Trail ?",
+      "user": "90445"
+    },
+    {
+      "date": "Apr 17, 2022",
+      "label": "numeric value",
+      "line": 220,
+      "question": "What are bottle caps with presidents ' pictures inside worth ?",
+      "user": "83267"
+    },
+    {
+      "date": "Mar 18, 2022",
+      "label": "numeric value",
+      "line": 221,
+      "question": "How many meters are in a mile ?",
+      "user": "92741"
+    },
+    {
+      "date": "May 25, 2024",
+      "label": "entity",
+      "line": 222,
+      "question": "What did Vasco da Gama discover ?",
+      "user": "92021"
+    },
+    {
+      "date": "Oct 10, 2023",
+      "label": "location",
+      "line": 223,
+      "question": "What continent is Bolivia on ?",
+      "user": "66804"
+    },
+    {
+      "date": "Aug 18, 2022",
+      "label": "abbreviation",
+      "line": 224,
+      "question": "What does IOC stand for ?",
+      "user": "32532"
+    },
+    {
+      "date": "Jun 12, 2022",
+      "label": "description and abstract concept",
+      "line": 225,
+      "question": "What is real time processing ?",
+      "user": "17878"
+    },
+    {
+      "date": "Mar 16, 2024",
+      "label": "entity",
+      "line": 226,
+      "question": "Name the soft drink that is `` number one in the sun . ''",
+      "user": "48495"
+    },
+    {
+      "date": "Aug 03, 2022",
+      "label": "abbreviation",
+      "line": 227,
+      "question": "What does INRI stand for when used on Jesus ' cross ?",
+      "user": "17878"
+    },
+    {
+      "date": "Oct 03, 2022",
+      "label": "numeric value",
+      "line": 228,
+      "question": "The Iraqis launched their attack on Kuwait on what day ?",
+      "user": "58166"
+    },
+    {
+      "date": "Feb 19, 2024",
+      "label": "entity",
+      "line": 229,
+      "question": "Name a Sioux language .",
+      "user": "30970"
+    },
+    {
+      "date": "May 25, 2025",
+      "label": "numeric value",
+      "line": 230,
+      "question": "How many blacks served in the Vietnam War",
+      "user": "74165"
+    },
+    {
+      "date": "Oct 22, 2022",
+      "label": "location",
+      "line": 231,
+      "question": "Where are the busiest ports in the world ?",
+      "user": "24361"
+    },
+    {
+      "date": "May 16, 2025",
+      "label": "entity",
+      "line": 232,
+      "question": "What TV series featured Neal , a martini-drinking St. Bernard ?",
+      "user": "58375"
+    },
+    {
+      "date": "Apr 20, 2025",
+      "label": "numeric value",
+      "line": 233,
+      "question": "How many e-commerce companies are started every day ?",
+      "user": "59560"
+    },
+    {
+      "date": "Jun 22, 2024",
+      "label": "location",
+      "line": 234,
+      "question": "What southwestern state is dubbed The Silver State ?",
+      "user": "81213"
+    },
+    {
+      "date": "Nov 25, 2022",
+      "label": "human being",
+      "line": 235,
+      "question": "Who replies `` I know '' to Princess Leia 's confession `` I love you '' in The Empire Strikes Back ?",
+      "user": "76594"
+    },
+    {
+      "date": "Mar 04, 2023",
+      "label": "location",
+      "line": 236,
+      "question": "What is worth seeing in Reims ?",
+      "user": "21222"
+    },
+    {
+      "date": "May 31, 2024",
+      "label": "description and abstract concept",
+      "line": 237,
+      "question": "What is `` dew point '' ?",
+      "user": "14755"
+    },
+    {
+      "date": "Jun 09, 2023",
+      "label": "entity",
+      "line": 238,
+      "question": "What ocean liner burned and sank in Hong Kong harbor ?",
+      "user": "39695"
+    },
+    {
+      "date": "Aug 25, 2024",
+      "label": "human being",
+      "line": 239,
+      "question": "What Apollo 11 astronaut minded the store while Armstrong and Aldrin made history ?",
+      "user": "69341"
+    },
+    {
+      "date": "Jan 14, 2024",
+      "label": "abbreviation",
+      "line": 240,
+      "question": "What does BTU mean ?",
+      "user": "12123"
+    },
+    {
+      "date": "Apr 14, 2023",
+      "label": "human being",
+      "line": 241,
+      "question": "Who was Lacan ?",
+      "user": "39695"
+    },
+    {
+      "date": "Oct 01, 2022",
+      "label": "entity",
+      "line": 242,
+      "question": "What was the name of the television show , starring Karl Madsen , that had San Francisco in the title ?",
+      "user": "43768"
+    },
+    {
+      "date": "Mar 03, 2022",
+      "label": "human being",
+      "line": 243,
+      "question": "Who is the Incredible Hulk in reality ?",
+      "user": "85145"
+    },
+    {
+      "date": "Jun 15, 2023",
+      "label": "location",
+      "line": 244,
+      "question": "What ocean does Mauritania border ?",
+      "user": "68468"
+    },
+    {
+      "date": "Oct 30, 2024",
+      "label": "location",
+      "line": 245,
+      "question": "What colorful sea 's region does Greek legend say the Amazons lived near ?",
+      "user": "55959"
+    },
+    {
+      "date": "Dec 20, 2022",
+      "label": "human being",
+      "line": 246,
+      "question": "What Good Little Witch is Casper 's girlfriend ?",
+      "user": "35618"
+    },
+    {
+      "date": "Nov 28, 2024",
+      "label": "entity",
+      "line": 247,
+      "question": "What meter was invented by C.C. Magee in 1935 ?",
+      "user": "91339"
+    },
+    {
+      "date": "Jul 10, 2022",
+      "label": "abbreviation",
+      "line": 248,
+      "question": "What 's the abbreviation for limited partnership ?",
+      "user": "39617"
+    },
+    {
+      "date": "Aug 17, 2022",
+      "label": "description and abstract concept",
+      "line": 249,
+      "question": "What is false consciousness ?",
+      "user": "55298"
+    },
+    {
+      "date": "Jan 13, 2025",
+      "label": "entity",
+      "line": 250,
+      "question": "What Jules Verne novel features scientists held captive in the submarine Nautilus ?",
+      "user": "32592"
+    },
+    {
+      "date": "May 07, 2023",
+      "label": "human being",
+      "line": 251,
+      "question": "Who was the king who was forced to agree to the Magna Carta ?",
+      "user": "66474"
+    },
+    {
+      "date": "Jul 14, 2023",
+      "label": "entity",
+      "line": 252,
+      "question": "Madonna hocks which soft drink ?",
+      "user": "89140"
+    },
+    {
+      "date": "Jul 19, 2023",
+      "label": "abbreviation",
+      "line": 253,
+      "question": "CNN is an acronym for what ?",
+      "user": "55959"
+    },
+    {
+      "date": "Mar 16, 2023",
+      "label": "human being",
+      "line": 254,
+      "question": "What mayor made so many TV appearances he was asked to join AFTRA in 1984 ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 08, 2022",
+      "label": "numeric value",
+      "line": 255,
+      "question": "How many Leos have been Pope ?",
+      "user": "37721"
+    },
+    {
+      "date": "Aug 11, 2024",
+      "label": "numeric value",
+      "line": 256,
+      "question": "How long did the Paris Commune hold out for against the rest of France ?",
+      "user": "84271"
+    },
+    {
+      "date": "Feb 08, 2025",
+      "label": "abbreviation",
+      "line": 257,
+      "question": "What 's the abbreviation for trinitrotoluene ?",
+      "user": "25488"
+    },
+    {
+      "date": "Dec 10, 2023",
+      "label": "abbreviation",
+      "line": 258,
+      "question": "What does U.S.S.R. stand for ?",
+      "user": "74674"
+    },
+    {
+      "date": "Mar 26, 2023",
+      "label": "abbreviation",
+      "line": 259,
+      "question": "What does NASA stand for ?",
+      "user": "59595"
+    },
+    {
+      "date": "May 01, 2025",
+      "label": "description and abstract concept",
+      "line": 260,
+      "question": "What is deadrise , nautical , ?",
+      "user": "58476"
+    },
+    {
+      "date": "Jul 18, 2024",
+      "label": "abbreviation",
+      "line": 261,
+      "question": "What does LOL mean ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jul 31, 2024",
+      "label": "entity",
+      "line": 262,
+      "question": "What is the world 's best selling cookie ?",
+      "user": "93383"
+    },
+    {
+      "date": "Mar 07, 2023",
+      "label": "abbreviation",
+      "line": 263,
+      "question": "What does the word LASER mean ?",
+      "user": "74674"
+    },
+    {
+      "date": "Jun 16, 2024",
+      "label": "human being",
+      "line": 264,
+      "question": "Who does the advertizing for Frito-Lay ?",
+      "user": "97514"
+    },
+    {
+      "date": "Feb 15, 2025",
+      "label": "location",
+      "line": 265,
+      "question": "What body of water does the Yukon River empty into ?",
+      "user": "42082"
+    },
+    {
+      "date": "Dec 18, 2024",
+      "label": "abbreviation",
+      "line": 266,
+      "question": "In a computer , what does SCSI mean ?",
+      "user": "55477"
+    },
+    {
+      "date": "Jun 03, 2022",
+      "label": "location",
+      "line": 267,
+      "question": "Where is Poe 's birthplace ?",
+      "user": "64909"
+    },
+    {
+      "date": "Dec 10, 2022",
+      "label": "entity",
+      "line": 268,
+      "question": "What is the only gland in humans that can regenerate itself ?",
+      "user": "33699"
+    },
+    {
+      "date": "May 07, 2025",
+      "label": "entity",
+      "line": 269,
+      "question": "What soft drink first appeared in the Old Corner Drug Store in Waco , Texas , in 1885 ?",
+      "user": "26503"
+    },
+    {
+      "date": "Jul 24, 2024",
+      "label": "description and abstract concept",
+      "line": 270,
+      "question": "What makes sperm ?",
+      "user": "78342"
+    },
+    {
+      "date": "Mar 10, 2023",
+      "label": "human being",
+      "line": 271,
+      "question": "Who used AuH2O as an election slogan ?",
+      "user": "53868"
+    },
+    {
+      "date": "Apr 19, 2022",
+      "label": "entity",
+      "line": 272,
+      "question": "What Michelangelo sculpture is in Saint Peter 's Cathedral , Basilica , ?",
+      "user": "17905"
+    },
+    {
+      "date": "Oct 29, 2022",
+      "label": "location",
+      "line": 273,
+      "question": "What two countries in South America are landlocked ?",
+      "user": "17213"
+    },
+    {
+      "date": "Jun 10, 2023",
+      "label": "description and abstract concept",
+      "line": 274,
+      "question": "What will happen when sodium is put in water ?",
+      "user": "69669"
+    },
+    {
+      "date": "Sep 29, 2023",
+      "label": "human being",
+      "line": 275,
+      "question": "Who are the top ten richest people in the world ?",
+      "user": "27330"
+    },
+    {
+      "date": "Sep 21, 2023",
+      "label": "description and abstract concept",
+      "line": 276,
+      "question": "What happened in dogtown in 1899 to make that year remembered ?",
+      "user": "57147"
+    },
+    {
+      "date": "Sep 10, 2024",
+      "label": "location",
+      "line": 277,
+      "question": "What was the only country you were allowed to drive into Israel from in 1979 ?",
+      "user": "64277"
+    },
+    {
+      "date": "Aug 27, 2023",
+      "label": "abbreviation",
+      "line": 278,
+      "question": "What does the abbreviation cwt. ?",
+      "user": "97798"
+    },
+    {
+      "date": "Sep 27, 2023",
+      "label": "numeric value",
+      "line": 279,
+      "question": "How much folic acid should an expectant mother get daily ?",
+      "user": "21295"
+    },
+    {
+      "date": "Aug 26, 2022",
+      "label": "human being",
+      "line": 280,
+      "question": "Who invented the electric guitar ?",
+      "user": "33699"
+    },
+    {
+      "date": "Feb 19, 2024",
+      "label": "location",
+      "line": 281,
+      "question": "What sun-blasted , 14-mile wide valley is just north of the Mojave desert ?",
+      "user": "56429"
+    },
+    {
+      "date": "Sep 05, 2023",
+      "label": "human being",
+      "line": 282,
+      "question": "What are the characters ' names in the Scooby-Doo cartoon ?",
+      "user": "87943"
+    },
+    {
+      "date": "Aug 31, 2024",
+      "label": "description and abstract concept",
+      "line": 283,
+      "question": "What is probability theory ?",
+      "user": "61370"
+    },
+    {
+      "date": "Mar 05, 2025",
+      "label": "description and abstract concept",
+      "line": 284,
+      "question": "What is habeas corpus ?",
+      "user": "83267"
+    },
+    {
+      "date": "Mar 23, 2023",
+      "label": "entity",
+      "line": 285,
+      "question": "What other name were the `` Little Rascals '' known as ?",
+      "user": "20281"
+    },
+    {
+      "date": "Jan 07, 2025",
+      "label": "human being",
+      "line": 286,
+      "question": "What actor has a tattoo on his right wrist reading Scotland Forever ?",
+      "user": "90445"
+    },
+    {
+      "date": "Mar 25, 2024",
+      "label": "numeric value",
+      "line": 287,
+      "question": "How many spears are there on Kenya 's flag ?",
+      "user": "87943"
+    },
+    {
+      "date": "Nov 06, 2024",
+      "label": "entity",
+      "line": 288,
+      "question": "What was the distinguishing mark on the `` Little Rascals '' dog ?",
+      "user": "85145"
+    },
+    {
+      "date": "Oct 29, 2022",
+      "label": "human being",
+      "line": 289,
+      "question": "What university was Woodrow Wilson President of ?",
+      "user": "90648"
+    },
+    {
+      "date": "May 29, 2024",
+      "label": "description and abstract concept",
+      "line": 290,
+      "question": "What is e-commerce ?",
+      "user": "56167"
+    },
+    {
+      "date": "Aug 28, 2024",
+      "label": "entity",
+      "line": 291,
+      "question": "What are some colorful flowers that will bloom in the fall in New England ?",
+      "user": "69596"
+    },
+    {
+      "date": "Jun 09, 2022",
+      "label": "location",
+      "line": 292,
+      "question": "What country does Ileana Cotrubas come from ?",
+      "user": "57147"
+    },
+    {
+      "date": "Oct 18, 2024",
+      "label": "description and abstract concept",
+      "line": 293,
+      "question": "What is `` the only cigarette made with no leftovers '' ?",
+      "user": "10766"
+    },
+    {
+      "date": "Apr 08, 2023",
+      "label": "human being",
+      "line": 294,
+      "question": "Whose autobiography is titled Yes I Can ?",
+      "user": "37682"
+    },
+    {
+      "date": "Mar 24, 2024",
+      "label": "abbreviation",
+      "line": 295,
+      "question": "What 's the abbreviation for trinitrotoluene ?",
+      "user": "57147"
+    },
+    {
+      "date": "Mar 17, 2022",
+      "label": "abbreviation",
+      "line": 296,
+      "question": "What does IQ stand for ?",
+      "user": "70876"
+    },
+    {
+      "date": "Feb 21, 2025",
+      "label": "entity",
+      "line": 297,
+      "question": "What is the movie Jonathan Livingstone Seagull ?",
+      "user": "79512"
+    },
+    {
+      "date": "Dec 26, 2022",
+      "label": "abbreviation",
+      "line": 298,
+      "question": "What is DEET ?",
+      "user": "84271"
+    },
+    {
+      "date": "Mar 24, 2024",
+      "label": "numeric value",
+      "line": 299,
+      "question": "How many different countries export coffee ?",
+      "user": "12989"
+    },
+    {
+      "date": "Jan 07, 2024",
+      "label": "numeric value",
+      "line": 300,
+      "question": "How many zeros are there in a trillion ?",
+      "user": "61370"
+    },
+    {
+      "date": "Feb 23, 2024",
+      "label": "abbreviation",
+      "line": 301,
+      "question": "What does the abbreviation OAS stand for ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jul 19, 2022",
+      "label": "human being",
+      "line": 302,
+      "question": "What famous singing cowboy owns the California Angels baseball team ?",
+      "user": "78578"
+    },
+    {
+      "date": "Aug 05, 2024",
+      "label": "numeric value",
+      "line": 303,
+      "question": "How many people did the United Nations commit to help restore order and distribute humanitarian relief in Somalia in September 1992 ?",
+      "user": "35618"
+    },
+    {
+      "date": "Feb 23, 2023",
+      "label": "entity",
+      "line": 304,
+      "question": "In Hemingway 's `` Old Man and the Sea , '' what kind of fish does the old man catch ?",
+      "user": "66474"
+    },
+    {
+      "date": "Jun 21, 2023",
+      "label": "numeric value",
+      "line": 305,
+      "question": "How many months does it take the moon to revolve around the Earth ?",
+      "user": "55220"
+    },
+    {
+      "date": "May 13, 2023",
+      "label": "abbreviation",
+      "line": 306,
+      "question": "What is DTMF ?",
+      "user": "82825"
+    },
+    {
+      "date": "Feb 20, 2025",
+      "label": "abbreviation",
+      "line": 307,
+      "question": "What does SIDS stand for ?",
+      "user": "62297"
+    },
+    {
+      "date": "Aug 28, 2024",
+      "label": "numeric value",
+      "line": 308,
+      "question": "When did Spielberg direct `` Jaws '' ?",
+      "user": "30970"
+    },
+    {
+      "date": "Dec 25, 2024",
+      "label": "abbreviation",
+      "line": 309,
+      "question": "What does snafu stand for ?",
+      "user": "21295"
+    },
+    {
+      "date": "Nov 25, 2023",
+      "label": "entity",
+      "line": 310,
+      "question": "What is the biggest `` thing '' humans have made ?",
+      "user": "62297"
+    },
+    {
+      "date": "Nov 23, 2024",
+      "label": "location",
+      "line": 311,
+      "question": "Where can I find full written draft of CTBT ?",
+      "user": "66474"
+    },
+    {
+      "date": "Oct 26, 2024",
+      "label": "human being",
+      "line": 312,
+      "question": "What 1920s cowboy star rode Tony the Wonder Horse ?",
+      "user": "96563"
+    },
+    {
+      "date": "Feb 14, 2025",
+      "label": "abbreviation",
+      "line": 313,
+      "question": "What does `` B.Y.O.B. '' mean ?",
+      "user": "85055"
+    },
+    {
+      "date": "Jan 09, 2023",
+      "label": "human being",
+      "line": 314,
+      "question": "Who was Samuel Johnsons 's friend and biographer ?",
+      "user": "32856"
+    },
+    {
+      "date": "Jul 27, 2022",
+      "label": "human being",
+      "line": 315,
+      "question": "Name the first Russian astronaut to do a spacewalk .",
+      "user": "35618"
+    },
+    {
+      "date": "Nov 17, 2023",
+      "label": "human being",
+      "line": 316,
+      "question": "What baseball player was known as Charley Hustle ?",
+      "user": "58166"
+    },
+    {
+      "date": "Jun 20, 2023",
+      "label": "location",
+      "line": 317,
+      "question": "What ocean was Amelia Earhart flying over when she disappeared ?",
+      "user": "32532"
+    },
+    {
+      "date": "Oct 15, 2024",
+      "label": "description and abstract concept",
+      "line": 318,
+      "question": "How is a hydrogen bomb different from a nuclear bomb ?",
+      "user": "38532"
+    },
+    {
+      "date": "Nov 27, 2022",
+      "label": "entity",
+      "line": 319,
+      "question": "What anesthetic did Queen Victoria allow to be used for the birth of her seventh child , in 1853 ?",
+      "user": "72710"
+    },
+    {
+      "date": "May 31, 2024",
+      "label": "human being",
+      "line": 320,
+      "question": "Who is the composer of `` Canon in D Major '' ?",
+      "user": "23830"
+    },
+    {
+      "date": "Jan 24, 2023",
+      "label": "entity",
+      "line": 321,
+      "question": "What is the fastest commercial automobile that can be bought in the US ?",
+      "user": "21222"
+    },
+    {
+      "date": "Mar 19, 2022",
+      "label": "numeric value",
+      "line": 322,
+      "question": "What does each of the utilities cost in Monopoly ?",
+      "user": "21222"
+    },
+    {
+      "date": "Feb 11, 2023",
+      "label": "entity",
+      "line": 323,
+      "question": "What letter adorns the flag of Rwanda ?",
+      "user": "25488"
+    },
+    {
+      "date": "Dec 26, 2024",
+      "label": "human being",
+      "line": 324,
+      "question": "Who is Henry Butler ?",
+      "user": "27330"
+    },
+    {
+      "date": "Apr 01, 2024",
+      "label": "abbreviation",
+      "line": 325,
+      "question": "What is the abbreviation for Original Equipment Manufacturer ?",
+      "user": "57675"
+    },
+    {
+      "date": "Dec 04, 2023",
+      "label": "numeric value",
+      "line": 326,
+      "question": "How many home runs did Babe Ruth hit in his lifetime ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jul 10, 2024",
+      "label": "location",
+      "line": 327,
+      "question": "What river flows through Vienna , Budapest and Belgrade ?",
+      "user": "26503"
+    },
+    {
+      "date": "Nov 29, 2024",
+      "label": "entity",
+      "line": 328,
+      "question": "What is the best-selling television soundtrack of all time ?",
+      "user": "35142"
+    },
+    {
+      "date": "Aug 16, 2022",
+      "label": "abbreviation",
+      "line": 329,
+      "question": "What does the `` c '' stand for in the equation E=mc2 ?",
+      "user": "62297"
+    },
+    {
+      "date": "Feb 27, 2022",
+      "label": "numeric value",
+      "line": 330,
+      "question": "How many Beanie Baby sites are there ?",
+      "user": "25488"
+    },
+    {
+      "date": "Apr 07, 2024",
+      "label": "location",
+      "line": 331,
+      "question": "What country received all the Nobel Prizes awarded in 1976 ?",
+      "user": "37682"
+    },
+    {
+      "date": "Jan 11, 2025",
+      "label": "human being",
+      "line": 332,
+      "question": "What presidential press secretary dismissed Watergate as a third-rate burglary attempt ?",
+      "user": "74674"
+    },
+    {
+      "date": "Mar 23, 2022",
+      "label": "description and abstract concept",
+      "line": 333,
+      "question": "What is Boston Kreme ?",
+      "user": "74025"
+    },
+    {
+      "date": "Mar 28, 2025",
+      "label": "location",
+      "line": 334,
+      "question": "What country 's capital was formed when Pesth and Buda merged ?",
+      "user": "17905"
+    },
+    {
+      "date": "Apr 28, 2025",
+      "label": "human being",
+      "line": 335,
+      "question": "Who created the Fantastic Four , Hulk , and Thor ?",
+      "user": "35142"
+    },
+    {
+      "date": "Jan 09, 2025",
+      "label": "entity",
+      "line": 336,
+      "question": "What spice do chefs pay the most for ?",
+      "user": "35142"
+    },
+    {
+      "date": "Feb 27, 2022",
+      "label": "description and abstract concept",
+      "line": 337,
+      "question": "What will the weather be today ?",
+      "user": "26503"
+    },
+    {
+      "date": "Apr 04, 2022",
+      "label": "entity",
+      "line": 338,
+      "question": "What is the connection between New Krypton and Daxam ?",
+      "user": "21295"
+    },
+    {
+      "date": "Feb 02, 2023",
+      "label": "human being",
+      "line": 339,
+      "question": "What are the first names of the famous husband-and-wife acting team of Lunt and Fontanne ?",
+      "user": "76594"
+    },
+    {
+      "date": "Nov 09, 2024",
+      "label": "location",
+      "line": 340,
+      "question": "What island group is Guadalcanal a part of ?",
+      "user": "98217"
+    },
+    {
+      "date": "Jan 16, 2025",
+      "label": "entity",
+      "line": 341,
+      "question": "Name a novel written by John Steinbeck .",
+      "user": "31565"
+    },
+    {
+      "date": "Jan 05, 2025",
+      "label": "description and abstract concept",
+      "line": 342,
+      "question": "What causes tuberculosis ?",
+      "user": "24464"
+    },
+    {
+      "date": "May 11, 2023",
+      "label": "entity",
+      "line": 343,
+      "question": "What do river otters eat ?",
+      "user": "74165"
+    },
+    {
+      "date": "Oct 25, 2022",
+      "label": "entity",
+      "line": 344,
+      "question": "What 's the traditional drink at the Kentucky Derby ?",
+      "user": "27330"
+    },
+    {
+      "date": "Mar 05, 2023",
+      "label": "human being",
+      "line": 345,
+      "question": "Who is Snoopy 's arch-enemy ?",
+      "user": "33699"
+    },
+    {
+      "date": "Jun 16, 2022",
+      "label": "abbreviation",
+      "line": 346,
+      "question": "What is IOC an abbreviation of ?",
+      "user": "14106"
+    },
+    {
+      "date": "Nov 23, 2023",
+      "label": "human being",
+      "line": 347,
+      "question": "Who played Lucas McCain on The Rifleman ?",
+      "user": "85931"
+    },
+    {
+      "date": "Feb 03, 2023",
+      "label": "human being",
+      "line": 348,
+      "question": "Who made the first gas engine ?",
+      "user": "96647"
+    },
+    {
+      "date": "Aug 25, 2024",
+      "label": "entity",
+      "line": 349,
+      "question": "How do you say I love you in Spanish ?",
+      "user": "31565"
+    },
+    {
+      "date": "Feb 17, 2023",
+      "label": "description and abstract concept",
+      "line": 350,
+      "question": "What does an echidna look like ?",
+      "user": "48495"
+    },
+    {
+      "date": "Aug 20, 2022",
+      "label": "human being",
+      "line": 351,
+      "question": "What President hit the jogging paths to enhance his athletic image and , sporting No. 39 , almost collapsed during the road race ?",
+      "user": "14755"
+    },
+    {
+      "date": "May 08, 2024",
+      "label": "entity",
+      "line": 352,
+      "question": "What was the name of Baretta 's cockatoo ?",
+      "user": "37682"
+    },
+    {
+      "date": "Apr 20, 2023",
+      "label": "entity",
+      "line": 353,
+      "question": "What did Woody Allen call the Japanese gangster film he dubbed into English as a comedy ?",
+      "user": "25488"
+    },
+    {
+      "date": "Oct 31, 2023",
+      "label": "description and abstract concept",
+      "line": 354,
+      "question": "What is the origin of the word `` tampon '' ?",
+      "user": "33699"
+    },
+    {
+      "date": "Oct 28, 2024",
+      "label": "entity",
+      "line": 355,
+      "question": "What is a movie that Kevin Costner made about Sioux Indians ?",
+      "user": "96563"
+    },
+    {
+      "date": "Jun 08, 2024",
+      "label": "entity",
+      "line": 356,
+      "question": "What book is subtitled The Preservation of Favoured Races in the Struggle for Life ?",
+      "user": "58375"
+    },
+    {
+      "date": "Mar 08, 2023",
+      "label": "abbreviation",
+      "line": 357,
+      "question": "What does the T.S. stand for in T.S. Eliot 's name ?",
+      "user": "21125"
+    },
+    {
+      "date": "Oct 05, 2024",
+      "label": "location",
+      "line": 358,
+      "question": "What is the second highest mountain peak in the world ?",
+      "user": "55220"
+    },
+    {
+      "date": "Jan 24, 2025",
+      "label": "human being",
+      "line": 359,
+      "question": "Who was the first English circumnavigator of the globe ?",
+      "user": "58375"
+    },
+    {
+      "date": "Jul 24, 2022",
+      "label": "location",
+      "line": 360,
+      "question": "Where is South Bend ?",
+      "user": "21295"
+    },
+    {
+      "date": "Jul 15, 2022",
+      "label": "numeric value",
+      "line": 361,
+      "question": "How many types of dogs ' tails are there - three",
+      "user": "14755"
+    },
+    {
+      "date": "Nov 28, 2023",
+      "label": "human being",
+      "line": 362,
+      "question": "What is the name of the pop singer whose song became the theme song for a brand of catsup ?",
+      "user": "71650"
+    },
+    {
+      "date": "May 13, 2024",
+      "label": "numeric value",
+      "line": 363,
+      "question": "How many sonnets did Shakespeare write ?",
+      "user": "85931"
+    },
+    {
+      "date": "May 22, 2024",
+      "label": "human being",
+      "line": 364,
+      "question": "Who was the architect of Central Park ?",
+      "user": "32856"
+    },
+    {
+      "date": "Sep 01, 2023",
+      "label": "numeric value",
+      "line": 365,
+      "question": "How many calories are there in a glass of water ?",
+      "user": "84271"
+    },
+    {
+      "date": "Oct 15, 2023",
+      "label": "location",
+      "line": 366,
+      "question": "What California bridge was Don Brown the first to cross , on May 27 , 1937 ?",
+      "user": "34220"
+    },
+    {
+      "date": "May 19, 2022",
+      "label": "location",
+      "line": 367,
+      "question": "Where is Hearst Castle , built by publisher William Randolph Hearst ?",
+      "user": "27330"
+    },
+    {
+      "date": "Jan 27, 2025",
+      "label": "numeric value",
+      "line": 368,
+      "question": "What is the price for tuberculosis drugs ?",
+      "user": "74165"
+    },
+    {
+      "date": "Jan 19, 2025",
+      "label": "description and abstract concept",
+      "line": 369,
+      "question": "What is proposition 98 about ?",
+      "user": "25725"
+    },
+    {
+      "date": "Jun 10, 2022",
+      "label": "abbreviation",
+      "line": 370,
+      "question": "What do the letters D.C. stand for in Washington , D.C. ?",
+      "user": "93383"
+    },
+    {
+      "date": "Feb 05, 2025",
+      "label": "human being",
+      "line": 371,
+      "question": "Who invented the Moog Synthesizer ?",
+      "user": "23830"
+    },
+    {
+      "date": "Oct 03, 2023",
+      "label": "location",
+      "line": 372,
+      "question": "What country is the largest diamond producer ?",
+      "user": "66474"
+    },
+    {
+      "date": "Feb 17, 2023",
+      "label": "entity",
+      "line": 373,
+      "question": "What Boris Pasternak book sold 5 , 0 copies to become the fiction best-seller of 1958 ?",
+      "user": "68468"
+    },
+    {
+      "date": "Dec 08, 2023",
+      "label": "numeric value",
+      "line": 374,
+      "question": "How many people in the world speak French ?",
+      "user": "90231"
+    },
+    {
+      "date": "Sep 26, 2023",
+      "label": "description and abstract concept",
+      "line": 375,
+      "question": "Why is Microsoft 's Windows 3 software so successful ?",
+      "user": "25488"
+    },
+    {
+      "date": "Jun 05, 2023",
+      "label": "human being",
+      "line": 376,
+      "question": "Who was the first woman governor of Wyoming ?",
+      "user": "48659"
+    },
+    {
+      "date": "Aug 18, 2023",
+      "label": "entity",
+      "line": 377,
+      "question": "What are `` darning needles '' and `` horse stingers '' better known as ?",
+      "user": "21295"
+    },
+    {
+      "date": "Apr 12, 2025",
+      "label": "location",
+      "line": 378,
+      "question": "What river does the Grand Coulee Dam dam ?",
+      "user": "32856"
+    },
+    {
+      "date": "Mar 18, 2025",
+      "label": "human being",
+      "line": 379,
+      "question": "Who portrayed the title character in the film The Day of the Jackal ?",
+      "user": "37682"
+    },
+    {
+      "date": "Jul 12, 2022",
+      "label": "human being",
+      "line": 380,
+      "question": "What poet wrote : `` ... I have promises to keep , and miles to go before I sleep '' ?",
+      "user": "90231"
+    },
+    {
+      "date": "May 15, 2023",
+      "label": "location",
+      "line": 381,
+      "question": "Name the country which Honecker lived in .",
+      "user": "23223"
+    },
+    {
+      "date": "Mar 06, 2023",
+      "label": "human being",
+      "line": 382,
+      "question": "Who wrote the bestselling Missionary Travels and Researches in South Africa , published in 1857 ?",
+      "user": "92021"
+    },
+    {
+      "date": "Nov 03, 2023",
+      "label": "abbreviation",
+      "line": 383,
+      "question": "What does CNN stand for ?",
+      "user": "82050"
+    },
+    {
+      "date": "Jan 12, 2025",
+      "label": "abbreviation",
+      "line": 384,
+      "question": "What does CPR stand for ?",
+      "user": "11278"
+    },
+    {
+      "date": "Sep 16, 2022",
+      "label": "description and abstract concept",
+      "line": 385,
+      "question": "What causes the redness in your cheeks when you blush ?",
+      "user": "58476"
+    },
+    {
+      "date": "Jul 08, 2022",
+      "label": "description and abstract concept",
+      "line": 386,
+      "question": "What are equity securities ?",
+      "user": "26503"
+    },
+    {
+      "date": "Jul 31, 2024",
+      "label": "entity",
+      "line": 387,
+      "question": "Jude Law was in what movie ?",
+      "user": "82825"
+    },
+    {
+      "date": "Nov 13, 2023",
+      "label": "description and abstract concept",
+      "line": 388,
+      "question": "What does `` Semper Fidelis '' mean ?",
+      "user": "93383"
+    },
+    {
+      "date": "May 17, 2025",
+      "label": "abbreviation",
+      "line": 389,
+      "question": "What is AFS ?",
+      "user": "24464"
+    },
+    {
+      "date": "Sep 17, 2023",
+      "label": "abbreviation",
+      "line": 390,
+      "question": "What does IQ stand for ?",
+      "user": "72517"
+    },
+    {
+      "date": "Mar 08, 2025",
+      "label": "human being",
+      "line": 391,
+      "question": "Who sang about Desmond and Molly Jones ?",
+      "user": "92741"
+    },
+    {
+      "date": "Feb 20, 2022",
+      "label": "human being",
+      "line": 392,
+      "question": "What Democratic prankster waved the train out of the station while Richard Nixon spoke from the caboose ?",
+      "user": "11278"
+    },
+    {
+      "date": "Mar 22, 2024",
+      "label": "location",
+      "line": 393,
+      "question": "What is the longest river in the United States ?",
+      "user": "38598"
+    },
+    {
+      "date": "Sep 25, 2023",
+      "label": "entity",
+      "line": 394,
+      "question": "What film was Jude Law in ?",
+      "user": "48495"
+    },
+    {
+      "date": "Feb 18, 2024",
+      "label": "description and abstract concept",
+      "line": 395,
+      "question": "What is meant by `` capital market '' ?",
+      "user": "56167"
+    },
+    {
+      "date": "Sep 02, 2024",
+      "label": "numeric value",
+      "line": 396,
+      "question": "How many elevators do you ride to reach the top floor of the Empire State Building ?",
+      "user": "80552"
+    },
+    {
+      "date": "Nov 07, 2024",
+      "label": "human being",
+      "line": 397,
+      "question": "Who awarded The Flying Fickle Finger of Fate ?",
+      "user": "90231"
+    },
+    {
+      "date": "Apr 13, 2024",
+      "label": "location",
+      "line": 398,
+      "question": "What mountains lie between the Arkansas and Missouri rivers ?",
+      "user": "64277"
+    },
+    {
+      "date": "Feb 27, 2023",
+      "label": "location",
+      "line": 399,
+      "question": "Where are the Union Stockyards ?",
+      "user": "19572"
+    },
+    {
+      "date": "Jun 04, 2023",
+      "label": "abbreviation",
+      "line": 400,
+      "question": "What is the acronym for the rating system for air conditioner efficiency ?",
+      "user": "55959"
+    },
+    {
+      "date": "May 27, 2025",
+      "label": "location",
+      "line": 401,
+      "question": "Where is Microsoft 's corporate headquarters located ?",
+      "user": "46641"
+    },
+    {
+      "date": "Nov 14, 2024",
+      "label": "description and abstract concept",
+      "line": 402,
+      "question": "What does the name Kelly mean ?",
+      "user": "28037"
+    },
+    {
+      "date": "Nov 17, 2024",
+      "label": "human being",
+      "line": 403,
+      "question": "What famous British actor lost his voice after an operation in 1966 ?",
+      "user": "58476"
+    },
+    {
+      "date": "May 25, 2025",
+      "label": "abbreviation",
+      "line": 404,
+      "question": "What do the letters ZIP stand for in the phrase `` ZIP code '' ?",
+      "user": "23830"
+    },
+    {
+      "date": "Jul 15, 2023",
+      "label": "entity",
+      "line": 405,
+      "question": "What did Esquire name Ash Hole of the Year for 1980 ?",
+      "user": "23830"
+    },
+    {
+      "date": "Jun 07, 2022",
+      "label": "description and abstract concept",
+      "line": 406,
+      "question": "What is hypertext ?",
+      "user": "12989"
+    },
+    {
+      "date": "Oct 02, 2022",
+      "label": "abbreviation",
+      "line": 407,
+      "question": "What does the abbreviation IOC stand for ?",
+      "user": "72091"
+    },
+    {
+      "date": "Apr 04, 2024",
+      "label": "location",
+      "line": 408,
+      "question": "Where is the Bulls basketball team based ?",
+      "user": "66474"
+    },
+    {
+      "date": "Mar 29, 2024",
+      "label": "numeric value",
+      "line": 409,
+      "question": "How much money was the minimum wage in 1991 ?",
+      "user": "78578"
+    },
+    {
+      "date": "Jan 16, 2025",
+      "label": "entity",
+      "line": 410,
+      "question": "The operating system that runs on IBM-compatible machines is called what ?",
+      "user": "92741"
+    },
+    {
+      "date": "Oct 13, 2023",
+      "label": "entity",
+      "line": 411,
+      "question": "What are birds descendents of ?",
+      "user": "48495"
+    },
+    {
+      "date": "Mar 10, 2022",
+      "label": "entity",
+      "line": 412,
+      "question": "Name a technique widely used to detect birth defects ?",
+      "user": "32856"
+    },
+    {
+      "date": "Oct 17, 2024",
+      "label": "entity",
+      "line": 413,
+      "question": "What was the name of the flight that Fawaz Younis hijacked ?",
+      "user": "64277"
+    },
+    {
+      "date": "Jan 10, 2025",
+      "label": "abbreviation",
+      "line": 414,
+      "question": "What does R.E.M. stand for , as in the rock group R.E.M. ?",
+      "user": "27330"
+    },
+    {
+      "date": "Jun 19, 2023",
+      "label": "location",
+      "line": 415,
+      "question": "What city is terrorized by Dracula in The Night Stalker ?",
+      "user": "55220"
+    },
+    {
+      "date": "May 29, 2023",
+      "label": "description and abstract concept",
+      "line": 416,
+      "question": "How do you fix squeaky floors ?",
+      "user": "36849"
+    },
+    {
+      "date": "Jan 15, 2025",
+      "label": "human being",
+      "line": 417,
+      "question": "What U.S. vice-president once declared : `` If you 've seen one slum , you 've seen them all '' ?",
+      "user": "25488"
+    },
+    {
+      "date": "Apr 18, 2023",
+      "label": "entity",
+      "line": 418,
+      "question": "What daily newspaper will `` help you see clearer across the USA '' ?",
+      "user": "78353"
+    },
+    {
+      "date": "Feb 04, 2023",
+      "label": "human being",
+      "line": 419,
+      "question": "Who moderated the first Kennedy-Nixon TV debate ?",
+      "user": "32856"
+    },
+    {
+      "date": "Mar 27, 2022",
+      "label": "numeric value",
+      "line": 420,
+      "question": "What was the date of CNN 's first broadcast ?",
+      "user": "76594"
+    },
+    {
+      "date": "Dec 29, 2024",
+      "label": "description and abstract concept",
+      "line": 421,
+      "question": "What is a bone marrow transplant meant for ?",
+      "user": "68468"
+    },
+    {
+      "date": "Apr 12, 2024",
+      "label": "location",
+      "line": 422,
+      "question": "What were the first three cities to have a population of more than a million ?",
+      "user": "66554"
+    },
+    {
+      "date": "Mar 24, 2022",
+      "label": "description and abstract concept",
+      "line": 423,
+      "question": "What is the nursery rhyme Rock-a-by Baby about ?",
+      "user": "68468"
+    },
+    {
+      "date": "May 25, 2025",
+      "label": "human being",
+      "line": 424,
+      "question": "What Spanish artist painted Crucifixion ?",
+      "user": "50108"
+    },
+    {
+      "date": "Sep 18, 2023",
+      "label": "description and abstract concept",
+      "line": 425,
+      "question": "What is the difference between a bachelor and a 1 bedroom apartment ?",
+      "user": "11278"
+    },
+    {
+      "date": "Mar 23, 2022",
+      "label": "entity",
+      "line": 426,
+      "question": "What kind of sports team is the Buffalo Sabres ?",
+      "user": "76594"
+    },
+    {
+      "date": "Jun 27, 2022",
+      "label": "human being",
+      "line": 427,
+      "question": "What wild and crazy guy wrote a book called Cruel Shoes ?",
+      "user": "50108"
+    },
+    {
+      "date": "Nov 17, 2022",
+      "label": "entity",
+      "line": 428,
+      "question": "What are pushed and coupled in hump yards ?",
+      "user": "72463"
+    },
+    {
+      "date": "Nov 08, 2023",
+      "label": "numeric value",
+      "line": 429,
+      "question": "How big is a normal size penis for a 15-year-old ?",
+      "user": "31565"
+    },
+    {
+      "date": "Aug 31, 2023",
+      "label": "entity",
+      "line": 430,
+      "question": "What species was Winnie the Pooh ?",
+      "user": "58166"
+    },
+    {
+      "date": "May 31, 2024",
+      "label": "location",
+      "line": 431,
+      "question": "What country was Mikhail Gorbachev the leader of ?",
+      "user": "61370"
+    },
+    {
+      "date": "Oct 30, 2022",
+      "label": "location",
+      "line": 432,
+      "question": "What city does McCarren Airport serve ?",
+      "user": "98217"
+    },
+    {
+      "date": "May 31, 2023",
+      "label": "human being",
+      "line": 433,
+      "question": "Name the two actress daughters of John Mills .",
+      "user": "27540"
+    },
+    {
+      "date": "Jan 30, 2023",
+      "label": "numeric value",
+      "line": 434,
+      "question": "What is the size of the student body at the University of Massachusetts in Amherst ?",
+      "user": "46860"
+    },
+    {
+      "date": "Apr 11, 2022",
+      "label": "numeric value",
+      "line": 435,
+      "question": "How many varieties of apple are there ?",
+      "user": "68468"
+    },
+    {
+      "date": "Jan 07, 2023",
+      "label": "entity",
+      "line": 436,
+      "question": "What was the sequel to The Pink Panther ?",
+      "user": "12123"
+    },
+    {
+      "date": "Mar 26, 2023",
+      "label": "entity",
+      "line": 437,
+      "question": "What did Aaron Hass write ?",
+      "user": "98217"
+    },
+    {
+      "date": "Jan 15, 2025",
+      "label": "human being",
+      "line": 438,
+      "question": "What cheery fellow got the ZIP code 9971 from the U.S. Postal Service in 1963 ?",
+      "user": "12123"
+    },
+    {
+      "date": "Jan 12, 2025",
+      "label": "human being",
+      "line": 439,
+      "question": "Who markets Spaghetti-o 's ?",
+      "user": "58476"
+    },
+    {
+      "date": "Jul 25, 2023",
+      "label": "numeric value",
+      "line": 440,
+      "question": "How many tenths of the Earth 's surface lie under water ?",
+      "user": "58375"
+    },
+    {
+      "date": "Oct 20, 2024",
+      "label": "numeric value",
+      "line": 441,
+      "question": "When did Fraze get his first patent for the pull-tab can ?",
+      "user": "19457"
+    },
+    {
+      "date": "Apr 30, 2022",
+      "label": "abbreviation",
+      "line": 442,
+      "question": "What is the abbreviation of General Motors ?",
+      "user": "72517"
+    },
+    {
+      "date": "Sep 01, 2023",
+      "label": "abbreviation",
+      "line": 443,
+      "question": "What is the abbreviated form of the National Bureau of Investigation ?",
+      "user": "21295"
+    },
+    {
+      "date": "Nov 16, 2023",
+      "label": "numeric value",
+      "line": 444,
+      "question": "How old was Stevie Wonder when he signed with Motown Records ?",
+      "user": "87943"
+    },
+    {
+      "date": "Jun 30, 2022",
+      "label": "location",
+      "line": 445,
+      "question": "What is the best place to live in the world , considering climate , civilization ?",
+      "user": "92021"
+    },
+    {
+      "date": "Dec 06, 2022",
+      "label": "human being",
+      "line": 446,
+      "question": "What pillar of the Dutch Renaissance painted Aristotle Contemplating the Bust of Homer ?",
+      "user": "84059"
+    },
+    {
+      "date": "Jan 31, 2023",
+      "label": "abbreviation",
+      "line": 447,
+      "question": "What does SIDS stand for ?",
+      "user": "35142"
+    },
+    {
+      "date": "Jun 11, 2022",
+      "label": "description and abstract concept",
+      "line": 448,
+      "question": "How successful is arometherapy ?",
+      "user": "10461"
+    },
+    {
+      "date": "Mar 03, 2023",
+      "label": "numeric value",
+      "line": 449,
+      "question": "When will the millennium officially begin ?",
+      "user": "57675"
+    },
+    {
+      "date": "May 29, 2022",
+      "label": "location",
+      "line": 450,
+      "question": "Where can I find out the top 1 singles ?",
+      "user": "38648"
+    },
+    {
+      "date": "Nov 15, 2022",
+      "label": "human being",
+      "line": 451,
+      "question": "Who is Stein Eriksen ?",
+      "user": "17293"
+    },
+    {
+      "date": "Oct 13, 2023",
+      "label": "description and abstract concept",
+      "line": 452,
+      "question": "How do you calculate the change in enthalpy of a chemical reaction ?",
+      "user": "73078"
+    },
+    {
+      "date": "Jun 14, 2023",
+      "label": "abbreviation",
+      "line": 453,
+      "question": "What is the abbreviation of General Motors ?",
+      "user": "90231"
+    },
+    {
+      "date": "Mar 19, 2024",
+      "label": "location",
+      "line": 454,
+      "question": "What is the name of the largest city in Chile , South America ?",
+      "user": "21295"
+    },
+    {
+      "date": "Nov 19, 2024",
+      "label": "entity",
+      "line": 455,
+      "question": "What did a 16th-century Aztec athlete get for putting a rubber ball through a ring ?",
+      "user": "79512"
+    },
+    {
+      "date": "Mar 23, 2024",
+      "label": "description and abstract concept",
+      "line": 456,
+      "question": "How does salt melt ice and snow ?",
+      "user": "71844"
+    },
+    {
+      "date": "Apr 09, 2022",
+      "label": "description and abstract concept",
+      "line": 457,
+      "question": "What is a specimen of basidiomycetes ?",
+      "user": "32856"
+    },
+    {
+      "date": "Mar 13, 2024",
+      "label": "human being",
+      "line": 458,
+      "question": "What Hungarian cardinal was first a state prisoner and then a refugee in the U.S. embassy 1956-1971 ?",
+      "user": "98217"
+    },
+    {
+      "date": "Oct 16, 2024",
+      "label": "human being",
+      "line": 459,
+      "question": "Who was the tallest U.S. president ?",
+      "user": "59910"
+    },
+    {
+      "date": "May 26, 2024",
+      "label": "entity",
+      "line": 460,
+      "question": "What films featured the character Popeye Doyle ?",
+      "user": "85145"
+    },
+    {
+      "date": "Mar 11, 2024",
+      "label": "location",
+      "line": 461,
+      "question": "What country covers 8 , 600 , 387 square miles ?",
+      "user": "17905"
+    },
+    {
+      "date": "Mar 12, 2023",
+      "label": "description and abstract concept",
+      "line": 462,
+      "question": "What is the history of Buffalo chicken wings ?",
+      "user": "74025"
+    },
+    {
+      "date": "Jul 13, 2024",
+      "label": "description and abstract concept",
+      "line": 463,
+      "question": "How do I find out about jobs ?",
+      "user": "93383"
+    },
+    {
+      "date": "Nov 06, 2023",
+      "label": "location",
+      "line": 464,
+      "question": "What is one of the cities that the University of Minnesota is located in ?",
+      "user": "90231"
+    },
+    {
+      "date": "Jan 07, 2024",
+      "label": "description and abstract concept",
+      "line": 465,
+      "question": "How do you make panoramic sugar eggs for Easter - the ones with the scene inside ?",
+      "user": "33699"
+    },
+    {
+      "date": "Feb 07, 2024",
+      "label": "abbreviation",
+      "line": 466,
+      "question": "What is RAM in the computer ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jul 20, 2024",
+      "label": "description and abstract concept",
+      "line": 467,
+      "question": "What does idle mean ?",
+      "user": "97798"
+    },
+    {
+      "date": "Sep 26, 2024",
+      "label": "abbreviation",
+      "line": 468,
+      "question": "What does the abbreviation AIDS stand for ?",
+      "user": "12123"
+    },
+    {
+      "date": "May 21, 2024",
+      "label": "numeric value",
+      "line": 469,
+      "question": "What was the U.S. highway death toll in 1969 ?",
+      "user": "76684"
+    },
+    {
+      "date": "Jun 02, 2022",
+      "label": "human being",
+      "line": 470,
+      "question": "What famous film and TV cowboy lent his name to a fast food chain ?",
+      "user": "39695"
+    },
+    {
+      "date": "Aug 14, 2022",
+      "label": "description and abstract concept",
+      "line": 471,
+      "question": "How can I find out how much income tax is paid on Social Security income on the 1998 income tax ?",
+      "user": "78313"
+    },
+    {
+      "date": "Jun 24, 2024",
+      "label": "entity",
+      "line": 472,
+      "question": "What sport do you shag flies in ?",
+      "user": "48495"
+    },
+    {
+      "date": "Mar 14, 2024",
+      "label": "abbreviation",
+      "line": 473,
+      "question": "What does S.O.S. stand for ?",
+      "user": "14755"
+    },
+    {
+      "date": "Oct 31, 2023",
+      "label": "entity",
+      "line": 474,
+      "question": "What animal was the heat-seeking missile called the Sidewinder named for ?",
+      "user": "79973"
+    },
+    {
+      "date": "Jun 03, 2022",
+      "label": "abbreviation",
+      "line": 475,
+      "question": "What is RCD ?",
+      "user": "68892"
+    },
+    {
+      "date": "Oct 16, 2024",
+      "label": "numeric value",
+      "line": 476,
+      "question": "How many games are played in a five-team round-robin tournament ?",
+      "user": "37642"
+    },
+    {
+      "date": "Jan 13, 2025",
+      "label": "location",
+      "line": 477,
+      "question": "Where 's the Petrified Forest ?",
+      "user": "37721"
+    },
+    {
+      "date": "May 12, 2022",
+      "label": "abbreviation",
+      "line": 478,
+      "question": "What is the abbreviation for micro ?",
+      "user": "59483"
+    },
+    {
+      "date": "Jun 04, 2024",
+      "label": "entity",
+      "line": 479,
+      "question": "What animal received royal assent as an emblem of Canada on March 24 , 1975 ?",
+      "user": "23830"
+    },
+    {
+      "date": "Mar 15, 2023",
+      "label": "description and abstract concept",
+      "line": 480,
+      "question": "How do storms form ?",
+      "user": "74165"
+    },
+    {
+      "date": "Apr 09, 2024",
+      "label": "entity",
+      "line": 481,
+      "question": "What CBS soap opera was interrupted by the bulletin of John F. Kennedy 's assassination ?",
+      "user": "90445"
+    },
+    {
+      "date": "Nov 12, 2023",
+      "label": "description and abstract concept",
+      "line": 482,
+      "question": "Why does a woman have to be a virgin to be a nun ?",
+      "user": "64277"
+    },
+    {
+      "date": "Dec 26, 2023",
+      "label": "entity",
+      "line": 483,
+      "question": "What star-faring race brought about the Inhumans on Marvel 's Earth ?",
+      "user": "25488"
+    },
+    {
+      "date": "Jun 17, 2022",
+      "label": "abbreviation",
+      "line": 484,
+      "question": "What does JESSICA mean ?",
+      "user": "58375"
+    },
+    {
+      "date": "May 14, 2025",
+      "label": "human being",
+      "line": 485,
+      "question": "Who was the first woman golfer to earn a million ?",
+      "user": "74165"
+    },
+    {
+      "date": "Jul 22, 2024",
+      "label": "human being",
+      "line": 486,
+      "question": "Who died with more than 1 , 000 U.S. patents to his credit ?",
+      "user": "12123"
+    },
+    {
+      "date": "Oct 15, 2022",
+      "label": "abbreviation",
+      "line": 487,
+      "question": "What does SHIELD stand for ?",
+      "user": "90231"
+    },
+    {
+      "date": "Sep 12, 2024",
+      "label": "numeric value",
+      "line": 488,
+      "question": "How many people have died of tuberculosis ?",
+      "user": "57147"
+    },
+    {
+      "date": "Nov 07, 2023",
+      "label": "numeric value",
+      "line": 489,
+      "question": "How many people on the ground were killed from the bombing of Pan Am Flight 103 over Lockerbie , Scotland , December 21 , CD .",
+      "user": "56167"
+    },
+    {
+      "date": "Jan 14, 2024",
+      "label": "abbreviation",
+      "line": 490,
+      "question": "CNN is the abbreviation for what ?",
+      "user": "84271"
+    },
+    {
+      "date": "Dec 30, 2022",
+      "label": "numeric value",
+      "line": 491,
+      "question": "What year did the United States pass the Copyright law ?",
+      "user": "79512"
+    },
+    {
+      "date": "Apr 14, 2025",
+      "label": "description and abstract concept",
+      "line": 492,
+      "question": "How did the jack-o '-lantern get it 's name ?",
+      "user": "69341"
+    },
+    {
+      "date": "Dec 17, 2024",
+      "label": "human being",
+      "line": 493,
+      "question": "Who created Billy Pilgrim , a survivor of the Dresden firestorm ?",
+      "user": "60103"
+    },
+    {
+      "date": "Feb 23, 2022",
+      "label": "human being",
+      "line": 494,
+      "question": "Who invented basketball ?",
+      "user": "56429"
+    },
+    {
+      "date": "May 26, 2022",
+      "label": "numeric value",
+      "line": 495,
+      "question": "How many years of bad luck follow breaking a mirror ?",
+      "user": "27330"
+    },
+    {
+      "date": "Sep 13, 2024",
+      "label": "location",
+      "line": 496,
+      "question": "Which country is Australia 's largest export market ?",
+      "user": "72463"
+    },
+    {
+      "date": "Oct 19, 2024",
+      "label": "abbreviation",
+      "line": 497,
+      "question": "What do the letters D.C. stand for in Washington , D.C. ?",
+      "user": "23830"
+    },
+    {
+      "date": "Nov 13, 2023",
+      "label": "human being",
+      "line": 498,
+      "question": "What mustachioed comedian portrayed Frankie in North to Alaska ?",
+      "user": "97798"
+    },
+    {
+      "date": "Aug 23, 2024",
+      "label": "location",
+      "line": 499,
+      "question": "What famed London criminal court was once a feudal castle ?",
+      "user": "87943"
+    },
+    {
+      "date": "Dec 20, 2023",
+      "label": "description and abstract concept",
+      "line": 500,
+      "question": "Why is hockey so violent ?",
+      "user": "30785"
+    },
+    {
+      "date": "Jan 02, 2025",
+      "label": "description and abstract concept",
+      "line": 501,
+      "question": "What is commonly considered the fifth sense ?",
+      "user": "19567"
+    },
+    {
+      "date": "Feb 22, 2022",
+      "label": "description and abstract concept",
+      "line": 502,
+      "question": "What are the lyrics to the Star Spangled Banner ?",
+      "user": "98217"
+    },
+    {
+      "date": "Jun 07, 2024",
+      "label": "entity",
+      "line": 503,
+      "question": "What film was based on the play Everybody Comes to Rick 's ?",
+      "user": "69341"
+    },
+    {
+      "date": "Jul 28, 2024",
+      "label": "location",
+      "line": 504,
+      "question": "Where do the adventures of `` The Swiss Family Robinson '' take place ?",
+      "user": "87383"
+    },
+    {
+      "date": "May 07, 2022",
+      "label": "human being",
+      "line": 505,
+      "question": "Whose video is titled Shape Up with Arnold ?",
+      "user": "55220"
+    },
+    {
+      "date": "May 16, 2023",
+      "label": "numeric value",
+      "line": 506,
+      "question": "How many languages does the Pope speak ?",
+      "user": "28985"
+    },
+    {
+      "date": "Mar 05, 2023",
+      "label": "abbreviation",
+      "line": 507,
+      "question": "What is the abbreviated term used for the National Bureau of Investigation ?",
+      "user": "27330"
+    },
+    {
+      "date": "Dec 02, 2022",
+      "label": "description and abstract concept",
+      "line": 508,
+      "question": "What is the theory of equivalence states ?",
+      "user": "98217"
+    },
+    {
+      "date": "Sep 10, 2024",
+      "label": "human being",
+      "line": 509,
+      "question": "Name of scholar on whose literal translations from the Chinese and Japanese Ezra Pound depended ?",
+      "user": "90445"
+    },
+    {
+      "date": "Mar 20, 2025",
+      "label": "abbreviation",
+      "line": 510,
+      "question": "What is the abbreviation of the National Bureau of Investigation ?",
+      "user": "48495"
+    },
+    {
+      "date": "Dec 06, 2023",
+      "label": "entity",
+      "line": 511,
+      "question": "What 's the common name for a Japanese dwarf tree ?",
+      "user": "27540"
+    },
+    {
+      "date": "Feb 19, 2023",
+      "label": "abbreviation",
+      "line": 512,
+      "question": "When reading classified ads , what does EENTY : other stand for ?",
+      "user": "26503"
+    },
+    {
+      "date": "Mar 12, 2023",
+      "label": "human being",
+      "line": 513,
+      "question": "What major airline has the best safety record in the world ?",
+      "user": "42241"
+    },
+    {
+      "date": "Nov 23, 2023",
+      "label": "description and abstract concept",
+      "line": 514,
+      "question": "How do you select wine ?",
+      "user": "75765"
+    },
+    {
+      "date": "Jun 19, 2023",
+      "label": "human being",
+      "line": 515,
+      "question": "What comedian created a punch-drunk pugilist named Cauliflower McPugg ?",
+      "user": "10461"
+    },
+    {
+      "date": "Jan 22, 2025",
+      "label": "abbreviation",
+      "line": 516,
+      "question": "What does CNN stand for ?",
+      "user": "17878"
+    },
+    {
+      "date": "Jun 16, 2023",
+      "label": "description and abstract concept",
+      "line": 517,
+      "question": "What is the biblical meaning of ` stones ' ?",
+      "user": "85145"
+    },
+    {
+      "date": "Jun 03, 2022",
+      "label": "human being",
+      "line": 518,
+      "question": "What daughter of Henry VIII and Anne Boleyn became queen of England ?",
+      "user": "87383"
+    },
+    {
+      "date": "Nov 04, 2022",
+      "label": "human being",
+      "line": 519,
+      "question": "Who does the voices of the Simpsons ?",
+      "user": "85055"
+    },
+    {
+      "date": "Dec 09, 2022",
+      "label": "entity",
+      "line": 520,
+      "question": "What color of Monopoly properties are landed on most often ?",
+      "user": "57675"
+    },
+    {
+      "date": "Jan 17, 2023",
+      "label": "human being",
+      "line": 521,
+      "question": "What was the name of the lawyer who represented Randy Steven Craft ?",
+      "user": "11278"
+    },
+    {
+      "date": "Oct 07, 2024",
+      "label": "entity",
+      "line": 522,
+      "question": "What book does Holden Caulfield appear in ?",
+      "user": "17905"
+    },
+    {
+      "date": "Apr 20, 2024",
+      "label": "human being",
+      "line": 523,
+      "question": "Who founded the People 's Temple Commune ?",
+      "user": "24361"
+    },
+    {
+      "date": "Nov 20, 2022",
+      "label": "location",
+      "line": 524,
+      "question": "Where is the Mayo Clinic ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jul 18, 2022",
+      "label": "abbreviation",
+      "line": 525,
+      "question": "What does CPR stand for ?",
+      "user": "34530"
+    },
+    {
+      "date": "Jul 19, 2022",
+      "label": "description and abstract concept",
+      "line": 526,
+      "question": "How do you determine if a computer monitor has an SVGA adapter ?",
+      "user": "14755"
+    },
+    {
+      "date": "Jul 30, 2022",
+      "label": "location",
+      "line": 527,
+      "question": "What are the capital cities of the two large countries that occupy the Iberian peninsula in Europe ?",
+      "user": "97798"
+    },
+    {
+      "date": "Jun 10, 2022",
+      "label": "numeric value",
+      "line": 528,
+      "question": "How many years old is Benny Carter ?",
+      "user": "98217"
+    },
+    {
+      "date": "Aug 24, 2024",
+      "label": "human being",
+      "line": 529,
+      "question": "What 's the most common name in nursery rhymes ?",
+      "user": "72463"
+    },
+    {
+      "date": "Sep 14, 2023",
+      "label": "description and abstract concept",
+      "line": 530,
+      "question": "What is the definition of ` graphic details ' ?",
+      "user": "14589"
+    },
+    {
+      "date": "Jul 30, 2024",
+      "label": "entity",
+      "line": 531,
+      "question": "What animal has the best hearing ?",
+      "user": "87383"
+    },
+    {
+      "date": "Jan 07, 2025",
+      "label": "human being",
+      "line": 532,
+      "question": "Name the two youngsters saved by the animated Moby Dick .",
+      "user": "55477"
+    },
+    {
+      "date": "Jul 08, 2022",
+      "label": "numeric value",
+      "line": 533,
+      "question": "What is the population of Japan ?",
+      "user": "84174"
+    },
+    {
+      "date": "Dec 31, 2022",
+      "label": "entity",
+      "line": 534,
+      "question": "What kind of creature is a coot ?",
+      "user": "92741"
+    },
+    {
+      "date": "Nov 20, 2023",
+      "label": "numeric value",
+      "line": 535,
+      "question": "How many miles of veins are in the circulatory system ?",
+      "user": "12989"
+    },
+    {
+      "date": "Mar 10, 2023",
+      "label": "entity",
+      "line": 536,
+      "question": "What is the fastest fish in the world ?",
+      "user": "31565"
+    },
+    {
+      "date": "Aug 25, 2023",
+      "label": "abbreviation",
+      "line": 537,
+      "question": "What is the full name of the PLO ?",
+      "user": "58375"
+    },
+    {
+      "date": "Oct 21, 2024",
+      "label": "human being",
+      "line": 538,
+      "question": "Who fired Maria Ybarra from her position in San Diego council ?",
+      "user": "62297"
+    },
+    {
+      "date": "Jun 12, 2022",
+      "label": "description and abstract concept",
+      "line": 539,
+      "question": "What is the origin of the candy cane at Christmas ?",
+      "user": "56429"
+    },
+    {
+      "date": "Mar 24, 2025",
+      "label": "human being",
+      "line": 540,
+      "question": "Who was Red Grange ?",
+      "user": "62297"
+    },
+    {
+      "date": "Dec 15, 2023",
+      "label": "numeric value",
+      "line": 541,
+      "question": "What is the time it takes a typist to type a screenplay that is 100 pages long ?",
+      "user": "55959"
+    },
+    {
+      "date": "Aug 21, 2022",
+      "label": "abbreviation",
+      "line": 542,
+      "question": "What does the abbreviation IOC stand for ?",
+      "user": "30970"
+    },
+    {
+      "date": "Nov 08, 2023",
+      "label": "location",
+      "line": 543,
+      "question": "What nation boarders Mozambique ?",
+      "user": "39695"
+    },
+    {
+      "date": "Jun 03, 2025",
+      "label": "description and abstract concept",
+      "line": 544,
+      "question": "What is the difference between hair and fur ?",
+      "user": "64277"
+    },
+    {
+      "date": "Feb 28, 2024",
+      "label": "description and abstract concept",
+      "line": 545,
+      "question": "What caused the Titanic to sink ?",
+      "user": "59910"
+    },
+    {
+      "date": "May 12, 2023",
+      "label": "abbreviation",
+      "line": 546,
+      "question": "In a computer , what does SCSI mean ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 14, 2023",
+      "label": "human being",
+      "line": 547,
+      "question": "Who is the youngest of the Beatles ?",
+      "user": "17905"
+    },
+    {
+      "date": "Nov 08, 2022",
+      "label": "numeric value",
+      "line": 548,
+      "question": "What is Maurizio Pellegrin 's age ?",
+      "user": "98217"
+    },
+    {
+      "date": "May 31, 2024",
+      "label": "abbreviation",
+      "line": 549,
+      "question": "What does BUD stand for ?",
+      "user": "73607"
+    },
+    {
+      "date": "Dec 21, 2022",
+      "label": "human being",
+      "line": 550,
+      "question": "What Russian composer 's Prelude in C Sharp Minor brought him fame and fortune ?",
+      "user": "79512"
+    },
+    {
+      "date": "Nov 05, 2024",
+      "label": "entity",
+      "line": 551,
+      "question": "When it 's time to relax , what one beer stands clear ?",
+      "user": "32856"
+    },
+    {
+      "date": "Mar 29, 2022",
+      "label": "abbreviation",
+      "line": 552,
+      "question": "What is HDLC ?",
+      "user": "90231"
+    },
+    {
+      "date": "Feb 11, 2023",
+      "label": "human being",
+      "line": 553,
+      "question": "What heavyweight boxer was known as The Wild Bull of the Pampas ?",
+      "user": "31565"
+    },
+    {
+      "date": "Jun 02, 2023",
+      "label": "entity",
+      "line": 554,
+      "question": "What D.H. Lawrence novel was originally titled Tenderness ?",
+      "user": "84271"
+    },
+    {
+      "date": "Jun 25, 2024",
+      "label": "description and abstract concept",
+      "line": 555,
+      "question": "What is recruitment interview technique ?",
+      "user": "37682"
+    },
+    {
+      "date": "Sep 19, 2024",
+      "label": "location",
+      "line": 556,
+      "question": "Where are diamonds mined ?",
+      "user": "87943"
+    },
+    {
+      "date": "Aug 19, 2022",
+      "label": "description and abstract concept",
+      "line": 557,
+      "question": "What are the Valdez Principles ?",
+      "user": "17878"
+    },
+    {
+      "date": "May 07, 2022",
+      "label": "abbreviation",
+      "line": 558,
+      "question": "What is DSL ?",
+      "user": "35142"
+    },
+    {
+      "date": "Dec 07, 2022",
+      "label": "numeric value",
+      "line": 559,
+      "question": "What is the average hours per months spent online by AOL users ?",
+      "user": "37721"
+    },
+    {
+      "date": "Apr 12, 2024",
+      "label": "entity",
+      "line": 560,
+      "question": "What 's the most powerful card in Euchre ?",
+      "user": "75824"
+    },
+    {
+      "date": "Apr 01, 2022",
+      "label": "human being",
+      "line": 561,
+      "question": "Who was the accused in The Trial of the Century , which opened Janurary 1 , 1935 ?",
+      "user": "68585"
+    },
+    {
+      "date": "Apr 14, 2022",
+      "label": "numeric value",
+      "line": 562,
+      "question": "How many muscles does an oyster have ?",
+      "user": "60364"
+    },
+    {
+      "date": "Jan 14, 2025",
+      "label": "location",
+      "line": 563,
+      "question": "What country did the Allies invade in World War II 's Operation Avalanche ?",
+      "user": "11278"
+    },
+    {
+      "date": "Jun 28, 2022",
+      "label": "numeric value",
+      "line": 564,
+      "question": "How long does a pig 's orgasm last ?",
+      "user": "87383"
+    },
+    {
+      "date": "Jan 04, 2025",
+      "label": "description and abstract concept",
+      "line": 565,
+      "question": "What is amezaiku ?",
+      "user": "56429"
+    },
+    {
+      "date": "Nov 15, 2023",
+      "label": "abbreviation",
+      "line": 566,
+      "question": "What does NN O `` mean when used as a prefix in Irish surnames ?",
+      "user": "24464"
+    },
+    {
+      "date": "Aug 18, 2023",
+      "label": "entity",
+      "line": 567,
+      "question": "What sports event is Meyer Wolfsheim supposed to have fixed in The Great Gatsby ?",
+      "user": "84271"
+    },
+    {
+      "date": "Jan 29, 2023",
+      "label": "abbreviation",
+      "line": 568,
+      "question": "What does RCA stand for ?",
+      "user": "17905"
+    },
+    {
+      "date": "May 18, 2024",
+      "label": "human being",
+      "line": 569,
+      "question": "Who portrayed Sherlock Holmes in 14 films between 1939 and 1946 ?",
+      "user": "12989"
+    },
+    {
+      "date": "Sep 08, 2023",
+      "label": "human being",
+      "line": 570,
+      "question": "Who sells Viagra ?",
+      "user": "30970"
+    },
+    {
+      "date": "Mar 15, 2024",
+      "label": "human being",
+      "line": 571,
+      "question": "What 19th-century writer had a country estate on the Hudson dubbed Sunnyside ?",
+      "user": "74674"
+    },
+    {
+      "date": "Oct 26, 2023",
+      "label": "numeric value",
+      "line": 572,
+      "question": "How much did a McDonald 's hamburger cost in 1963 ?",
+      "user": "56167"
+    },
+    {
+      "date": "Jun 28, 2022",
+      "label": "abbreviation",
+      "line": 573,
+      "question": "What does pH stand for ?",
+      "user": "25488"
+    },
+    {
+      "date": "Mar 27, 2023",
+      "label": "description and abstract concept",
+      "line": 574,
+      "question": "What is the difference between a classical and an acoustic guitar ?",
+      "user": "33893"
+    },
+    {
+      "date": "Mar 19, 2023",
+      "label": "entity",
+      "line": 575,
+      "question": "What Morris West novel deals with Russian bishop who becomes Pope ?",
+      "user": "64277"
+    },
+    {
+      "date": "Jun 18, 2023",
+      "label": "entity",
+      "line": 576,
+      "question": "What does a philatelist collect ?",
+      "user": "49543"
+    },
+    {
+      "date": "Aug 23, 2023",
+      "label": "entity",
+      "line": 577,
+      "question": "What was the name of the Protestant revolt against the supremacy of the Pope ?",
+      "user": "21295"
+    },
+    {
+      "date": "Jun 28, 2024",
+      "label": "entity",
+      "line": 578,
+      "question": "What TV show did John Sebastian sing the theme for ?",
+      "user": "96563"
+    },
+    {
+      "date": "Nov 28, 2024",
+      "label": "human being",
+      "line": 579,
+      "question": "Who is Prince Naseem Hamed ?",
+      "user": "30970"
+    },
+    {
+      "date": "Apr 14, 2024",
+      "label": "location",
+      "line": 580,
+      "question": "What country was first to use the airplane as a weapon of war , against the Turks in Libya ?",
+      "user": "35142"
+    },
+    {
+      "date": "Sep 02, 2023",
+      "label": "abbreviation",
+      "line": 581,
+      "question": "What is LMDS ?",
+      "user": "12989"
+    },
+    {
+      "date": "Oct 10, 2023",
+      "label": "location",
+      "line": 582,
+      "question": "What country has been called The Queen of the Antilles ?",
+      "user": "74025"
+    },
+    {
+      "date": "Feb 19, 2023",
+      "label": "entity",
+      "line": 583,
+      "question": "What was the name of the orca that died of a fungal infection ?",
+      "user": "55959"
+    },
+    {
+      "date": "Jun 30, 2022",
+      "label": "abbreviation",
+      "line": 584,
+      "question": "What does NASDAQ stand for ?",
+      "user": "91339"
+    },
+    {
+      "date": "May 27, 2024",
+      "label": "entity",
+      "line": 585,
+      "question": "What cooking oil has `` corn goodness '' ?",
+      "user": "31565"
+    },
+    {
+      "date": "Apr 30, 2024",
+      "label": "human being",
+      "line": 586,
+      "question": "Who plays the cop in the movie `` Kindergarten Cop '' ?",
+      "user": "18048"
+    },
+    {
+      "date": "Nov 13, 2024",
+      "label": "human being",
+      "line": 587,
+      "question": "What is the name of the American swimmer who won seven gold medals in the 1972 Olympics ?",
+      "user": "10260"
+    },
+    {
+      "date": "Jul 27, 2024",
+      "label": "numeric value",
+      "line": 588,
+      "question": "How many soldiers were involved in the last Panama invasion by the United States of America ?",
+      "user": "27588"
+    },
+    {
+      "date": "Aug 02, 2024",
+      "label": "entity",
+      "line": 589,
+      "question": "What chocolate bar created by Frank Mars and his wife is often called a Milky Way with peanuts ?",
+      "user": "80590"
+    },
+    {
+      "date": "Jul 13, 2022",
+      "label": "location",
+      "line": 590,
+      "question": "What famed strip of land is a 15-minute boat trip across the Venetian Lagoon from Venice ?",
+      "user": "74165"
+    },
+    {
+      "date": "Oct 15, 2022",
+      "label": "description and abstract concept",
+      "line": 591,
+      "question": "What are the living conditions in Cuba ?",
+      "user": "54481"
+    },
+    {
+      "date": "Aug 28, 2023",
+      "label": "entity",
+      "line": 592,
+      "question": "What kind of patent did Ermal Fraze get in 1963 ?",
+      "user": "85145"
+    },
+    {
+      "date": "Feb 09, 2023",
+      "label": "description and abstract concept",
+      "line": 593,
+      "question": "What is Toulmin logic ?",
+      "user": "62297"
+    },
+    {
+      "date": "May 13, 2025",
+      "label": "human being",
+      "line": 594,
+      "question": "Which Rockefeller was sometimes called `` JDR3 '' ?",
+      "user": "14755"
+    },
+    {
+      "date": "Mar 06, 2023",
+      "label": "entity",
+      "line": 595,
+      "question": "What did Shostakovich write for Rostropovich ?",
+      "user": "82825"
+    },
+    {
+      "date": "Oct 30, 2022",
+      "label": "description and abstract concept",
+      "line": 596,
+      "question": "How can you be happy ?",
+      "user": "75445"
+    },
+    {
+      "date": "Feb 15, 2025",
+      "label": "numeric value",
+      "line": 597,
+      "question": "What is the exchange rate for Australian to American money ?",
+      "user": "69341"
+    },
+    {
+      "date": "Mar 10, 2024",
+      "label": "entity",
+      "line": 598,
+      "question": "What British TV series featured Emma Peel ?",
+      "user": "74674"
+    },
+    {
+      "date": "Jul 20, 2023",
+      "label": "entity",
+      "line": 599,
+      "question": "What ill-fated craft was captained by Ernst Lehmann ?",
+      "user": "59704"
+    },
+    {
+      "date": "Sep 17, 2022",
+      "label": "description and abstract concept",
+      "line": 600,
+      "question": "What are the powers and weaknesses of Green Lantern 's ring ?",
+      "user": "46079"
+    },
+    {
+      "date": "Aug 21, 2024",
+      "label": "description and abstract concept",
+      "line": 601,
+      "question": "What are snowballs to a hot-rodder ?",
+      "user": "64100"
+    },
+    {
+      "date": "Aug 11, 2024",
+      "label": "location",
+      "line": 602,
+      "question": "In what part of the world is Mozambique ?",
+      "user": "74025"
+    },
+    {
+      "date": "May 11, 2025",
+      "label": "entity",
+      "line": 603,
+      "question": "What is the name of the Family Circus 's dog ?",
+      "user": "17905"
+    },
+    {
+      "date": "Dec 01, 2024",
+      "label": "description and abstract concept",
+      "line": 604,
+      "question": "How do hermit crabs reproduce ?",
+      "user": "97798"
+    },
+    {
+      "date": "Jul 12, 2023",
+      "label": "numeric value",
+      "line": 605,
+      "question": "What is the per-capita income of Colombia , South America ?",
+      "user": "83267"
+    },
+    {
+      "date": "Apr 28, 2025",
+      "label": "human being",
+      "line": 606,
+      "question": "What 19th-century painter died in the Marquesas Islands ?",
+      "user": "25488"
+    },
+    {
+      "date": "Apr 27, 2023",
+      "label": "description and abstract concept",
+      "line": 607,
+      "question": "What are liver enzymes ?",
+      "user": "98217"
+    },
+    {
+      "date": "Mar 11, 2023",
+      "label": "abbreviation",
+      "line": 608,
+      "question": "What does `` B.Y.O.B. '' mean ?",
+      "user": "32532"
+    },
+    {
+      "date": "May 12, 2025",
+      "label": "abbreviation",
+      "line": 609,
+      "question": "What is the abbreviation for Original Equipment Manufacturer ?",
+      "user": "37682"
+    },
+    {
+      "date": "Oct 30, 2022",
+      "label": "location",
+      "line": 610,
+      "question": "What bay divides Maryland 's Eastern and Western Shores ?",
+      "user": "27540"
+    },
+    {
+      "date": "Jul 24, 2023",
+      "label": "human being",
+      "line": 611,
+      "question": "Who is the head of the World Bank ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jan 23, 2024",
+      "label": "numeric value",
+      "line": 612,
+      "question": "What phone number can I call to have a tree planted ?",
+      "user": "98956"
+    },
+    {
+      "date": "Dec 21, 2024",
+      "label": "description and abstract concept",
+      "line": 613,
+      "question": "What is the origin of the proverb `` A stitch in time saves nine '' ?",
+      "user": "27540"
+    },
+    {
+      "date": "Apr 26, 2023",
+      "label": "abbreviation",
+      "line": 614,
+      "question": "What does the acronym CPR mean ?",
+      "user": "74674"
+    },
+    {
+      "date": "Dec 31, 2022",
+      "label": "human being",
+      "line": 615,
+      "question": "Who asked the musical question : `` Have you ever been to electric lady land ? ''",
+      "user": "84271"
+    },
+    {
+      "date": "Apr 18, 2022",
+      "label": "entity",
+      "line": 616,
+      "question": "What is the name of the game that Garry Kasparov plays ?",
+      "user": "35618"
+    },
+    {
+      "date": "Nov 09, 2023",
+      "label": "location",
+      "line": 617,
+      "question": "What ocean is the largest in the world ?",
+      "user": "92741"
+    },
+    {
+      "date": "Jun 16, 2023",
+      "label": "abbreviation",
+      "line": 618,
+      "question": "What is HTML ?",
+      "user": "45629"
+    },
+    {
+      "date": "Jan 27, 2024",
+      "label": "numeric value",
+      "line": 619,
+      "question": "What was the price of Varian Associates ' vacuum products division ?",
+      "user": "37682"
+    },
+    {
+      "date": "Jul 12, 2024",
+      "label": "abbreviation",
+      "line": 620,
+      "question": "CNN is the abbreviation for what ?",
+      "user": "17399"
+    },
+    {
+      "date": "Feb 28, 2023",
+      "label": "numeric value",
+      "line": 621,
+      "question": "How much did Mercury spend on advertising in 1993 ?",
+      "user": "51686"
+    },
+    {
+      "date": "Dec 21, 2024",
+      "label": "description and abstract concept",
+      "line": 622,
+      "question": "What makes Black Hills , South Dakota a tourist attraction ?",
+      "user": "25488"
+    },
+    {
+      "date": "May 17, 2022",
+      "label": "description and abstract concept",
+      "line": 623,
+      "question": "What is the contents of proposition 98 ?",
+      "user": "96563"
+    },
+    {
+      "date": "Sep 25, 2023",
+      "label": "description and abstract concept",
+      "line": 624,
+      "question": "What is the history of the soft drink Mr. Pibb ?",
+      "user": "12989"
+    },
+    {
+      "date": "Aug 23, 2022",
+      "label": "abbreviation",
+      "line": 625,
+      "question": "What does S.O.S. stand for ?",
+      "user": "74674"
+    },
+    {
+      "date": "Feb 17, 2025",
+      "label": "numeric value",
+      "line": 626,
+      "question": "How much could you rent a Volkswagen bug for in 1966 ?",
+      "user": "64277"
+    },
+    {
+      "date": "Dec 02, 2023",
+      "label": "numeric value",
+      "line": 627,
+      "question": "When was the women 's suffrage amendment ratified ?",
+      "user": "86065"
+    },
+    {
+      "date": "May 29, 2025",
+      "label": "location",
+      "line": 628,
+      "question": "Where can I find a lesson plan for teaching the metric system conversion to American standard ?",
+      "user": "56429"
+    },
+    {
+      "date": "Mar 07, 2024",
+      "label": "description and abstract concept",
+      "line": 629,
+      "question": "What happened in the Long March ?",
+      "user": "76594"
+    },
+    {
+      "date": "Dec 09, 2023",
+      "label": "description and abstract concept",
+      "line": 630,
+      "question": "What is Bombay duck ?",
+      "user": "86304"
+    },
+    {
+      "date": "Nov 16, 2022",
+      "label": "human being",
+      "line": 631,
+      "question": "What member of The Little Rascals has an on-again , off-again sweetheart in Darla Hood ?",
+      "user": "85931"
+    },
+    {
+      "date": "Apr 06, 2024",
+      "label": "numeric value",
+      "line": 632,
+      "question": "How fast must a spacecraft travel to escape Earth 's gravity ?",
+      "user": "10461"
+    },
+    {
+      "date": "Sep 22, 2024",
+      "label": "human being",
+      "line": 633,
+      "question": "What future Soviet dictator was training to be a priest when he got turned on to Marxism ?",
+      "user": "30970"
+    },
+    {
+      "date": "Apr 09, 2024",
+      "label": "abbreviation",
+      "line": 634,
+      "question": "What does the channel ESPN stand for ?",
+      "user": "92021"
+    },
+    {
+      "date": "Oct 06, 2024",
+      "label": "abbreviation",
+      "line": 635,
+      "question": "What is the abbreviated expression for the National Bureau of Investigation ?",
+      "user": "68468"
+    },
+    {
+      "date": "Aug 07, 2024",
+      "label": "description and abstract concept",
+      "line": 636,
+      "question": "What is magnetar ?",
+      "user": "31565"
+    },
+    {
+      "date": "Sep 20, 2024",
+      "label": "human being",
+      "line": 637,
+      "question": "What was the nickname of Frederick I , Holy Roman Emperor and King of Germany ?",
+      "user": "98217"
+    },
+    {
+      "date": "Jan 27, 2024",
+      "label": "entity",
+      "line": 638,
+      "question": "What book did Aaron Hass write ?",
+      "user": "85055"
+    },
+    {
+      "date": "Aug 13, 2023",
+      "label": "description and abstract concept",
+      "line": 639,
+      "question": "What does the word affiant mean ?",
+      "user": "48495"
+    },
+    {
+      "date": "Oct 21, 2022",
+      "label": "abbreviation",
+      "line": 640,
+      "question": "What is SAP ?",
+      "user": "30970"
+    },
+    {
+      "date": "Apr 30, 2023",
+      "label": "abbreviation",
+      "line": 641,
+      "question": "What is the abbreviated expression for the National Bureau of Investigation ?",
+      "user": "69341"
+    },
+    {
+      "date": "Jan 14, 2023",
+      "label": "numeric value",
+      "line": 642,
+      "question": "How many teaspoons make up a tablespoon ?",
+      "user": "17905"
+    },
+    {
+      "date": "Apr 29, 2022",
+      "label": "description and abstract concept",
+      "line": 643,
+      "question": "What were the three prophecies the witches make to Macbeth ?",
+      "user": "18048"
+    },
+    {
+      "date": "Aug 29, 2023",
+      "label": "description and abstract concept",
+      "line": 644,
+      "question": "Where does `` bovine '' come from ?",
+      "user": "58476"
+    },
+    {
+      "date": "Jan 25, 2025",
+      "label": "entity",
+      "line": 645,
+      "question": "What drink is formed of tequila , orange juice and galliano ?",
+      "user": "21295"
+    },
+    {
+      "date": "Feb 19, 2022",
+      "label": "abbreviation",
+      "line": 646,
+      "question": "What does Ms. , Miss , and Mrs. stand for ?",
+      "user": "35618"
+    },
+    {
+      "date": "Oct 25, 2022",
+      "label": "entity",
+      "line": 647,
+      "question": "What is state tree of Nebraska ?",
+      "user": "97798"
+    },
+    {
+      "date": "Jul 05, 2022",
+      "label": "numeric value",
+      "line": 648,
+      "question": "How many dogs pull a sled in the Iditarod ?",
+      "user": "72517"
+    },
+    {
+      "date": "Jun 01, 2022",
+      "label": "human being",
+      "line": 649,
+      "question": "Who invented baseball ?",
+      "user": "43058"
+    },
+    {
+      "date": "Oct 27, 2023",
+      "label": "entity",
+      "line": 650,
+      "question": "What does a spermologer collect ?",
+      "user": "69341"
+    },
+    {
+      "date": "Jun 22, 2023",
+      "label": "description and abstract concept",
+      "line": 651,
+      "question": "What is usenet for the Internet ?",
+      "user": "72517"
+    },
+    {
+      "date": "Jul 14, 2023",
+      "label": "location",
+      "line": 652,
+      "question": "What desert has the highest sand dunes ?",
+      "user": "39695"
+    },
+    {
+      "date": "Jun 05, 2023",
+      "label": "description and abstract concept",
+      "line": 653,
+      "question": "How would someone go about becoming an organ donor ?",
+      "user": "37682"
+    },
+    {
+      "date": "Aug 29, 2023",
+      "label": "entity",
+      "line": 654,
+      "question": "Name a film that has won the Golden Bear in the Berlin Film Festival ?",
+      "user": "37234"
+    },
+    {
+      "date": "Feb 23, 2023",
+      "label": "abbreviation",
+      "line": 655,
+      "question": "What is BPH ?",
+      "user": "68468"
+    },
+    {
+      "date": "Jul 16, 2024",
+      "label": "description and abstract concept",
+      "line": 656,
+      "question": "Why does cotton get caught in belly buttons ?",
+      "user": "55298"
+    },
+    {
+      "date": "Oct 07, 2023",
+      "label": "location",
+      "line": 657,
+      "question": "What is the smallest country in Africa ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jan 02, 2024",
+      "label": "entity",
+      "line": 658,
+      "question": "What food did Marco Polo introduce into Italy from the court of Kubla Khan ?",
+      "user": "12989"
+    },
+    {
+      "date": "Mar 04, 2023",
+      "label": "numeric value",
+      "line": 659,
+      "question": "How tall is the giraffe ?",
+      "user": "85145"
+    },
+    {
+      "date": "Sep 10, 2022",
+      "label": "location",
+      "line": 660,
+      "question": "What desert has been called The Garden of Allah ?",
+      "user": "32532"
+    },
+    {
+      "date": "Aug 23, 2022",
+      "label": "abbreviation",
+      "line": 661,
+      "question": "What does pH stand for ?",
+      "user": "78578"
+    },
+    {
+      "date": "Mar 04, 2025",
+      "label": "location",
+      "line": 662,
+      "question": "What U.S. state has the lowest highest elevation at 6 feet ?",
+      "user": "32856"
+    },
+    {
+      "date": "Feb 12, 2023",
+      "label": "human being",
+      "line": 663,
+      "question": "Whose biography by Maurice Zolotow is titled Shooting Star ?",
+      "user": "72463"
+    },
+    {
+      "date": "Jul 19, 2022",
+      "label": "location",
+      "line": 664,
+      "question": "Where are the leading medical groups specializing in lung diseases ?",
+      "user": "55477"
+    },
+    {
+      "date": "Mar 22, 2024",
+      "label": "numeric value",
+      "line": 665,
+      "question": "How long does it take the moon to revolve around the Earth ?",
+      "user": "62297"
+    },
+    {
+      "date": "Aug 23, 2024",
+      "label": "entity",
+      "line": 666,
+      "question": "What does a collier mine ?",
+      "user": "87383"
+    },
+    {
+      "date": "Jul 30, 2022",
+      "label": "entity",
+      "line": 667,
+      "question": "What Triple Crown-winning horse took the 1973 Belmont Stakes by 31 lengths ?",
+      "user": "60843"
+    },
+    {
+      "date": "Jan 17, 2025",
+      "label": "abbreviation",
+      "line": 668,
+      "question": "What is DTMF ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 03, 2023",
+      "label": "numeric value",
+      "line": 669,
+      "question": "What is the population of Ohio ?",
+      "user": "18048"
+    },
+    {
+      "date": "Jun 09, 2024",
+      "label": "location",
+      "line": 670,
+      "question": "What U.S. state does the Continental Divide leave to enter Canada ?",
+      "user": "48495"
+    },
+    {
+      "date": "Apr 01, 2025",
+      "label": "numeric value",
+      "line": 671,
+      "question": "How many years ago did Led Zeppelin release its last album ?",
+      "user": "26503"
+    },
+    {
+      "date": "Sep 22, 2022",
+      "label": "description and abstract concept",
+      "line": 672,
+      "question": "What is the daily requirement of folic acid for an expectant mother ?",
+      "user": "83873"
+    },
+    {
+      "date": "Nov 29, 2022",
+      "label": "abbreviation",
+      "line": 673,
+      "question": "CPR is the abbreviation for what ?",
+      "user": "93383"
+    },
+    {
+      "date": "Jan 10, 2023",
+      "label": "location",
+      "line": 674,
+      "question": "What state 's home to the Buffalo Bill Historical Center ?",
+      "user": "57675"
+    },
+    {
+      "date": "May 01, 2022",
+      "label": "human being",
+      "line": 675,
+      "question": "Who was Hitler 's minister of propaganda ?",
+      "user": "37682"
+    },
+    {
+      "date": "Apr 15, 2022",
+      "label": "description and abstract concept",
+      "line": 676,
+      "question": "What is meant by blood SED rate ?",
+      "user": "31565"
+    },
+    {
+      "date": "Apr 16, 2023",
+      "label": "human being",
+      "line": 677,
+      "question": "Who 's won the most Oscars for costume design ?",
+      "user": "17905"
+    },
+    {
+      "date": "Jul 11, 2022",
+      "label": "numeric value",
+      "line": 678,
+      "question": "What fraction of a beaver 's life is spent swimming ?",
+      "user": "48202"
+    },
+    {
+      "date": "Mar 11, 2022",
+      "label": "description and abstract concept",
+      "line": 679,
+      "question": "What does Venus Retrograde mean ?",
+      "user": "64277"
+    },
+    {
+      "date": "Jul 28, 2024",
+      "label": "abbreviation",
+      "line": 680,
+      "question": "What does the abbreviation OAS stand for ?",
+      "user": "66474"
+    },
+    {
+      "date": "May 28, 2022",
+      "label": "human being",
+      "line": 681,
+      "question": "What son of a 15-year-old Mexican girl and a half-Irish father became the world 's most famous Greek ?",
+      "user": "14991"
+    },
+    {
+      "date": "Apr 04, 2024",
+      "label": "location",
+      "line": 682,
+      "question": "What is the most useful site on the Internet ?",
+      "user": "72019"
+    },
+    {
+      "date": "Mar 23, 2023",
+      "label": "human being",
+      "line": 683,
+      "question": "Who was made the first honorary citizen of the U.S. ?",
+      "user": "68468"
+    },
+    {
+      "date": "Oct 21, 2022",
+      "label": "human being",
+      "line": 684,
+      "question": "What famed clown appeared on an early Howdy Doody Show and insisted that Clarabell be made up as a real clown ?",
+      "user": "56429"
+    },
+    {
+      "date": "Feb 06, 2025",
+      "label": "numeric value",
+      "line": 685,
+      "question": "In what year was actress Joan Collins born ?",
+      "user": "84174"
+    },
+    {
+      "date": "May 14, 2024",
+      "label": "entity",
+      "line": 686,
+      "question": "What Italian liner was hijacked in 1985 ?",
+      "user": "92021"
+    },
+    {
+      "date": "Aug 16, 2022",
+      "label": "entity",
+      "line": 687,
+      "question": "Name a medicine commonly used to combat AIDS ?",
+      "user": "14755"
+    },
+    {
+      "date": "Jun 14, 2022",
+      "label": "abbreviation",
+      "line": 688,
+      "question": "What does INRI stand for when used on Jesus ' cross ?",
+      "user": "79512"
+    },
+    {
+      "date": "Feb 01, 2024",
+      "label": "numeric value",
+      "line": 689,
+      "question": "What was the death toll at the eruption of Mount Pinatubo ?",
+      "user": "56167"
+    },
+    {
+      "date": "Oct 29, 2022",
+      "label": "entity",
+      "line": 690,
+      "question": "What tools do you use to crewel ?",
+      "user": "85931"
+    },
+    {
+      "date": "Mar 01, 2022",
+      "label": "human being",
+      "line": 691,
+      "question": "Who makes the `` cross-your-heart bra '' ?",
+      "user": "90445"
+    },
+    {
+      "date": "Jun 24, 2023",
+      "label": "entity",
+      "line": 692,
+      "question": "What is the name of the chronic neurological autoimmune disease which attacks the protein sheath that surrounds nerve cells causing a gradual loss of movement in the body ?",
+      "user": "99088"
+    },
+    {
+      "date": "Oct 27, 2022",
+      "label": "location",
+      "line": 693,
+      "question": "What state is Mount McKinley in ?",
+      "user": "55477"
+    },
+    {
+      "date": "Mar 10, 2025",
+      "label": "human being",
+      "line": 694,
+      "question": "What baseball player was walked the most times ?",
+      "user": "50108"
+    },
+    {
+      "date": "May 05, 2023",
+      "label": "abbreviation",
+      "line": 695,
+      "question": "When reading classified ads , what does EENTY : other stand for ?",
+      "user": "55220"
+    },
+    {
+      "date": "Feb 18, 2024",
+      "label": "entity",
+      "line": 696,
+      "question": "In what medium is Stuart Hamblen considered to be the first singing cowboy ?",
+      "user": "32856"
+    },
+    {
+      "date": "Feb 26, 2025",
+      "label": "entity",
+      "line": 697,
+      "question": "What is the best selling computer model ever ?",
+      "user": "72517"
+    },
+    {
+      "date": "Apr 04, 2022",
+      "label": "numeric value",
+      "line": 698,
+      "question": "What is the death toll of people dying from tuberculosis ?",
+      "user": "58476"
+    },
+    {
+      "date": "Dec 29, 2024",
+      "label": "abbreviation",
+      "line": 699,
+      "question": "What does U.S.S.R. stand for ?",
+      "user": "74192"
+    },
+    {
+      "date": "Feb 28, 2025",
+      "label": "description and abstract concept",
+      "line": 700,
+      "question": "What do economists do ?",
+      "user": "35142"
+    },
+    {
+      "date": "Sep 20, 2022",
+      "label": "human being",
+      "line": 701,
+      "question": "What director portrayed the commandant of the POW camp in 1953 's Stalag 17 ?",
+      "user": "92741"
+    },
+    {
+      "date": "Mar 04, 2025",
+      "label": "abbreviation",
+      "line": 702,
+      "question": "What does snafu stand for ?",
+      "user": "69341"
+    },
+    {
+      "date": "Jan 23, 2025",
+      "label": "description and abstract concept",
+      "line": 703,
+      "question": "Why do we ask for the `` check '' and not the bill at a restaurant ?",
+      "user": "71696"
+    },
+    {
+      "date": "Mar 09, 2025",
+      "label": "entity",
+      "line": 704,
+      "question": "What TV show premiered on January 15 , 1981 ?",
+      "user": "92114"
+    },
+    {
+      "date": "Aug 07, 2023",
+      "label": "numeric value",
+      "line": 705,
+      "question": "How many miles is it from London , England to Plymouth , England ?",
+      "user": "92741"
+    },
+    {
+      "date": "Jul 07, 2023",
+      "label": "human being",
+      "line": 706,
+      "question": "Who was the second man to walk on the moon ?",
+      "user": "92741"
+    },
+    {
+      "date": "Apr 29, 2024",
+      "label": "entity",
+      "line": 707,
+      "question": "What was Simple Simon fishing for in his mother 's pail ?",
+      "user": "58166"
+    },
+    {
+      "date": "Jun 06, 2022",
+      "label": "entity",
+      "line": 708,
+      "question": "What racehorse won an Associated Press poll as the greatest horse of the 20th century ?",
+      "user": "14755"
+    },
+    {
+      "date": "May 08, 2025",
+      "label": "numeric value",
+      "line": 709,
+      "question": "How many movies has Drew Barrymore been in ?",
+      "user": "10461"
+    },
+    {
+      "date": "Nov 12, 2023",
+      "label": "abbreviation",
+      "line": 710,
+      "question": "What is LMDS ?",
+      "user": "37721"
+    },
+    {
+      "date": "Jan 14, 2024",
+      "label": "entity",
+      "line": 711,
+      "question": "Which Kevin Costner movie involves the Sioux Indians ?",
+      "user": "81190"
+    },
+    {
+      "date": "Mar 19, 2024",
+      "label": "entity",
+      "line": 712,
+      "question": "What was the orca 's name that died of a fungal infection at Sea World ?",
+      "user": "32856"
+    },
+    {
+      "date": "Jul 25, 2023",
+      "label": "human being",
+      "line": 713,
+      "question": "What Polynesian people inhabit New Zealand ?",
+      "user": "20381"
+    },
+    {
+      "date": "Aug 11, 2024",
+      "label": "human being",
+      "line": 714,
+      "question": "Whom does Uncle Duke 's girl friend , Honey , room with ?",
+      "user": "72463"
+    },
+    {
+      "date": "May 26, 2023",
+      "label": "numeric value",
+      "line": 715,
+      "question": "In which year was New Zealand excluded from the ANZUS alliance ?",
+      "user": "21295"
+    },
+    {
+      "date": "Oct 04, 2023",
+      "label": "human being",
+      "line": 716,
+      "question": "What robust U.S. President imported his own instructor after seeing a judo match ?",
+      "user": "17878"
+    },
+    {
+      "date": "Nov 29, 2022",
+      "label": "description and abstract concept",
+      "line": 717,
+      "question": "What effects do nitrates have on the environment ?",
+      "user": "55477"
+    },
+    {
+      "date": "Aug 11, 2024",
+      "label": "description and abstract concept",
+      "line": 718,
+      "question": "How can I enforce new rules to a group of youngsters who have been allowed to do as they please .",
+      "user": "39584"
+    },
+    {
+      "date": "Sep 08, 2023",
+      "label": "human being",
+      "line": 719,
+      "question": "What was the name of the first Watergate special prosecutor , later fired by Nixon ?",
+      "user": "55298"
+    },
+    {
+      "date": "Mar 07, 2022",
+      "label": "location",
+      "line": 720,
+      "question": "Where can I get information and statistics on countries and nations ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 29, 2022",
+      "label": "numeric value",
+      "line": 721,
+      "question": "How many members are in the California congressional delegation ?",
+      "user": "46823"
+    },
+    {
+      "date": "Nov 20, 2024",
+      "label": "location",
+      "line": 722,
+      "question": "What is the largest city in Germany ?",
+      "user": "78342"
+    },
+    {
+      "date": "Mar 17, 2024",
+      "label": "abbreviation",
+      "line": 723,
+      "question": "CNN is an acronym for what ?",
+      "user": "21295"
+    },
+    {
+      "date": "May 04, 2023",
+      "label": "numeric value",
+      "line": 724,
+      "question": "How many American soldiers remain unaccounted from the Vietnam war ?",
+      "user": "58166"
+    },
+    {
+      "date": "Mar 03, 2025",
+      "label": "human being",
+      "line": 725,
+      "question": "What was the nickname of model Leslie Hornby ?",
+      "user": "24464"
+    },
+    {
+      "date": "Mar 26, 2024",
+      "label": "numeric value",
+      "line": 726,
+      "question": "What is the regular price ?",
+      "user": "74165"
+    },
+    {
+      "date": "Nov 07, 2023",
+      "label": "entity",
+      "line": 727,
+      "question": "What Frederick Forsyth novel chronicles the toppling of an African government by mercenaries ?",
+      "user": "91339"
+    },
+    {
+      "date": "Jun 21, 2023",
+      "label": "numeric value",
+      "line": 728,
+      "question": "How many rows of whiskers does a cat have ?",
+      "user": "21395"
+    },
+    {
+      "date": "Dec 07, 2024",
+      "label": "abbreviation",
+      "line": 729,
+      "question": "What does NAFTA stand for ?",
+      "user": "84271"
+    },
+    {
+      "date": "Feb 01, 2023",
+      "label": "abbreviation",
+      "line": 730,
+      "question": "What does EKG stand for ?",
+      "user": "91339"
+    },
+    {
+      "date": "Mar 27, 2022",
+      "label": "description and abstract concept",
+      "line": 731,
+      "question": "What is the meaning of Jesus ?",
+      "user": "78578"
+    },
+    {
+      "date": "Apr 14, 2022",
+      "label": "description and abstract concept",
+      "line": 732,
+      "question": "What is the difference between pop music and rock and roll ?",
+      "user": "35142"
+    },
+    {
+      "date": "Jun 17, 2025",
+      "label": "human being",
+      "line": 733,
+      "question": "Who is Karenna Gore , Al Gore 's oldest daughter , married to ?",
+      "user": "42241"
+    },
+    {
+      "date": "May 26, 2025",
+      "label": "human being",
+      "line": 734,
+      "question": "What jockey won 17 Triple Crown races ?",
+      "user": "66558"
+    },
+    {
+      "date": "Sep 05, 2024",
+      "label": "entity",
+      "line": 735,
+      "question": "What were millions of kids wearing on their heads in 1955 ?",
+      "user": "13019"
+    },
+    {
+      "date": "Mar 13, 2025",
+      "label": "human being",
+      "line": 736,
+      "question": "Who played the part of the Godfather in the movie , ` The Godfather ' ?",
+      "user": "87383"
+    },
+    {
+      "date": "May 11, 2022",
+      "label": "numeric value",
+      "line": 737,
+      "question": "What was the minimum wage in 1991 ?",
+      "user": "17905"
+    },
+    {
+      "date": "Apr 22, 2023",
+      "label": "abbreviation",
+      "line": 738,
+      "question": "What does BUD stand for ?",
+      "user": "58476"
+    },
+    {
+      "date": "Sep 07, 2022",
+      "label": "entity",
+      "line": 739,
+      "question": "What are the chemicals used in glowsticks ?",
+      "user": "92741"
+    },
+    {
+      "date": "Oct 27, 2024",
+      "label": "human being",
+      "line": 740,
+      "question": "What lawyer won the largest divorce settlement , $85 million , in U.S. history for Sheika Dena Al-Farri ?",
+      "user": "72517"
+    },
+    {
+      "date": "Apr 27, 2025",
+      "label": "human being",
+      "line": 741,
+      "question": "Who was the first coach of the Cleveland Browns ?",
+      "user": "68468"
+    },
+    {
+      "date": "Mar 28, 2022",
+      "label": "location",
+      "line": 742,
+      "question": "Where did the myth of Santa Claus originate ?",
+      "user": "74165"
+    },
+    {
+      "date": "May 04, 2023",
+      "label": "abbreviation",
+      "line": 743,
+      "question": "What does NASDAQ stand for ?",
+      "user": "24361"
+    },
+    {
+      "date": "Feb 15, 2025",
+      "label": "numeric value",
+      "line": 744,
+      "question": "How many holes are there in a tenpin bowling ball ?",
+      "user": "34252"
+    },
+    {
+      "date": "Mar 02, 2025",
+      "label": "numeric value",
+      "line": 745,
+      "question": "What is the starting salary for beginning lawyers ?",
+      "user": "78578"
+    },
+    {
+      "date": "Oct 20, 2024",
+      "label": "entity",
+      "line": 746,
+      "question": "What did Warlock wear on his forehead in Marvel comics ?",
+      "user": "25488"
+    },
+    {
+      "date": "Jul 01, 2022",
+      "label": "description and abstract concept",
+      "line": 747,
+      "question": "How did the bikini bathing suite get its name ?",
+      "user": "79711"
+    },
+    {
+      "date": "Jan 29, 2023",
+      "label": "description and abstract concept",
+      "line": 748,
+      "question": "What is cosmology ?",
+      "user": "77866"
+    },
+    {
+      "date": "May 21, 2022",
+      "label": "entity",
+      "line": 749,
+      "question": "What is the most famous German word in the English language ?",
+      "user": "89331"
+    },
+    {
+      "date": "Apr 14, 2025",
+      "label": "human being",
+      "line": 750,
+      "question": "What was the name of `` The Muppets '' creator ?",
+      "user": "12123"
+    },
+    {
+      "date": "Dec 06, 2024",
+      "label": "human being",
+      "line": 751,
+      "question": "Silly putty was invented by whom ?",
+      "user": "11278"
+    },
+    {
+      "date": "Apr 07, 2023",
+      "label": "human being",
+      "line": 752,
+      "question": "Who became president of the U.S. in 1789 ?",
+      "user": "17905"
+    },
+    {
+      "date": "Feb 22, 2022",
+      "label": "abbreviation",
+      "line": 753,
+      "question": "What does BMW stand for ?",
+      "user": "74957"
+    },
+    {
+      "date": "Feb 16, 2024",
+      "label": "human being",
+      "line": 754,
+      "question": "What is the Viking Prince 's first name ?",
+      "user": "78342"
+    },
+    {
+      "date": "Feb 11, 2025",
+      "label": "entity",
+      "line": 755,
+      "question": "What is the primary language of the Philippines ?",
+      "user": "26503"
+    },
+    {
+      "date": "Sep 19, 2024",
+      "label": "abbreviation",
+      "line": 756,
+      "question": "What does IBM stand for ?",
+      "user": "79512"
+    },
+    {
+      "date": "Mar 21, 2025",
+      "label": "human being",
+      "line": 757,
+      "question": "Who was Scrooge 's dead partner in Dickens 's A Christmas Carol ?",
+      "user": "87943"
+    },
+    {
+      "date": "Oct 13, 2024",
+      "label": "entity",
+      "line": 758,
+      "question": "What was the name of that popular song the Creeps sang ?",
+      "user": "20632"
+    },
+    {
+      "date": "Mar 11, 2025",
+      "label": "entity",
+      "line": 759,
+      "question": "What animal has killed the most people ?",
+      "user": "87383"
+    },
+    {
+      "date": "Sep 14, 2022",
+      "label": "numeric value",
+      "line": 760,
+      "question": "How long did Shea and Gould practice law in Los Angeles ?",
+      "user": "97798"
+    },
+    {
+      "date": "Jul 16, 2023",
+      "label": "abbreviation",
+      "line": 761,
+      "question": "What does A&W of root beer fame stand for ?",
+      "user": "64277"
+    },
+    {
+      "date": "Aug 13, 2024",
+      "label": "abbreviation",
+      "line": 762,
+      "question": "What does NASA stand for ?",
+      "user": "12123"
+    },
+    {
+      "date": "Aug 24, 2022",
+      "label": "entity",
+      "line": 763,
+      "question": "What kind of flowers does detective Nero Wolfe raise ?",
+      "user": "37682"
+    },
+    {
+      "date": "Feb 15, 2023",
+      "label": "abbreviation",
+      "line": 764,
+      "question": "What does ` PSI ' stand for ?",
+      "user": "83267"
+    },
+    {
+      "date": "Dec 20, 2022",
+      "label": "human being",
+      "line": 765,
+      "question": "What South Vietnamese president was assassinated by his generals in 1963 ?",
+      "user": "79512"
+    },
+    {
+      "date": "Jun 09, 2023",
+      "label": "numeric value",
+      "line": 766,
+      "question": "How many consecutive baseball games did Lou Gehrig play ?",
+      "user": "11278"
+    },
+    {
+      "date": "Jul 23, 2024",
+      "label": "entity",
+      "line": 767,
+      "question": "What is the only vegetable that starts with `` z '' ?",
+      "user": "90445"
+    },
+    {
+      "date": "Mar 15, 2022",
+      "label": "numeric value",
+      "line": 768,
+      "question": "How much would a black-and-white 1-cent stamp be worth , Thomas Jefferson on it , ?",
+      "user": "37682"
+    },
+    {
+      "date": "Dec 04, 2023",
+      "label": "location",
+      "line": 769,
+      "question": "Where is the location of the Orange Bowl ?",
+      "user": "80036"
+    },
+    {
+      "date": "May 09, 2025",
+      "label": "numeric value",
+      "line": 770,
+      "question": "When did the Dow first reach ?",
+      "user": "30970"
+    },
+    {
+      "date": "Jun 15, 2025",
+      "label": "numeric value",
+      "line": 771,
+      "question": "How long was the OJ Simpson trial ?",
+      "user": "97798"
+    },
+    {
+      "date": "Apr 04, 2022",
+      "label": "human being",
+      "line": 772,
+      "question": "What king was forced to agree to the Magna Carta ?",
+      "user": "66474"
+    },
+    {
+      "date": "Dec 11, 2022",
+      "label": "description and abstract concept",
+      "line": 773,
+      "question": "What does the name `` Justin '' mean ?",
+      "user": "74165"
+    },
+    {
+      "date": "Oct 18, 2022",
+      "label": "numeric value",
+      "line": 774,
+      "question": "What is the speed of the Mississippi River ?",
+      "user": "27330"
+    },
+    {
+      "date": "Sep 15, 2023",
+      "label": "entity",
+      "line": 775,
+      "question": "What did the crocodile swallow in Peter Pan ?",
+      "user": "66474"
+    },
+    {
+      "date": "Dec 13, 2024",
+      "label": "location",
+      "line": 776,
+      "question": "Where does the Santa Fe Trail begin and end ?",
+      "user": "79520"
+    },
+    {
+      "date": "May 19, 2024",
+      "label": "abbreviation",
+      "line": 777,
+      "question": "What does IOC stand for ?",
+      "user": "27330"
+    },
+    {
+      "date": "May 09, 2022",
+      "label": "numeric value",
+      "line": 778,
+      "question": "In what year did the Bounty mutiny happen ?",
+      "user": "30954"
+    },
+    {
+      "date": "Jun 02, 2022",
+      "label": "human being",
+      "line": 779,
+      "question": "Who was Maria Theresa ?",
+      "user": "25488"
+    },
+    {
+      "date": "Oct 26, 2024",
+      "label": "description and abstract concept",
+      "line": 780,
+      "question": "What is film noir ?",
+      "user": "48495"
+    },
+    {
+      "date": "Jun 23, 2024",
+      "label": "numeric value",
+      "line": 781,
+      "question": "What is the exchange rate between England and the U.S. ?",
+      "user": "21295"
+    },
+    {
+      "date": "Feb 23, 2025",
+      "label": "human being",
+      "line": 782,
+      "question": "What is the present Pope named ?",
+      "user": "78342"
+    },
+    {
+      "date": "Dec 15, 2024",
+      "label": "entity",
+      "line": 783,
+      "question": "What 's the International Lawn Tennis Challenge Trophy usually called ?",
+      "user": "97798"
+    },
+    {
+      "date": "Jan 14, 2023",
+      "label": "human being",
+      "line": 784,
+      "question": "Who did Jackie Kennedy commission to write The Death of a President ?",
+      "user": "85055"
+    },
+    {
+      "date": "Nov 20, 2023",
+      "label": "entity",
+      "line": 785,
+      "question": "What kind of hat does Bat Masterson wear ?",
+      "user": "55477"
+    },
+    {
+      "date": "Feb 28, 2024",
+      "label": "entity",
+      "line": 786,
+      "question": "What video format was an alternative to VHS ?",
+      "user": "84271"
+    },
+    {
+      "date": "Sep 02, 2024",
+      "label": "human being",
+      "line": 787,
+      "question": "When Mighty Mouse was conceived , what was his original name ?",
+      "user": "26503"
+    }
+  ],
+  "records": 787,
+  "released_answer": 100,
+  "scope_records": 787,
+  "second_count": 100,
+  "semantic_review": "Released labels retained; independent human audit outstanding"
+}

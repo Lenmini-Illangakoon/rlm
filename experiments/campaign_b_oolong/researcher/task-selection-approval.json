@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-27",
+  "authority": "Explicit user instruction in this conversation",
+  "authorization_reference": "User message beginning 'I have reviewed READINESS.md.' and approving the B-O2 task substitution",
+  "preparation_policy_sha256": "13d32230c930984e9f07dcd24bce149507217761153bb8f890003cc7cd3e96d0",
+  "approve_two_whole_context_counts": true,
+  "tasks": [
+    {"slot": "B-O1", "task_id": 15000214, "context_id": 0},
+    {"slot": "B-O2", "task_id": 15000238, "context_id": 1}
+  ],
+  "retain_original_questions": true,
+  "nominal_context_tokens": 32768,
+  "temporal_scope_diversity": "Absent: both approved tasks are published whole-context location counts on distinct contexts",
+  "retain_routing_reasoning_and_proposed_resource_configuration": true,
+  "provider_verification_spending_authorized": false,
+  "experimental_run_spending_authorized": false,
+  "live_api_requests_authorized": false,
+  "independent_semantic_review_complete": false,
+  "independent_prefix_review_ready": false,
+  "preservation_note": "Additive approval record; original preparation manifest, freeze, validation results and evidence remain intact. This is not a provider or exact-run authorization receipt."
+}

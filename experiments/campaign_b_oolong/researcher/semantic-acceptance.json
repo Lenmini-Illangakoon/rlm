@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-27",
+  "record_type": "human_researcher_acceptance_of_ai_assisted_label_aware_verification",
+  "accepted_by": "User/researcher in this conversation",
+  "authorization_reference": "Explicit user message accepting scoped AI-assisted TREC verification and authorizing two existing provider-verification requests, capped at $0.55 total, under the amended policy; no experimental execution or automatic retries.",
+  "semantic_source_verification": "semantic-source-verification.json",
+  "retained_classifications": 8,
+  "released_answers": {
+    "B-O1": 127,
+    "B-O2": 100
+  },
+  "human_semantic_approval_complete": true,
+  "independent_human_validation_claimed": false,
+  "scope": "Acceptance of the scoped source-label verification; not exhaustive reannotation."
+}

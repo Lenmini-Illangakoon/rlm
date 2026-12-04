@@ -1,0 +1,10 @@
+{
+  "purpose": "B-O1",
+  "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+  "authorized_by": "User/researcher in this conversation",
+  "authorization_reference": "Explicit user instruction on 2026-11-27 authorizing the first natural Campaign B OOLONG experiment B-O1 only under the approved frozen configuration, maximum inference exposure $5, using the existing runner and normal gates; no automatic retry or B-O2 execution",
+  "maximum_run_usd": 5,
+  "approve_two_whole_context_counts": true,
+  "automatic_retries_authorized": false,
+  "additional_experiments_authorized": false
+}

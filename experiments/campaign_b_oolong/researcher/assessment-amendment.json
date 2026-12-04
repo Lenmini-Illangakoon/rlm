@@ -1,0 +1,27 @@
+{
+  "amendment_id": "campaign-b-ai-assessment-2026-11-27-v1",
+  "date": "2026-11-27",
+  "status": "approved_by_user_before_live_execution",
+  "authorization_reference": "User message approving separate evidence-restricted AI conversations for H2/H6 and human researcher final adjudication; no live API requests authorized",
+  "assessment_method": "ai_assisted_chronological_with_human_adjudication",
+  "human_researcher_role": "evidence_custodian_and_final_adjudicator_for_H2_H5_H6",
+  "h2": "Separate evidence-restricted AI conversation; pre-result contracts committed before result unblinding",
+  "h6": "Different evidence-restricted AI conversation; root-visible sufficiency/stability/uncertainty committed before continuation unblinding",
+  "h5": "AI-assisted complete-trace assessment of actual selected/returned answer; explicitly outcome-aware",
+  "required_provenance": [
+    "actual AI model/version where available and distinct H2/H6 conversation identifiers",
+    "prefix boundaries and packet hashes",
+    "custodian-controlled chronological delivery and retained AI commitments",
+    "commitment and unblinding timestamps/references",
+    "prior exposure or leakage disclosures",
+    "separate human final adjudication records and rationale"
+  ],
+  "independent_human_validation_claimed": false,
+  "human_semantic_approval_complete": false,
+  "hypothesis_definitions_and_outcome_criteria": "unchanged",
+  "hypothesis_review_provenance_requirement": "amended for Campaign B only; do not describe AI commitments as independent human commitments",
+  "reuse": "Existing prefix_packet, Contract, H2/H5/H6 and evidence-link mechanisms; no new review infrastructure",
+  "live_api_requests_authorized": false,
+  "provider_verification_spending_authorized": false,
+  "experiment_spending_authorized": false
+}

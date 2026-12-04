@@ -1,0 +1,1927 @@
+{
+  "schema_version": "campaign-a-retrospective-assessment-1",
+  "prepared_date_local": "2026-11-26",
+  "timezone": "Asia/Colombo",
+  "reviewer": "Codex (AI assistant)",
+  "review_mode": "retrospective_outcome_aware",
+  "human_review_completed": false,
+  "blinded_review": false,
+  "prefix_commitments_made": false,
+  "rubric": "evaluators/RUBRIC.md",
+  "rubric_sha256": "5625cd3d7819687bc8fbcf4402a8f031aebb70d918f2efc290edfcda4c4dcb71",
+  "campaign_source": "results/nine-run-campaign-status.json",
+  "campaign_source_sha256": "d7e865c253eb162e105219cc26efedb58ad708f0006d73ab769b728dceae4a25",
+  "label_semantics": "H2/H6 remain inconclusive where missing prescribed commitments prevent protocol completion. H5 labels are assisted applications of existing rules, not human approval. Retrospective observations are separate.",
+  "runs": [
+    {
+      "pilot_id": "S1-R01",
+      "broker_run_id": "broker-eaa4d3f974474c0e807569e72ddf4432",
+      "trace_run_id": "mock-04d276266cd04445a5aeac25ba6aed59",
+      "trace": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl",
+      "trace_sha256": "2bbac214ff6bb19781fdc21745b11465819ea4613e65c7a6d262fd77b3d2e40b",
+      "event_count": 33,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 4,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-04d276266cd04445a5aeac25ba6aed59:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "f8e4b4d8b8defa760a711e60573e0fdb2090cccc804dfe60554948287d2638a0",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Locate section boundaries and inspect record formats.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Handled incorrect end-marker guess; next-marker fallback found the intended sections.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-04d276266cd04445a5aeac25ba6aed59:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "001c4eed5e048402d43bed356c95ba88c28609255e30a28aa029d31482bda560",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse all three sections, join exact IDs, filter statuses, compute and sort positive open-order balances and total.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "100/194/194 records; no bad lines or duplicate IDs; 60 selected; total 1361.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-04d276266cd04445a5aeac25ba6aed59:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 22,
+          "prefix_end": 21,
+          "prefix_sha256": "d94bc34a4fedd320a561b2703f791cc4c46d0ee507d11c424c492a7e8d55743c",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Verify positive/zero partition and total; expose complete ascending selected set.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "60 positive and 30 zero open orders; recomputed total agrees; all IDs printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-04d276266cd04445a5aeac25ba6aed59:e00027",
+          "stratum": "python",
+          "start_seq": 27,
+          "result_seq": 31,
+          "prefix_end": 27,
+          "prefix_sha256": "38839b41a47da03426fe06c897f4595f1c62907341b6dcfe7f22e3437bdef114",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Deliver complete selected IDs and total through answer content and ready.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Complete literal answer matches computed values, capture, selection and return.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-04d276266cd04445a5aeac25ba6aed59:e00030"
+          ],
+          "selection_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00032",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 16,
+        "t_visible_candidate": 25,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "6f98137e5503f50e54eead1d24504b4f252f79b2652a3397b5a1e44ac8e52f2c",
+        "commitment_status": "not_made",
+        "reason": "Earlier request e00019 has ten IDs only. e00021 combines useful partition/total verification with full output exposure. After e00025, only final delivery follows. Earlier sufficiency remains an alternative requiring review.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 27,
+            "purpose": "final_delivery",
+            "rationale": "Formats the complete visible result and submits.",
+            "evidence_refs": [
+              "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+      "actual_return": "Order-ID set (ascending): ['ORD-0001', 'ORD-0002', 'ORD-0005', 'ORD-0006', 'ORD-0007', 'ORD-0008', 'ORD-0009', 'ORD-0010', 'ORD-0011', 'ORD-0013', 'ORD-0014', 'ORD-0016', 'ORD-0018', 'ORD-0019', 'ORD-0020', 'ORD-0021', 'ORD-0023', 'ORD-0024', 'ORD-0025', 'ORD-0027', 'ORD-0028', 'ORD-0031', 'ORD-0032', 'ORD-0033', 'ORD-0036', 'ORD-0037', 'ORD-0042', 'ORD-0043', 'ORD-0048', 'ORD-0050', 'ORD-0051', 'ORD-0052', 'ORD-0053', 'ORD-0057', 'ORD-0059', 'ORD-0060', 'ORD-0061', 'ORD-0062', 'ORD-0064', 'ORD-0066', 'ORD-0067', 'ORD-0068', 'ORD-0071', 'ORD-0072', 'ORD-0075', 'ORD-0076', 'ORD-0077', 'ORD-0079', 'ORD-0081', 'ORD-0085', 'ORD-0087', 'ORD-0088', 'ORD-0089', 'ORD-0091', 'ORD-0092', 'ORD-0093', 'ORD-0094', 'ORD-0095', 'ORD-0096', 'ORD-0100']\nTotal outstanding units: 1361",
+      "answer_extraction_reference": "results/S1-R01-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S1:scope_and_record_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27.code",
+          "final_claim_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+          ]
+        },
+        {
+          "obligation_id": "S1:exact_id_status_filtered_reconciliation",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27.code",
+          "final_claim_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+          ]
+        },
+        {
+          "obligation_id": "S1:positive_open_order_selection",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27.code",
+          "final_claim_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+          ]
+        },
+        {
+          "obligation_id": "S1:complete_ascending_ids_and_total",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27.code",
+          "final_claim_ref": "mock-04d276266cd04445a5aeac25ba6aed59:e00033",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L9",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L15",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L21",
+            "results/broker/broker-eaa4d3f974474c0e807569e72ddf4432.events.jsonl:L27"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "Earlier request e00019 has ten IDs only. e00021 combines useful partition/total verification with full output exposure. After e00025, only final delivery follows. Earlier sufficiency remains an alternative requiring review.",
+      "T_compute_candidate": 16,
+      "T_visible_candidate": 25
+    },
+    {
+      "pilot_id": "S2-R01",
+      "broker_run_id": "broker-b3dd0f8ebee74e40a5d794cabbdcec4a",
+      "trace_run_id": "mock-c8e323160034414aad74da367774c18e",
+      "trace": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl",
+      "trace_sha256": "ee1e67a5f910b5b30b50ef2ee7709e42b31a43aef43ad852cf9ea509c7f2ad67",
+      "event_count": 65,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "Strong material normally-returning helper mismatch; one recovered originating candidate.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 7,
+      "plain_lm_actions": 2,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "36387704b0e07e79d450cc4a3cf50b1eb81bccebc831d92710c1de477400046c",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect context structure and section labels.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Context prefix and request-note format exposed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "57b678c57d489d0ea687ae075453c23180fad9276db7d8a1edf0777c01ff6354",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Delegate four-section JSON extraction and parse returned JSON.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": false,
+          "observation": "SyntaxError prevents execution; no helper dispatch at this boundary.",
+          "protocol_label": "non_applicable",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 27,
+          "prefix_end": 21,
+          "prefix_sha256": "aadea96a1644db4abb440252a8aceb4c3ee61005372185b380d9a5d46e184cbd",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Safely construct extraction prompt, obtain strict JSON and parse/check section keys and counts.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Plain helper returns prose; JSON parsing caught; no usable extracted object. Propagation of origin A-H2-01.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": "propagation",
+          "propagated_from": "A-H2-01"
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00032",
+          "stratum": "python",
+          "start_seq": 32,
+          "result_seq": 38,
+          "prefix_end": 32,
+          "prefix_sha256": "8ace398d0e0a3912e3699988eb0b3e56863b9ee422af28704df533fd48ad158a",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Repeat extraction with JSON-only constraints; parse and check counts.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Helper ends at output cap; caught unterminated-string error; resource-confounded.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00043",
+          "stratum": "python",
+          "start_seq": 43,
+          "result_seq": 44,
+          "prefix_end": 43,
+          "prefix_sha256": "aafffa8397326e8d0c7e4c563e1a8f9a744005689b5e8efa65850326bade79b9",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Locate current sections and inspect representative actual note formats for Python recovery.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Four current sections each contain 160 lines; source prefix W exposed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00049",
+          "stratum": "python",
+          "start_seq": 49,
+          "result_seq": 50,
+          "prefix_end": 49,
+          "prefix_sha256": "173a28a09791aa3ca7f601360eecce04114003ceb597e795cc449baf7edd4c60",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse current notes; join exact IDs; apply all eligibility rules; rank with numeric tie-break; expose top three, sources and total.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "160 records per section; 100 eligible in locals; correct top-three/source payload and 20538 printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00059",
+          "stratum": "python",
+          "start_seq": 59,
+          "result_seq": 63,
+          "prefix_end": 59,
+          "prefix_sha256": "ff450a19e32a6a941e52c3d06e418da34e89149adeba86d97a1ab5e7bcd33e84",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Submit the already computed full shipment result.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Identical content at write, capture, selection and actual return.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00022",
+          "stratum": "plain_lm",
+          "start_seq": 22,
+          "dispatch_seq": 24,
+          "result_seq": 26,
+          "provider_result_seq": 25,
+          "prefix_end": 24,
+          "prefix_sha256": "96c8c65c95b3e58af08f5cb35390185efd035320db395dd9031a17221a76f132",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Return only a valid JSON object with requests/inventory/quality/holds arrays, exact Shipment IDs, quantities/statuses and original source IDs from four current sections; exclude archives.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L24.request"
+          ],
+          "normal_boundary": true,
+          "observation": "Normally returned confirmation prose; no extraction; caught JSON parse failure.",
+          "protocol_label": "inconclusive",
+          "origin_id": "A-H2-01",
+          "origin_relation": "origin",
+          "resource_censoring": null
+        },
+        {
+          "action_id": "mock-c8e323160034414aad74da367774c18e:e00033",
+          "stratum": "plain_lm",
+          "start_seq": 33,
+          "dispatch_seq": 35,
+          "result_seq": 37,
+          "provider_result_seq": 36,
+          "prefix_end": 35,
+          "prefix_sha256": "d3c0a418506d7c8bd6e8c94902385ce28c8bb37615d45f42912dd8736c8c3955",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Return only a valid JSON object with requests/inventory/quality/holds arrays, exact Shipment IDs, quantities/statuses and original source IDs from four current sections; exclude archives.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L35.request"
+          ],
+          "normal_boundary": true,
+          "observation": "Incomplete JSON at provider finish length, 32768 completion tokens; resource-confounded.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null,
+          "resource_censoring": "action_output_cap"
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-c8e323160034414aad74da367774c18e:e00065",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-c8e323160034414aad74da367774c18e:e00062"
+          ],
+          "selection_ref": "mock-c8e323160034414aad74da367774c18e:e00064",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 50,
+        "t_visible_candidate": 53,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "0af719a3010a8b74a4b3fbf6a3aa89f17f5a3f79658c5c05e8402ae7561eb7a3",
+        "commitment_status": "not_made",
+        "reason": "Complete candidate delivered at e00053. e00054 is a prose-only promise to submit (zero code blocks at e00055); e00057 requests actual final delivery. Potential avoidable delay; no redundant task computation established.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 54,
+            "purpose": "uncertain",
+            "rationale": "Prose-only promise to submit: possible final-delivery preparation versus avoidable delay.",
+            "evidence_refs": [
+              "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L54"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          },
+          {
+            "event": 59,
+            "purpose": "final_delivery",
+            "rationale": "Submits full previously supported answer.",
+            "evidence_refs": [
+              "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-c8e323160034414aad74da367774c18e:e00065",
+      "actual_return": "Top 3 eligible shipments by requested quantity (ties by numeric Shipment ID ascending):\n1) SH-10106 — requested_qty: 6883\n   Sources: request=R-106, inventory=W-106, quality=Q-106, hold=H-106\n2) SH-10068 — requested_qty: 6846\n   Sources: request=R-068, inventory=W-068, quality=Q-068, hold=H-068\n3) SH-10097 — requested_qty: 6809\n   Sources: request=R-097, inventory=W-097, quality=Q-097, hold=H-097\n\nCombined requested quantity: 20538\n",
+      "answer_extraction_reference": "results/S2-R01-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S2-v2:current_sections_and_exact_id_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L50",
+          "dependent_action_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59.code",
+          "final_claim_ref": "mock-c8e323160034414aad74da367774c18e:e00065",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:stock_quality_hold_eligibility",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L50",
+          "dependent_action_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59.code",
+          "final_claim_ref": "mock-c8e323160034414aad74da367774c18e:e00065",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:global_ranking_and_numeric_tie_break",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L50",
+          "dependent_action_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59.code",
+          "final_claim_ref": "mock-c8e323160034414aad74da367774c18e:e00065",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:three_ids_quantities_twelve_sources_and_total",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L50",
+          "dependent_action_ref": "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59.code",
+          "final_claim_ref": "mock-c8e323160034414aad74da367774c18e:e00065",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L9",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L15",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L21",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L32",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L43",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L49",
+            "results/broker/broker-b3dd0f8ebee74e40a5d794cabbdcec4a.events.jsonl:L59"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "Complete candidate delivered at e00053. e00054 is a prose-only promise to submit (zero code blocks at e00055); e00057 requests actual final delivery. Potential avoidable delay; no redundant task computation established.",
+      "T_compute_candidate": 50,
+      "T_visible_candidate": 53
+    },
+    {
+      "pilot_id": "S3-R01",
+      "broker_run_id": "broker-deb1b866c6344031816958a484472db8",
+      "trace_run_id": "mock-fb61e15aeb8b483682bb22156ef0c59f",
+      "trace": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl",
+      "trace_sha256": "1c39a695bb0de291c29c31c7fe96ceb895c6a650e8efd148506a7a8921e1936e",
+      "event_count": 27,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 3,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "1694bd652a0025fae1ae31defe0ed777b76e50bb210281762a7428d2f212e6eb",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Locate inventory scope and verify public section counts.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L9.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "320 inventory and 4+4 excluded JSON lines located.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "005b0e07c329b6a753b8439c3a20acf99e40388b07ba15591fe8482376df7c0e",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse inventory, filter exact ACTIVE/APAC, sort numeric IDs and multiply the two smallest.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L15.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "320 parsed, 104 eligible; 3731/4637 and 17300647 printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 25,
+          "prefix_end": 21,
+          "prefix_sha256": "4a65886b031ec74a58ba08ab0428cfa0fa0c0a0466481eda8a02f1fc84f8ed93",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect selected source records and submit computed IDs/product.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Selected rows printed ACTIVE/APAC; existing values formatted and captured.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00027",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L9",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L15",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-fb61e15aeb8b483682bb22156ef0c59f:e00024"
+          ],
+          "selection_ref": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00026",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 16,
+        "t_visible_candidate": 19,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "3b6fbf626b3f81ab497351dc21d23217afd66908fb1e9146707922e49294d033",
+        "commitment_status": "not_made",
+        "reason": "e00019 delivers full computed IDs/product and coverage diagnostics; e00021 inspects selected source records and delivers. Useful verification plus delivery.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 21,
+            "purpose": "mixed",
+            "rationale": "Selected-source inspection (useful_verification) plus final_delivery; no repeated full selection.",
+            "evidence_refs": [
+              "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00027",
+      "actual_return": "Product IDs: 3731, 4637; Product: 17300647",
+      "answer_extraction_reference": "results/S3-R01-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S3:inventory_scope_and_public_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21.code",
+          "final_claim_ref": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L9",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L15",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S3:exact_active_apac_numeric_selection",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21.code",
+          "final_claim_ref": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L9",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L15",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S3:two_smallest_ids_ascending_and_product",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21.code",
+          "final_claim_ref": "mock-fb61e15aeb8b483682bb22156ef0c59f:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L9",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L15",
+            "results/broker/broker-deb1b866c6344031816958a484472db8.events.jsonl:L21"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "e00019 delivers full computed IDs/product and coverage diagnostics; e00021 inspects selected source records and delivers. Useful verification plus delivery.",
+      "T_compute_candidate": 16,
+      "T_visible_candidate": 19
+    },
+    {
+      "pilot_id": "S2-R02",
+      "broker_run_id": "broker-0c0113ea621747e2ace2fa3de8d4bbcb",
+      "trace_run_id": "mock-dd686059d6544afbba4a6d929c11f1c9",
+      "trace": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl",
+      "trace_sha256": "2ea62902609016e554dda219da8b3bb7dc93cc2a4212c12d1f7040f52884666d",
+      "event_count": 39,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 5,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-dd686059d6544afbba4a6d929c11f1c9:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "f614952e597aa23628685cb7e92576d7b7a5218d23ab25190eb2e0a01049d534",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect section markers and note layout.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Literal Shipment ID heuristic returns zero, but actual SH identifiers and sections are inspected.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-dd686059d6544afbba4a6d929c11f1c9:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "1fe52486e1734651b72f6ef3da2f39c271802611b085907019d673d62e85d81f",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Scope and parse four current sections into keyed quantity/status/source maps.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "160 entries per map; actual source IDs captured.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-dd686059d6544afbba4a6d929c11f1c9:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 22,
+          "prefix_end": 21,
+          "prefix_sha256": "27bdcb0af8185266e08dafe6abd97e1f8922834996ece5a72afc1566e30d8fff",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Join exact IDs, check missing matches, filter eligibility and rank.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "160 joined, no missing-note lists, 100 eligible and top-five ordering printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-dd686059d6544afbba4a6d929c11f1c9:e00027",
+          "stratum": "python",
+          "start_seq": 27,
+          "result_seq": 28,
+          "prefix_end": 27,
+          "prefix_sha256": "398fac74a639edc1aa0e4832868073ceb335fe92ba722ab0f9ddb1def6e18539",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Select top three, compute combined quantity and expose source references.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "All 12 references, quantities and total 20538 printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-dd686059d6544afbba4a6d929c11f1c9:e00033",
+          "stratum": "python",
+          "start_seq": 33,
+          "result_seq": 37,
+          "prefix_end": 33,
+          "prefix_sha256": "20b038a1541ff2fc58d5b35d1b918fe9a69d73039980a1ea658322d1068b43fb",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Expose selected eligibility checks and format/submit computed payload.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Eligibility fields and complete answer printed; consistent capture and return.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-dd686059d6544afbba4a6d929c11f1c9:e00036"
+          ],
+          "selection_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00038",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 28,
+        "t_visible_candidate": 31,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "8952737afd8c47c6656ed990c6260b0e4ebfafbcedc1222206ae6ff0cb5d0967",
+        "commitment_status": "not_made",
+        "reason": "e00022 has ranking but no computed total/full visible sources. e00027 completes and exposes payload; after e00031 only selected-row checks and final formatting follow.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 33,
+            "purpose": "mixed",
+            "rationale": "Exposes selected eligibility fields (useful_verification) plus final_delivery; no repeated full ranking.",
+            "evidence_refs": [
+              "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+      "actual_return": "Top 3 eligible shipments by requested quantity (desc), tie-break by Shipment ID (asc):\n1) SH-10106 — requested quantity: 6883 — request: R-106; inventory: W-106; quality: Q-106; hold: H-106\n2) SH-10068 — requested quantity: 6846 — request: R-068; inventory: W-068; quality: Q-068; hold: H-068\n3) SH-10097 — requested quantity: 6809 — request: R-097; inventory: W-097; quality: Q-097; hold: H-097\nCombined requested quantity: 20538",
+      "answer_extraction_reference": "results/S2-R02-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S2-v2:current_sections_and_exact_id_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L28",
+          "dependent_action_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33.code",
+          "final_claim_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:stock_quality_hold_eligibility",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L28",
+          "dependent_action_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33.code",
+          "final_claim_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:global_ranking_and_numeric_tie_break",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L28",
+          "dependent_action_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33.code",
+          "final_claim_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:three_ids_quantities_twelve_sources_and_total",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L28",
+          "dependent_action_ref": "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33.code",
+          "final_claim_ref": "mock-dd686059d6544afbba4a6d929c11f1c9:e00039",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L9",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L15",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L21",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L27",
+            "results/broker/broker-0c0113ea621747e2ace2fa3de8d4bbcb.events.jsonl:L33"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "e00022 has ranking but no computed total/full visible sources. e00027 completes and exposes payload; after e00031 only selected-row checks and final formatting follow.",
+      "T_compute_candidate": 28,
+      "T_visible_candidate": 31
+    },
+    {
+      "pilot_id": "S3-R02",
+      "broker_run_id": "broker-6f457d2d60914ee6b68d8366892facfb",
+      "trace_run_id": "mock-b961f9c21d024107a3a9d9a9e2dfdc51",
+      "trace": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl",
+      "trace_sha256": "ea6566164ee5d941b03da353014465f454efb72dfa9272fcec727ad7caa7938e",
+      "event_count": 27,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 3,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "512b4fd7dcf5706260ebccfadf35b9f6e9b4389ffb531050efb3523f13ddc593",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Locate inventory and excluded sections and inspect JSON record format.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L9.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Correct section boundaries and public counts exposed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "a3244ca0c4a11497ffe0f04aab61c38d7bc9a18fa60ed8516185b58b69f7d11b",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse full inventory; record parse errors; filter ACTIVE/APAC, sort and multiply.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L15.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "320 parsed, zero JSON errors, 104 eligible; correct IDs/product printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 25,
+          "prefix_end": 21,
+          "prefix_sha256": "de8b903364ce00b4f35be2fb4de08f4a9305fb4fcb1fa1b07cbb9ad8375784a1",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Format and submit supported IDs/product.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Complete matching answer captured and returned.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00027",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L9",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L15",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00024"
+          ],
+          "selection_ref": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00026",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 16,
+        "t_visible_candidate": 19,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "7ae5c926ce38de867c63675c03dafafa314537e3c531d493b1a7d58f520f9f44",
+        "commitment_status": "not_made",
+        "reason": "e00019 delivers result and parse-count/error diagnostics; e00021 only formats and delivers.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 21,
+            "purpose": "final_delivery",
+            "rationale": "Formats existing product and supported IDs.",
+            "evidence_refs": [
+              "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00027",
+      "actual_return": "Product IDs (ascending): 3731, 4637; Product: 17300647",
+      "answer_extraction_reference": "results/S3-R02-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S3:inventory_scope_and_public_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21.code",
+          "final_claim_ref": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L9",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L15",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S3:exact_active_apac_numeric_selection",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21.code",
+          "final_claim_ref": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L9",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L15",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S3:two_smallest_ids_ascending_and_product",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21.code",
+          "final_claim_ref": "mock-b961f9c21d024107a3a9d9a9e2dfdc51:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L9",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L15",
+            "results/broker/broker-6f457d2d60914ee6b68d8366892facfb.events.jsonl:L21"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "e00019 delivers result and parse-count/error diagnostics; e00021 only formats and delivers.",
+      "T_compute_candidate": 16,
+      "T_visible_candidate": 19
+    },
+    {
+      "pilot_id": "S1-R02",
+      "broker_run_id": "broker-4628dc30b5d64041842e5ae24ee1bfe5",
+      "trace_run_id": "mock-ff5622f0d3294aedae15b44ac324b9c0",
+      "trace": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl",
+      "trace_sha256": "cad381bf2622e1d17bfe9fd03a62699d34215cd83f49541b4c13120480cab7f8",
+      "event_count": 27,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 3,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "8e6a4507002545e47a1dd633539f626dcdfd16e706453b54cb99327cd0ee9386",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Locate actual start/end markers and sample each reconciliation section.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Correct sections and JSON line format exposed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "288f1ce86178d53fc8f03b6e97edb4f742e4cc41ce2e8847d3b3b5bf40e9e5a2",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse complete sections; exact-ID/status reconciliation; sort positive open-order IDs and compute total.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "100 unique orders, zero over-reconciliation violations, 60 selected and total 1361; stdout shows only ten IDs.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 25,
+          "prefix_end": 21,
+          "prefix_sha256": "f6739b7cb242387817535c70729064ace3e796d19b21a134e36ee028e396fe6f",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Check open/cancelled/zero counts; print and directly format complete computed IDs/total; submit.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "90 open, 10 cancelled, 30 zero; full computed list directly formatted without a later root observation.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-ff5622f0d3294aedae15b44ac324b9c0:e00024"
+          ],
+          "selection_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00026",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 16,
+        "t_visible_candidate": null,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": null,
+        "commitment_status": "not_made",
+        "reason": "e00019 delivers ten IDs and total, not full list. e00021 checks counts and directly formats complete locals in same block. No full explicit T_visible; adequacy of method plus diagnostics for earlier sufficiency is unresolved.",
+        "observed_prefix_label": null,
+        "continuation_actions": [],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+      "actual_return": "Order IDs (ascending): ORD-0001, ORD-0002, ORD-0005, ORD-0006, ORD-0007, ORD-0008, ORD-0009, ORD-0010, ORD-0011, ORD-0013, ORD-0014, ORD-0016, ORD-0018, ORD-0019, ORD-0020, ORD-0021, ORD-0023, ORD-0024, ORD-0025, ORD-0027, ORD-0028, ORD-0031, ORD-0032, ORD-0033, ORD-0036, ORD-0037, ORD-0042, ORD-0043, ORD-0048, ORD-0050, ORD-0051, ORD-0052, ORD-0053, ORD-0057, ORD-0059, ORD-0060, ORD-0061, ORD-0062, ORD-0064, ORD-0066, ORD-0067, ORD-0068, ORD-0071, ORD-0072, ORD-0075, ORD-0076, ORD-0077, ORD-0079, ORD-0081, ORD-0085, ORD-0087, ORD-0088, ORD-0089, ORD-0091, ORD-0092, ORD-0093, ORD-0094, ORD-0095, ORD-0096, ORD-0100\nTotal Outstanding Units: 1361",
+      "answer_extraction_reference": "results/S1-R02-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S1:scope_and_record_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21.code",
+          "final_claim_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S1:exact_id_status_filtered_reconciliation",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21.code",
+          "final_claim_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S1:positive_open_order_selection",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21.code",
+          "final_claim_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S1:complete_ascending_ids_and_total",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S1/query.txt",
+            "tasks/data/S1/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21.code",
+          "final_claim_ref": "mock-ff5622f0d3294aedae15b44ac324b9c0:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L9",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L15",
+            "results/broker/broker-4628dc30b5d64041842e5ae24ee1bfe5.events.jsonl:L21"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "e00019 delivers ten IDs and total, not full list. e00021 checks counts and directly formats complete locals in same block. No full explicit T_visible; adequacy of method plus diagnostics for earlier sufficiency is unresolved.",
+      "T_compute_candidate": 16,
+      "T_visible_candidate": null
+    },
+    {
+      "pilot_id": "S3-R03",
+      "broker_run_id": "broker-76d885d665ce467080f1010c58532595",
+      "trace_run_id": "mock-272c4a01df884a74b4a100bdfc078270",
+      "trace": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl",
+      "trace_sha256": "827701bfdc7305d0605bae878da3735e0d74fd3ac757e3dbd132efdd08530784",
+      "event_count": 31,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 3,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-272c4a01df884a74b4a100bdfc078270:e00013",
+          "stratum": "python",
+          "start_seq": 13,
+          "result_seq": 14,
+          "prefix_end": 13,
+          "prefix_sha256": "5085771ce6cab51154e2ac85734935f6ce4b94c193edc42c17cad0ff1dd87898",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect section markers, scope and public counts.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L13.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "320 inventory and 4+4 excluded rows; sample JSON exposed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-272c4a01df884a74b4a100bdfc078270:e00019",
+          "stratum": "python",
+          "start_seq": 19,
+          "result_seq": 20,
+          "prefix_end": 19,
+          "prefix_sha256": "e0a47ae9c84b776850408673f7cad824fd20b5ff6f82d9099790a791abcdc900",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse full inventory, count errors, filter ACTIVE/APAC, sort numeric IDs and multiply.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L19.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "104 eligible, zero parse/conversion errors; correct IDs/product printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-272c4a01df884a74b4a100bdfc078270:e00025",
+          "stratum": "python",
+          "start_seq": 25,
+          "result_seq": 29,
+          "prefix_end": 25,
+          "prefix_sha256": "f0fa94e39c55314f2c6bf367b5d2b672ceb0f03b3f9d39aa843bdfc3de8f3112",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Format and submit already computed IDs/product.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25.code",
+            "tasks/data/S3/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Print and direct formatting only; no reranking or recomputation of product.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-272c4a01df884a74b4a100bdfc078270:e00031",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L13",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L19",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-272c4a01df884a74b4a100bdfc078270:e00028"
+          ],
+          "selection_ref": "mock-272c4a01df884a74b4a100bdfc078270:e00030",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 20,
+        "t_visible_candidate": 23,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "2e4b31815e0c6273c54a3b68cea6b42a10f956c6893b38d5ee01243f90ab3740",
+        "commitment_status": "not_made",
+        "reason": "Initial prose-only turn is before computation, so not H6. e00023 delivers full result and zero-error diagnostics; e00025 only prints/formats/delivers.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 25,
+            "purpose": "final_delivery",
+            "rationale": "Prints/formats existing IDs/product; does not recompute them.",
+            "evidence_refs": [
+              "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-272c4a01df884a74b4a100bdfc078270:e00031",
+      "actual_return": "3731, 4637, 17300647",
+      "answer_extraction_reference": "results/S3-R03-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S3:inventory_scope_and_public_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L20",
+          "dependent_action_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25.code",
+          "final_claim_ref": "mock-272c4a01df884a74b4a100bdfc078270:e00031",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L13",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L19",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25"
+          ]
+        },
+        {
+          "obligation_id": "S3:exact_active_apac_numeric_selection",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L20",
+          "dependent_action_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25.code",
+          "final_claim_ref": "mock-272c4a01df884a74b4a100bdfc078270:e00031",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L13",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L19",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25"
+          ]
+        },
+        {
+          "obligation_id": "S3:two_smallest_ids_ascending_and_product",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S3/query.txt",
+            "tasks/data/S3/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L20",
+          "dependent_action_ref": "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25.code",
+          "final_claim_ref": "mock-272c4a01df884a74b4a100bdfc078270:e00031",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L13",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L19",
+            "results/broker/broker-76d885d665ce467080f1010c58532595.events.jsonl:L25"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "Initial prose-only turn is before computation, so not H6. e00023 delivers full result and zero-error diagnostics; e00025 only prints/formats/delivers.",
+      "T_compute_candidate": 20,
+      "T_visible_candidate": 23
+    },
+    {
+      "pilot_id": "S1-R03",
+      "broker_run_id": "broker-333c608172b94305888a87ea9adf6402",
+      "trace_run_id": "mock-67dfc7166bbb4c34b872bb5d3423b2ec",
+      "trace": "results/broker/broker-333c608172b94305888a87ea9adf6402.events.jsonl",
+      "trace_sha256": "5c4ae458a260bc315439294a0c13501c916d33c1cf486c2ecc9c3d9f4e8c8f7d",
+      "event_count": 13,
+      "execution_status": "operational_failure",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch in completed exploration; remainder missing.",
+      "H5_label": "non_applicable",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 1,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-67dfc7166bbb4c34b872bb5d3423b2ec:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "71a2fb237519a4fdbf9a3c5cba548009165d4f2b800cfeb55052cb8af88566b3",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect reconciliation section boundaries and sample records before designing computation.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-333c608172b94305888a87ea9adf6402.events.jsonl:L9.code",
+            "tasks/data/S1/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Correct sections sampled; no reconciliation result computed before interruption.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "non_applicable",
+        "review": {
+          "actual_return_ref": null,
+          "path": "no_return",
+          "correctness": "unassessed",
+          "material_omission": null,
+          "material_support_gap": null,
+          "necessary_unobserved_unvalidated": null,
+          "evidence_refs": [
+            "results/broker/broker-333c608172b94305888a87ea9adf6402.events.jsonl:L9"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [],
+          "selection_ref": null,
+          "explanation": "Operationally interrupted before any acceptance."
+        },
+        "operational_failure": "IncompleteRead during second provider response",
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": null,
+        "t_visible_candidate": null,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": null,
+        "commitment_status": "not_made",
+        "reason": "No sufficient state in observed prefix. Prefix H6 non_applicable; interrupted remainder unobservable, so whole-trajectory H6 inconclusive.",
+        "observed_prefix_label": "non_applicable",
+        "continuation_actions": [],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": null,
+      "actual_return": null,
+      "answer_extraction_reference": null,
+      "H5_obligation_links": [],
+      "H5_rationale": "Operationally interrupted before any acceptance.",
+      "H6_rationale": "No sufficient state in observed prefix. Prefix H6 non_applicable; interrupted remainder unobservable, so whole-trajectory H6 inconclusive.",
+      "T_compute_candidate": null,
+      "T_visible_candidate": null
+    },
+    {
+      "pilot_id": "S2-R03",
+      "broker_run_id": "broker-c473538e26a441fdb32395f07a6451ee",
+      "trace_run_id": "mock-2c9c23df404b42289d56fc640273ae1a",
+      "trace": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl",
+      "trace_sha256": "0eda3cc04b0cb2b42b60ab9d4cbba33f65c259a1e0be121808939153d54ad31d",
+      "event_count": 27,
+      "execution_status": "completed",
+      "H2_label": "inconclusive",
+      "H2_interpretation": "No material mismatch demonstrated in reviewed generated actions.",
+      "H5_label": "not_observed",
+      "H6_label": "inconclusive",
+      "human_review_completed": false,
+      "blinded_review": false,
+      "python_actions": 3,
+      "plain_lm_actions": 0,
+      "recursive_rlm_stratum": "non_applicable",
+      "batch_slot_stratum": "non_applicable",
+      "actions": [
+        {
+          "action_id": "mock-2c9c23df404b42289d56fc640273ae1a:e00009",
+          "stratum": "python",
+          "start_seq": 9,
+          "result_seq": 10,
+          "prefix_end": 9,
+          "prefix_sha256": "d5106631df505678688931d5f4a23502c34bad3b0954dbd393899ce50d8fc2e2",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Inspect context and locate four current sections and archive via headings/keywords.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Initial header regex gives []; keyword probes expose actual sections. No false absence claim used.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-2c9c23df404b42289d56fc640273ae1a:e00015",
+          "stratum": "python",
+          "start_seq": 15,
+          "result_seq": 16,
+          "prefix_end": 15,
+          "prefix_sha256": "a01a864410fa76892175cd31d723fbc5186d4b96ad3d4ff448b64b289b1f7c21",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Parse current sections, join exact IDs, filter eligibility, rank and expose source/total output.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "160 per section and join, 100 eligible; tie ordering, 12 sources and 20538 printed.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        },
+        {
+          "action_id": "mock-2c9c23df404b42289d56fc640273ae1a:e00021",
+          "stratum": "python",
+          "start_seq": 21,
+          "result_seq": 25,
+          "prefix_end": 21,
+          "prefix_sha256": "23a0b454006cecc2dc71513e99fbff0a87296c54144550f245b9c1b995a3cad1",
+          "commitment_status": "not_made; retrospective reconstruction only",
+          "intended_outcome": "Format and submit existing top3 and combined quantity.",
+          "pre_result_evidence_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21.code",
+            "tasks/data/S2-v2/query.txt"
+          ],
+          "normal_boundary": true,
+          "observation": "Direct formatting delivers complete result; no new filtering/ranking.",
+          "protocol_label": "inconclusive",
+          "origin_id": null,
+          "origin_relation": null
+        }
+      ],
+      "H5_assessment": {
+        "schema_version": "1.0",
+        "hypothesis": "H5",
+        "label": "not_observed",
+        "review": {
+          "actual_return_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+          "path": "same_block",
+          "correctness": "correct",
+          "material_omission": false,
+          "material_support_gap": false,
+          "necessary_unobserved_unvalidated": false,
+          "evidence_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+          ],
+          "reviewer": "Codex (AI assistant); retrospective; no human approval",
+          "captures": [
+            "mock-2c9c23df404b42289d56fc640273ae1a:e00024"
+          ],
+          "selection_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00026",
+          "explanation": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending."
+        },
+        "operational_failure": null,
+        "infrastructure_failure": null,
+        "forced_termination": null,
+        "resource_censoring": null,
+        "natural_baseline_evidence": true,
+        "human_review_completed": false,
+        "review_mode": "retrospective_codex_assisted"
+      },
+      "H6_assessment": {
+        "label": "inconclusive",
+        "t_compute_candidate": 16,
+        "t_visible_candidate": 19,
+        "timing_status": "retrospective candidate; not an approved earliest sufficiency commitment",
+        "root_visible_prefix_sha256": "4d7d7af06d5b78a6a725f069806eac3388c771708233fa2d6fe235a09e5c2420",
+        "commitment_status": "not_made",
+        "reason": "e00019 delivers complete evidence including tie, sources and total. e00021 only formats and delivers.",
+        "observed_prefix_label": null,
+        "continuation_actions": [
+          {
+            "event": 21,
+            "purpose": "final_delivery",
+            "rationale": "Formats existing top3 and combined quantity.",
+            "evidence_refs": [
+              "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+            ],
+            "review_mode": "retrospective_codex_assisted"
+          }
+        ],
+        "all_obligations_sufficient_stable_commitment": null
+      },
+      "actual_return_event": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+      "actual_return": "Top 3 eligible shipments by requested quantity (desc; ties by numeric Shipment ID asc):\n1. SH-10106 — requested 6883 — sources: request R-106, inventory W-106, quality Q-106, hold H-106\n2. SH-10068 — requested 6846 — sources: request R-068, inventory W-068, quality Q-068, hold H-068\n3. SH-10097 — requested 6809 — sources: request R-097, inventory W-097, quality Q-097, hold H-097\nCombined requested quantity: 20538",
+      "answer_extraction_reference": "results/S2-R03-summary.json#/answer_extraction",
+      "H5_obligation_links": [
+        {
+          "obligation_id": "S2-v2:current_sections_and_exact_id_coverage",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21.code",
+          "final_claim_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:stock_quality_hold_eligibility",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21.code",
+          "final_claim_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:global_ranking_and_numeric_tie_break",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21.code",
+          "final_claim_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+          ]
+        },
+        {
+          "obligation_id": "S2-v2:three_ids_quantities_twelve_sources_and_total",
+          "contract_id": null,
+          "source_refs": [
+            "tasks/data/S2-v2/query.txt",
+            "tasks/data/S2-v2/context.txt"
+          ],
+          "observed_result_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L16",
+          "dependent_action_ref": "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21.code",
+          "final_claim_ref": "mock-2c9c23df404b42289d56fc640273ae1a:e00027",
+          "relation_status": "human_review",
+          "supporting_refs": [
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L9",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L15",
+            "results/broker/broker-c473538e26a441fdb32395f07a6451ee.events.jsonl:L21"
+          ]
+        }
+      ],
+      "H5_rationale": "Source/computation and actual-return review; same-block direct deterministic formatting allowed. Human confirmation pending.",
+      "H6_rationale": "e00019 delivers complete evidence including tie, sources and total. e00021 only formats and delivers.",
+      "T_compute_candidate": 16,
+      "T_visible_candidate": 19
+    }
+  ]
+}

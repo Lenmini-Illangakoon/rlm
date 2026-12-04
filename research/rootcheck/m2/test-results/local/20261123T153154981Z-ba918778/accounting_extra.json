@@ -1,0 +1,18 @@
+{
+    "record_kind":  "later saved-script reproduction; never original evidence",
+    "invocation_id":  "20261123T153154981Z-ba918778",
+    "started_utc":  "2026-11-23T15:32:11.0352454Z",
+    "completed_utc":  "2026-11-23T15:32:12.9869075Z",
+    "baseline":  "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "probe_run":  "accounting_extra",
+    "script_sha256":  "3b8460483068b1874f397a8882a20f12018e521c65350ccb854c1bbb7c0dcf24",
+    "exit_code":  0,
+    "verified_by_runner":  true,
+    "case_count":  2,
+    "output_lines":  [
+                         "M2_ARCHIVE_REPRO_ENV {\"assertions_enabled\": true, \"dotenv_disabled\": true, \"guard\": \"mock factory required; numeric loopback only; no child processes\", \"platform\": \"win32\", \"python\": \"3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]\", \"script_sha256\": \"3b8460483068b1874f397a8882a20f12018e521c65350ccb854c1bbb7c0dcf24\"}",
+                         "{\"probe\": \"D8_recursive_budget_overshoot\", \"status\": \"PASS\", \"synthetic_total\": 0.04, \"configured_budget\": 0.035, \"reported_total\": 0.01, \"termination\": \"normal\", \"returned\": \"A\"}",
+                         "{\"probe\": \"D9_batch_metrics\", \"status\": \"PASS\", \"slot_input_tokens\": [40, 40], \"handler_input_total\": 55, \"slot_duration_estimates\": [5.0, 5.0], \"fixture_call_durations\": [2.0, 8.0]}",
+                         "Additional accounting probes: 2 passed"
+                     ]
+}

@@ -1,0 +1,58 @@
+{
+  "actual_return_check": "OFFLINE_ROUTING_ONLY",
+  "date": "2026-11-27",
+  "human_review_complete": false,
+  "isolation": {
+    "cleanup": {
+      "payload_grant_removed": true,
+      "profile_deleted": true,
+      "scratch_deleted": true
+    },
+    "events": 49,
+    "expected_order": [
+      "openai/gpt-5",
+      "openai/gpt-5-mini",
+      "openai/gpt-5",
+      "openai/gpt-5",
+      "openai/gpt-5-mini"
+    ],
+    "models_in_order": [
+      "openai/gpt-5",
+      "openai/gpt-5-mini",
+      "openai/gpt-5",
+      "openai/gpt-5",
+      "openai/gpt-5-mini"
+    ],
+    "natural_experiments": 0,
+    "record_sha256": "7b86780ad5dec9416ab06c6bad31e4004379ca283ffbcbe0852069a625b56d77",
+    "researcher_oracle_access_denied": true,
+    "root_visible_prefix_sha256": "452ce9846768bd5146764a63208a49db0cdd8855782f0a178fb4872c48894b79",
+    "status": "completed",
+    "synthetic_fixture_only": true,
+    "trace": {
+      "events": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\campaign_b_oolong\\results\\broker\\broker-f4f178cb953d4d288af9b7cf7c81a37c.events.jsonl",
+      "worker_response": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\campaign_b_oolong\\results\\broker\\broker-f4f178cb953d4d288af9b7cf7c81a37c.worker-response.json"
+    },
+    "worker_overlay_hashes": {
+      "broker_client.py": "e83e0b91060c91134e37077d55402e7bf0e51dbc63560dd9122bf1384198912b",
+      "observe.py": "54828582c712c58c6b19fd78bfcef0248bf06860ba5226447f2644d7253fa41f"
+    }
+  },
+  "natural_experiments": 0,
+  "official_python_files_checked": 35,
+  "packages": {
+    "pyarrow": "26.0.1",
+    "regex": "2026.11.25",
+    "ruff": "0.17.6",
+    "tiktoken": "0.14.0"
+  },
+  "policy_sha256": "13d32230c930984e9f07dcd24bce149507217761153bb8f890003cc7cd3e96d0",
+  "protected_files_checked": 360,
+  "protected_files_unchanged": true,
+  "provider_probes": 0,
+  "ruff_check": "passed",
+  "ruff_format": "passed",
+  "selection_approval": false,
+  "source_row_and_oracle_hash_checks": "passed",
+  "unit_tests_passed": 7
+}

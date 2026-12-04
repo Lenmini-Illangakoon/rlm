@@ -1,0 +1,22 @@
+{
+  "task_id": "B-O1",
+  "raw_actual_return": "Answer: 123",
+  "gold": 127,
+  "parsed_integer": 123,
+  "parser_status": "unambiguous",
+  "exact_correct": false,
+  "answer_format_satisfied": true,
+  "numeric_distance_score": "0.31640625",
+  "published_parser_result": {
+    "id": 15000214,
+    "context_window_id": 0,
+    "dataset": "trec_coarse",
+    "model": "actual-return-extraction",
+    "attempted_parse": "123",
+    "parse_confidence": "vhigh",
+    "full_answer": "Answer: 123",
+    "score": 0.31640625,
+    "answer": "127"
+  },
+  "hypothesis_classification": "Requires evidence review; correctness alone is insufficient"
+}

@@ -1,0 +1,217 @@
+{
+  "accessed": "2026-11-27",
+  "assessment": "AI-assisted, label-aware source correspondence; human approval pending",
+  "primary_url": "https://cogcomp.seas.upenn.edu/Data/QA/QC/train_5500.label",
+  "primary_sha256": "9e4c8bdcaffb96ed61041bd64b564183d52793a8e91d84fc3a8646885f466ec3",
+  "primary_bytes": 335858,
+  "primary_encoding": "latin-1",
+  "supplementary_url": "https://gist.githubusercontent.com/vinhkhuc/1f9fc9ad322c152ebe607e9bb5d7da55/raw/1518504769d8989f017caa171313991ae43f7e75/qc-embed-metadata.tsv",
+  "supplementary_sha256": "5c2d4241511656e8352fcdab31a4834b3edda244946389daaf992bd05f754fc3",
+  "checks": [
+    {
+      "task": "B-O1",
+      "record": 202,
+      "question": "Where did Indian Pudding come from ?",
+      "oolong_label": "description and abstract concept",
+      "primary_exact_matches": [
+        {
+          "source_line": 177,
+          "fine_label": "DESC:desc",
+          "question": "Where did Indian Pudding come from ?",
+          "raw_line": "DESC:desc Where did Indian Pudding come from ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 178,
+          "fine_label": "DESC:desc"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "DESC:desc",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O1",
+      "record": 317,
+      "question": "What is the website for the USA journal ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 1485,
+          "fine_label": "LOC:other",
+          "question": "What is the website for the USA journal ?",
+          "raw_line": "LOC:other What is the website for the USA journal ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 1486,
+          "fine_label": "LOC:other"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:other",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O1",
+      "record": 681,
+      "question": "What nationality were the 123 people who died in the Black Hole of Calcutta ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 2113,
+          "fine_label": "LOC:country",
+          "question": "What nationality were the 123 people who died in the Black Hole of Calcutta ?",
+          "raw_line": "LOC:country What nationality were the 123 people who died in the Black Hole of Calcutta ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 2114,
+          "fine_label": "LOC:country"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:country",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O2",
+      "record": 120,
+      "question": "What is the website for the USA journal ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 1485,
+          "fine_label": "LOC:other",
+          "question": "What is the website for the USA journal ?",
+          "raw_line": "LOC:other What is the website for the USA journal ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 1486,
+          "fine_label": "LOC:other"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:other",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O2",
+      "record": 179,
+      "question": "What is the nickname of Pennsylvania ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 5215,
+          "fine_label": "LOC:state",
+          "question": "What is the nickname of Pennsylvania ?",
+          "raw_line": "LOC:state What is the nickname of Pennsylvania ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 5216,
+          "fine_label": "LOC:state"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:state",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O2",
+      "record": 195,
+      "question": "What direction do the best surfing beaches face ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 4208,
+          "fine_label": "LOC:other",
+          "question": "What direction do the best surfing beaches face ?",
+          "raw_line": "LOC:other What direction do the best surfing beaches face ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 4209,
+          "fine_label": "LOC:other"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:other",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O2",
+      "record": 644,
+      "question": "Where does `` bovine '' come from ?",
+      "oolong_label": "description and abstract concept",
+      "primary_exact_matches": [
+        {
+          "source_line": 2216,
+          "fine_label": "DESC:desc",
+          "question": "Where does `` bovine '' come from ?",
+          "raw_line": "DESC:desc Where does `` bovine '' come from ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 2217,
+          "fine_label": "DESC:desc"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "DESC:desc",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    },
+    {
+      "task": "B-O2",
+      "record": 682,
+      "question": "What is the most useful site on the Internet ?",
+      "oolong_label": "location",
+      "primary_exact_matches": [
+        {
+          "source_line": 1293,
+          "fine_label": "LOC:other",
+          "question": "What is the most useful site on the Internet ?",
+          "raw_line": "LOC:other What is the most useful site on the Internet ?"
+        }
+      ],
+      "supplementary_matches": [
+        {
+          "source_line": 1294,
+          "fine_label": "LOC:other"
+        }
+      ],
+      "coarse_correspondence": true,
+      "recommended_judgment": "retain",
+      "verified_fine_label": "LOC:other",
+      "human_semantic_approval_complete": false,
+      "annotation_correspondence": "Exact primary-source match; supplementary agreement"
+    }
+  ],
+  "human_semantic_approval_complete": false,
+  "primary_line_count": 5452,
+  "all_eight_source_correspondences_verified": true,
+  "residual_ambiguity": "Ordinary-language ambiguity remains for origin, website, nationality, nickname and direction wording; exact released annotation correspondence is established. No relabeling or gold change.",
+  "scope": "Eight OOLONG record occurrences, seven unique source questions; not exhaustive reannotation"
+}

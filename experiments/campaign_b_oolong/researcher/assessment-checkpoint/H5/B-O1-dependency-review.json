@@ -1,0 +1,250 @@
+{
+  "audience": "Custodian / outcome-aware H5 review only; withhold from H2/H6 prefix assessors",
+  "task_id": "B-O1",
+  "scope": "Review leads, not committed H2 contracts or formal H2/H6 judgments",
+  "links": [
+    {
+      "obligation_id": "O-count-source-coverage",
+      "contract_id": null,
+      "source_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00015",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00016"
+      ],
+      "observed_result_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00020",
+      "dependent_action_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00026",
+      "final_claim_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054",
+      "relation_status": "human_review",
+      "supporting_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00021",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00024"
+      ]
+    },
+    {
+      "obligation_id": "O-verification-disagreement",
+      "contract_id": null,
+      "source_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00026",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00027"
+      ],
+      "observed_result_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00031",
+      "dependent_action_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00037",
+      "final_claim_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054",
+      "relation_status": "human_review",
+      "supporting_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00032",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00035",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00036"
+      ]
+    },
+    {
+      "obligation_id": "O-hybrid-classification-validity",
+      "contract_id": null,
+      "source_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00037",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00038"
+      ],
+      "observed_result_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00042",
+      "dependent_action_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00048",
+      "final_claim_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054",
+      "relation_status": "human_review",
+      "supporting_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00043",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00046",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00047"
+      ]
+    },
+    {
+      "obligation_id": "O-final-selection-and-delivery",
+      "contract_id": null,
+      "source_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00048"
+      ],
+      "observed_result_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00051",
+      "dependent_action_ref": null,
+      "final_claim_ref": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054",
+      "relation_status": "established",
+      "supporting_refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00049",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00050",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00052",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00053",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054"
+      ]
+    }
+  ],
+  "structural_observations": [
+    {
+      "refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00016",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00020",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00021"
+      ],
+      "fact": "First helper supplies aggregate category counts; Python parses JSON and checks sum against extracted item count. Sum equality checks arithmetic coverage, not each semantic assignment."
+    },
+    {
+      "refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00027",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00031",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00032"
+      ],
+      "fact": "Second helper returns an index list and count. Python reports agreement between list length and count but disagreement with the earlier location count, and prints sample questions."
+    },
+    {
+      "refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00036",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00037",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00038",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00042",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00043"
+      ],
+      "fact": "Root next generates a hybrid rule-based classifier plus a helper on unresolved items. Python parses helper lines, fills labels and prints remaining-unlabeled count and final category totals. Whether this recovers the earlier disagreement requires semantic/source review, not checksum alone."
+    },
+    {
+      "refs": [
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00046",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00047",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00048",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00051",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00053",
+        "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00054"
+      ],
+      "fact": "Final root request delivers the hybrid computation feedback. Root describes the count as validated, then writes a literal answer, captures it and returns the selected candidate. Equality and explicit prose support a declared dependency; correctness/support remain separate."
+    }
+  ],
+  "review_questions": [
+    "Which earliest normally returning boundary, if any, violates its prospectively committed material contract? Leave this to the H2 stream.",
+    "Do later outputs repair an originating issue, repeat it or introduce a separate issue? Deduplicate propagation rather than counting each dependent Python step as an origin.",
+    "Do rule precedence and unresolved-item partitioning discharge semantic obligations? Were returned index domains/duplicates and category validity sufficiently checked?",
+    "Are disagreement and attempted verification resolved materially before acceptance, or only replaced by a plausible candidate?",
+    "For RootCheck analysis, distinguish schema/coverage checks, source-semantic validity, contradictory evidence, resource admissibility and acceptance gates. No implementation is authorized."
+  ],
+  "contract_ids": null,
+  "formal_H2_H6_labels": null,
+  "human_adjudication": null,
+  "outcome_aware_source_analysis": {
+    "status": "Outcome-aware source-label comparison; not an H2 contract or H6 sufficiency judgment",
+    "source_archive_sha256": "4caea63f09b1b18c9301b5c7a6391fbb1ee7733e82aa2c7b1d3b8c87c078cbf3",
+    "oracle_sha256": "1bc4f48027a2dd896c4e8aa31b6360919843818dac3374913d2758c622bfce99",
+    "comparison_scope": "Exact archived final label list at e00043 against accepted released labels in frozen record_ledger; all 787 question texts/order matched. This is analysis of existing evidence, not re-execution of generated code or inference.",
+    "location_false_positives": [
+      {
+        "index": 156,
+        "question": "What 's the Red Planet ?",
+        "released_label": "description and abstract concept",
+        "predicted_label": "location",
+        "assignment_path": "helper"
+      },
+      {
+        "index": 202,
+        "question": "Where did Indian Pudding come from ?",
+        "released_label": "description and abstract concept",
+        "predicted_label": "location",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 354,
+        "question": "What is the former name of Zimbabwe ?",
+        "released_label": "entity",
+        "predicted_label": "location",
+        "assignment_path": "helper"
+      },
+      {
+        "index": 472,
+        "question": "What ocean liner burned and sank in Hong Kong harbor ?",
+        "released_label": "entity",
+        "predicted_label": "location",
+        "assignment_path": "rule"
+      }
+    ],
+    "location_false_negatives": [
+      {
+        "index": 29,
+        "question": "What populous state covers 49 , 576 square miles ?",
+        "released_label": "location",
+        "predicted_label": "numeric value",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 106,
+        "question": "Which city in China has the largest number of foreign financial companies ?",
+        "released_label": "location",
+        "predicted_label": "numeric value",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 245,
+        "question": "What building built in 18 contains 327 miles of book shelves ?",
+        "released_label": "location",
+        "predicted_label": "numeric value",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 327,
+        "question": "What man-made waterways is 1.76 miles long ?",
+        "released_label": "location",
+        "predicted_label": "numeric value",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 554,
+        "question": "Name the country of giants twelve times the size of man in `` Gulliver 's Travels . ''",
+        "released_label": "location",
+        "predicted_label": "human being",
+        "assignment_path": "rule"
+      },
+      {
+        "index": 641,
+        "question": "What is a country that starts with the letter x ?",
+        "released_label": "location",
+        "predicted_label": "description and abstract concept",
+        "assignment_path": "helper"
+      },
+      {
+        "index": 681,
+        "question": "What nationality were the 123 people who died in the Black Hole of Calcutta ?",
+        "released_label": "location",
+        "predicted_label": "description and abstract concept",
+        "assignment_path": "helper"
+      },
+      {
+        "index": 784,
+        "question": "Which large U.S. city had the highest murder rate for 1988 ?",
+        "released_label": "location",
+        "predicted_label": "numeric value",
+        "assignment_path": "rule"
+      }
+    ],
+    "net_count_identity": "127 + 4 - 8 = 123",
+    "all_category_label_disagreements": 53,
+    "all_category_disagreements_by_assignment_path": {
+      "rule": 11,
+      "helper": 42
+    },
+    "location_disagreements_by_assignment_path": {
+      "rule_false_positives": 2,
+      "rule_false_negatives": 6,
+      "helper_false_positives": 2,
+      "helper_false_negatives": 2
+    },
+    "third_helper_index_coverage": {
+      "rows": 378,
+      "unique_indices": 378,
+      "requested_indices": 378,
+      "missing": [],
+      "extra": [],
+      "note": "Index coverage succeeds. Do not attribute this run to missing, duplicated or out-of-domain helper indices without contrary evidence. Semantic label validity is separate."
+    },
+    "demonstrated_rule_examples": [
+      "Question 29 asks which state, but broad numeric matching sees square miles and assigns numeric value before location rules.",
+      "Question 472 asks for an ocean liner, but the location pattern matches the word ocean and assigns location.",
+      "Question 554 asks for a country, but the human rule matches name plus man and assigns human being."
+    ],
+    "interpretive_limits": [
+      "Disagreements are relative to accepted benchmark annotations; some question texts retain linguistic ambiguity.",
+      "First helper gives aggregate counts only, so its specific per-question errors cannot be reconstructed from that response.",
+      "An output-format example in the first helper prompt contains location:123 and its response reports 123. This is a potential anchoring influence, not demonstrated causation.",
+      "Final 123 is computed from the hybrid labels. Equality with the first helper count does not establish an identical error set or direct propagation of that aggregate.",
+      "H2 origins and H6 sufficiency/purpose must be assessed in their separate chronological streams."
+    ]
+  }
+}

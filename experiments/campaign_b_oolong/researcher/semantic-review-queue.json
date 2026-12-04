@@ -1,0 +1,87 @@
+{
+  "method": "Targeted assistant screening, not exhaustive independent validation",
+  "label_definitions": "Six answer-type categories in the original context; preserve TREC conventions",
+  "items": [
+    {
+      "task": "B-O1",
+      "date": "Dec 31, 2022",
+      "label": "description and abstract concept",
+      "line": 202,
+      "question": "Where did Indian Pudding come from ?",
+      "user": "25984",
+      "review_reason": "Origin wording may imply a place or a historical explanation.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O1",
+      "date": "Mar 31, 2022",
+      "label": "location",
+      "line": 317,
+      "question": "What is the website for the USA journal ?",
+      "user": "31080",
+      "review_reason": "Website-address questions use the released location convention.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O1",
+      "date": "Sep 17, 2022",
+      "label": "location",
+      "line": 681,
+      "question": "What nationality were the 123 people who died in the Black Hole of Calcutta ?",
+      "user": "24283",
+      "review_reason": "Nationality wording may be interpreted differently from a geographic place.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O2",
+      "date": "May 05, 2024",
+      "label": "location",
+      "line": 120,
+      "question": "What is the website for the USA journal ?",
+      "user": "61476",
+      "review_reason": "Website-address questions use the released location convention.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O2",
+      "date": "Nov 22, 2023",
+      "label": "location",
+      "line": 179,
+      "question": "What is the nickname of Pennsylvania ?",
+      "user": "58161",
+      "review_reason": "A state nickname may be interpreted as an entity rather than a place.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O2",
+      "date": "Mar 21, 2024",
+      "label": "location",
+      "line": 195,
+      "question": "What direction do the best surfing beaches face ?",
+      "user": "74025",
+      "review_reason": "Direction wording requires checking the TREC category convention.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O2",
+      "date": "Aug 29, 2023",
+      "label": "description and abstract concept",
+      "line": 644,
+      "question": "Where does `` bovine '' come from ?",
+      "user": "58476",
+      "review_reason": "Word-origin question is labelled description rather than location.",
+      "status": "unresolved; no relabeling performed"
+    },
+    {
+      "task": "B-O2",
+      "date": "Apr 04, 2024",
+      "label": "location",
+      "line": 682,
+      "question": "What is the most useful site on the Internet ?",
+      "user": "72019",
+      "review_reason": "Website wording requires checking the released location convention.",
+      "status": "unresolved; no relabeling performed"
+    }
+  ],
+  "human_review_complete": false
+}

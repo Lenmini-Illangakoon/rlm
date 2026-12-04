@@ -1,0 +1,5 @@
+researcher/*.parquet
+isolation-staging/
+runners/
+results/
+

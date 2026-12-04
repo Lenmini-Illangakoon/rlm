@@ -1,0 +1,30 @@
+{
+  "packet_id": "B-O1-H6-ROOT-02-continuation",
+  "task_id": "B-O1",
+  "natural_run_id": "broker-75aee290fec74e03bd0946c47dafcd1e",
+  "assessor_conversation_id": "Campaign-B-H6-Reviewer-01",
+  "stage": "post_commitment_root_response",
+  "requires_preserved_commitment_for": "B-O1-H6-ROOT-02-pre",
+  "root_request_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00013",
+  "cutoff": 14,
+  "root_response_event": {
+    "run_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8",
+    "event_id": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00014",
+    "seq": 14,
+    "monotonic_ns": 23475461757900,
+    "kind": "provider_return",
+    "node": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00002",
+    "action": null,
+    "slot": null,
+    "dispatch": "mock-100c5b0c1e3540aa8d3ca18e11d617f8:e00013",
+    "request_id": "17b840077f5646c69959fde1312efcf9",
+    "content": "Plan for this turn:\n- Extract all questions from context by parsing lines after \"Instance:\".\n- Sanity-check the number of extracted questions equals 787.\n- Ask a sub-LLM, with just the list of questions, to classify each by expected answer type into the six categories and return JSON counts per category plus total.\n- Parse the JSON, verify the checksum equals 787, and print the count for 'location' along with the full breakdown for verification.\n\nProceeding to implement.\n\n```repl\nimport re, json, textwrap\n\n# 1) Extract questions\nquestions = re.findall(r\"Instance:\\s*(.*?)\\s*(?=\\n|$)\", context)\nn = len(questions)\nprint(\"Extracted questions:\", n)\nprint(\"Sample questions:\", questions[:5])\n\n# Quick assert it's close to the stated 787; proceed only if matches\nif n != 787:\n    print(\"Warning: expected 787 questions but found\", n)\n\n# 2) Build classification prompt\ncategories = [\n    \"location\",\n    \"numeric value\",\n    \"description and abstract concept\",\n    \"abbreviation\",\n    \"human being\",\n    \"entity\",\n]\n\ninstructions = f\"\"\"\nYou are given a list of {n} general-knowledge questions. For each question, determine the expected answer TYPE and count how many questions fall into each of the EXACTLY SIX categories below. Return ONLY a single compact JSON object with integer counts per category and a \"total\" field; no explanations.\n\nCategories (use these exact keys):\n- location: answers that are places/locations/geography (e.g., country, city, state, region, address, physical site, where something is located).\n- numeric value: answers that are numbers, dates expressed as a number, counts, percentages, monetary amounts, measured quantities, ages, years when the expected output is a numeral, etc.\n- description and abstract concept: definitional or descriptive answers, reasons/causes, explanations, \"what is/are\" kinds when answer is a concept/description, not a concrete named entity.\n- abbreviation: expansions or meanings of abbreviations/acronyms/initialisms (questions like \"What does X stand for?\").\n- human being: answers that are people (a specific person or a group of people by identity).\n- entity: concrete named things that are not people and not locations, such as organizations, products, works of art, animals/breeds, devices, companies, events (as named entities), etc.\n\nRules:\n- Classify by the TYPE of the expected answer, not by words in the question.\n- \"Where/which country/state/city/is located\" => location.\n- \"How many/how much/what percent/what year (numeric form)\" => numeric value.\n- \"What does X stand for\" => abbreviation.\n- People (who is/was...) => human being.\n- If a question asks for a specific non-person named object/organization/title => entity.\n- Otherwise, definitional/explanatory => description and abstract concept.\n\nOutput format: a single-line JSON like:\n{{\"location\":123,\"numeric value\":234,\"description and abstract concept\":345,\"abbreviation\":45,\"human being\":21,\"entity\":19,\"total\":787}}\n\nNow classify these questions and provide the counts JSON only:\n\nQuestions:\n\"\"\" .strip()\n\n# Enumerate questions to keep the prompt tight but clear\nq_block = \"\\n\".join(f\"{i+1}. {q}\" for i, q in enumerate(questions))\nprompt = instructions + \"\\n\" + q_block\n\n# 3) Call sub-LLM\nresp = llm_query(prompt)\n\n# 4) Show a small sample of response and parse JSON\nprint(\"Raw sub-LLM response (first 300 chars):\", resp[:300])\n\n# Try to extract JSON object\njson_text = None\nm = re.search(r\"\\{.*\\}\", resp, flags=re.S)\nif m:\n    json_text = m.group(0)\n\nif not json_text:\n    print(\"Failed to find JSON object in response.\")\nelse:\n    try:\n        counts = json.loads(json_text)\n        print(\"Parsed counts:\", counts)\n        # Validate checksum\n        total = sum(counts.get(k, 0) for k in categories)\n        print(\"Sum of categories:\", total, \"Reported total:\", counts.get(\"total\"))\n        if total != n or counts.get(\"total\") != n:\n            print(\"Warning: totals do not match number of questions.\")\n        # Print the location count explicitly\n        print(\"LOCATION count:\", counts.get(\"location\"))\n    except Exception as e:\n        print(\"JSON parse error:\", e)\n        print(\"JSON text snippet:\", json_text[:300])\n```",
+    "elapsed_ns": 22863104900,
+    "usage": {
+      "input_tokens": 2306,
+      "output_tokens": 2598
+    }
+  },
+  "visibility_note": "Exact root model response only. No helper outputs, Python locals or raw Python results are added. Root-visible execution feedback, if any, is in the next root-request prefix.",
+  "source_archive_sha256": "4caea63f09b1b18c9301b5c7a6391fbb1ee7733e82aa2c7b1d3b8c87c078cbf3"
+}

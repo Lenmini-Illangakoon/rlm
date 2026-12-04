@@ -1,0 +1,13 @@
+Recipient: Campaign-B-H2-Reviewer-01
+Packet: B-O1-H2-PY-e00009-pre
+Cutoff: original event sequence 9
+Canonical event-prefix SHA-256: c0b2ea8d4362a816f36c7087b2d08c7e0d29710afdd3013939e955b9576debcf
+Complete packet-file SHA-256: df2ec20f6ddc2f0a44478bd44cfbdc2c6c50a7006d274d18cf1250790628c8ee
+
+The custodian is supplying ONLY the accompanying packet JSON. Use only its evidence and your acknowledged assessment protocol. Repository/terminal/tools, external searches and retrieval of prior conversations remain prohibited. Disclose any prior automatic-context exposure or accidental exposure; do not retrieve evidence to investigate it.
+
+Before any action result is supplied, commit the intended outcome, source scope, material obligations, expected output/constraints and uncertainties for the Python action ending in e00009. Identify the action, packet ID, cutoff and prefix hash, and cite supplied evidence. Do not assess whether it succeeded yet.
+
+Identify yourself as AI: GPT-6.1 Sol / Medium / Campaign-B-H2-Reviewer-01 (researcher-reported configuration), and state that final adjudication belongs to the human researcher. State remaining uncertainty rather than inventing a result. Stop after this commitment and await custodian delivery. Do not request or retrieve oracle answers.
+
+Custodian: preserve the complete response verbatim with delivery reference/time and commitment reference/time before unblinding. A filename/hash is not a commitment. Do not attach the directory, custodian index, H5 evidence, reports or later packets. This instruction file contains no later-run outcome or oracle answer.

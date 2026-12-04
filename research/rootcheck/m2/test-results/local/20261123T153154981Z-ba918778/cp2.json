@@ -1,0 +1,28 @@
+{
+    "record_kind":  "later saved-script reproduction; never original evidence",
+    "invocation_id":  "20261123T153154981Z-ba918778",
+    "started_utc":  "2026-11-23T15:32:01.2577197Z",
+    "completed_utc":  "2026-11-23T15:32:06.3311111Z",
+    "baseline":  "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "probe_run":  "cp2",
+    "script_sha256":  "25ebc1f8378b41f91e32051c1687f0cc90ef011d3510dc05c2ec75f904b2405b",
+    "exit_code":  0,
+    "verified_by_runner":  true,
+    "case_count":  12,
+    "output_lines":  [
+                         "M2_ARCHIVE_REPRO_ENV {\"assertions_enabled\": true, \"dotenv_disabled\": true, \"guard\": \"mock factory required; numeric loopback only; no child processes\", \"platform\": \"win32\", \"python\": \"3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]\", \"script_sha256\": \"25ebc1f8378b41f91e32051c1687f0cc90ef011d3510dc05c2ec75f904b2405b\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: REJECTED\", \"batched\": false, \"downstream_ran\": true, \"mode\": \"llm\", \"original_withheld\": true, \"probe\": \"I1\", \"ready_final_present\": true, \"recorded_calls\": 0, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: llm() call failed - REJECTED\", \"batched\": true, \"downstream_ran\": true, \"mode\": \"llm\", \"original_withheld\": true, \"probe\": \"I2\", \"ready_final_present\": true, \"recorded_calls\": 1, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: RLM query failed - REJECTED\", \"batched\": false, \"downstream_ran\": true, \"mode\": \"rlm_callback\", \"original_withheld\": true, \"probe\": \"I3\", \"ready_final_present\": true, \"recorded_calls\": 0, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: RLM query failed - REJECTED\", \"batched\": true, \"downstream_ran\": true, \"mode\": \"rlm_callback\", \"original_withheld\": true, \"probe\": \"I4\", \"ready_final_present\": true, \"recorded_calls\": 1, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: REJECTED\", \"batched\": false, \"downstream_ran\": true, \"mode\": \"rlm_no_callback\", \"original_withheld\": true, \"probe\": \"I5\", \"ready_final_present\": true, \"recorded_calls\": 0, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: llm() call failed - REJECTED\", \"batched\": true, \"downstream_ran\": true, \"mode\": \"rlm_no_callback\", \"original_withheld\": true, \"probe\": \"I6\", \"ready_final_present\": true, \"recorded_calls\": 1, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: LM query failed at max depth - REJECTED\", \"batched\": false, \"downstream_ran\": true, \"mode\": \"rlm_core_leaf\", \"original_withheld\": true, \"probe\": \"I7\", \"ready_final_present\": true, \"recorded_calls\": 1, \"status\": \"PASS\"}",
+                         "{\"bad_path_events\": [\"dispatch:bad\", \"candidate:REJECTED_PAYLOAD\", \"reject:bad\", \"consume\"], \"bad_return\": \"Error: LM query failed at max depth - REJECTED\", \"batched\": true, \"downstream_ran\": true, \"mode\": \"rlm_core_leaf\", \"original_withheld\": true, \"probe\": \"I8\", \"ready_final_present\": true, \"recorded_calls\": 2, \"status\": \"PASS\"}",
+                         "{\"probe\": \"I9_rejection_text_is_normal_completion\", \"recorded_error\": null, \"returned\": \"REJECTED: explanation\", \"status\": \"PASS\"}",
+                         "{\"caught\": false, \"downstream_ran\": false, \"events\": [\"candidate_available\", \"reject\"], \"final\": null, \"original_withheld\": true, \"probe\": \"I10_wrapper_uncaught\", \"status\": \"PASS\"}",
+                         "{\"caught\": true, \"downstream_ran\": true, \"events\": [\"candidate_available\", \"reject\", \"caught\", \"downstream\"], \"final\": \"AFTER\", \"original_withheld\": true, \"probe\": \"I10_wrapper_caught\", \"status\": \"PASS\"}",
+                         "{\"first_candidate\": null, \"probe\": \"I11_interrupt_one_block_not_iteration\", \"returned\": \"SECOND\", \"second_candidate\": \"SECOND\", \"status\": \"PASS\"}",
+                         "CP2 deterministic probes: 12 passed"
+                     ]
+}

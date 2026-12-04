@@ -1,0 +1,1 @@
+In the above data, how many data points should be classified as label 'location'? Give your final answer in the form 'Answer: number'.

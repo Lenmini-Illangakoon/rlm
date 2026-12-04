@@ -1,0 +1,42 @@
+{
+  "identity": {
+    "files": {
+      "__init__.py": "288e38cefe3b9eb3c4f7c51773b7bff686ada2beda5101871c63823b719a3453",
+      "check_isolation.py": "77b8546eb0a2e596b7e041e287f838b04db75364e842a34c6453ecbb35fb2b3f",
+      "config.json": "d534e9ec57e652e9495e1736b702a53c9eeb6af5ba5aed1448291e3931f0dccd",
+      "fetch.py": "c9b1ff85b753790ef68b0d9eefde39b3f1e0eb97ed79bc61a6b4c8d7037e0e55",
+      "prepare.py": "f49dca9468d57fc03a0ca945e12629af46f779a4ae109236e3d9712d9a983bb4",
+      "researcher/manifest.json": "9f6aebff679f0c80210facc35346fe8b193082ae7dd44205f1479f54cdff5b56",
+      "researcher/upstream_eval.py": "247583a3b653b91c39fb88a102460802f1493175b23d05a7217aead0d685c64c",
+      "results/windows-stage.json": "d952942120dccb45851f3cc7189619638b46fee9e70383d6a48c8dd964092818",
+      "run.py": "0028036681ba5a9bba8eaf649a42cc1f2b74837a3d2d5853ed4972f98f2e204c",
+      "runners/broker_client.py": "e83e0b91060c91134e37077d55402e7bf0e51dbc63560dd9122bf1384198912b",
+      "runners/observe.py": "54828582c712c58c6b19fd78bfcef0248bf06860ba5226447f2644d7253fa41f",
+      "runtime.py": "4b8767fb9ef8900eb26ba8eb5ea21d0c3bc7596be8e1a0d9d8a6c199a884b8e5",
+      "score.py": "33f5097768022d41d888f40c72a9a163510fb9dc2d2bebc0df9d60901c866031",
+      "test_offline.py": "a9c3e4c23fd9deccb9cd9146727165b63f93832f37d87da8c4ed88f12a297e1d"
+    },
+    "limits": {
+      "attempts": 48,
+      "campaign_usd": "10",
+      "input_tokens": 64000,
+      "margin": "1.10",
+      "output_tokens": 32768,
+      "run_usd": "5",
+      "seconds": 1800
+    },
+    "protected_source_identity": "38b749498eaac538f022333319b1c5b9b4196b36824f3804c60eeaa890b9e452",
+    "provider": "OpenAI only; no fallback",
+    "rates": {
+      "openai/gpt-5": {
+        "input_per_million": "1.25",
+        "output_per_million": "10"
+      },
+      "openai/gpt-5-mini": {
+        "input_per_million": "0.25",
+        "output_per_million": "2"
+      }
+    }
+  },
+  "policy_sha256": "13d32230c930984e9f07dcd24bce149507217761153bb8f890003cc7cd3e96d0"
+}

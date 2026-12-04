@@ -1,0 +1,687 @@
+{
+  "revision": "81d2f8d9349f6ff329d695f9be494051e9f05cb9",
+  "source": "public pinned Parquet files; byte-range reads where needed",
+  "inventory": [
+    {
+      "path": "data/validation-00000-of-00009.parquet",
+      "size": 118580,
+      "lfs": {
+        "oid": "a0420298223aaca11c702ffe6e9fdf773f27a99066a84e5e05c06d843214aca6",
+        "size": 118580,
+        "pointerSize": 131
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 1024,
+          "context_len_max": 1024,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 1024,
+          "context_len_max": 2048,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 2048,
+          "context_len_max": 2048,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 2048,
+          "context_len_max": 4096,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 29,
+          "context_len_min": 4096,
+          "context_len_max": 4096,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [],
+      "local_sha256": "a0420298223aaca11c702ffe6e9fdf773f27a99066a84e5e05c06d843214aca6"
+    },
+    {
+      "path": "data/validation-00001-of-00009.parquet",
+      "size": 580654,
+      "lfs": {
+        "oid": "f2d41b20db2f5c05dde74fe0a64d54f49d7288ebb131a46f7d7bb55f99a46954",
+        "size": 580654,
+        "pointerSize": 131
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 4096,
+          "context_len_max": 8192,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 8192,
+          "context_len_max": 16384,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 16384,
+          "context_len_max": 16384,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 16384,
+          "context_len_max": 32768,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 29,
+          "context_len_min": 32768,
+          "context_len_max": 32768,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [],
+      "local_sha256": "f2d41b20db2f5c05dde74fe0a64d54f49d7288ebb131a46f7d7bb55f99a46954"
+    },
+    {
+      "path": "data/validation-00002-of-00009.parquet",
+      "size": 201037,
+      "lfs": {
+        "oid": "50baebacc54e46add67d8fddf5e882e2ab051f64b74860b0cc49603fe875ba71",
+        "size": 201037,
+        "pointerSize": 131
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 1024,
+          "context_len_max": 32768,
+          "dataset_min": "spam",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": true
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 1024,
+          "context_len_max": 1024,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 1024,
+          "context_len_max": 2048,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 2048,
+          "context_len_max": 4096,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 29,
+          "context_len_min": 4096,
+          "context_len_max": 4096,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [],
+      "local_sha256": "50baebacc54e46add67d8fddf5e882e2ab051f64b74860b0cc49603fe875ba71"
+    },
+    {
+      "path": "data/validation-00003-of-00009.parquet",
+      "size": 773810,
+      "lfs": {
+        "oid": "ad294595113adc6c2bb7bbe5ef696ebddc8f32c045d7b7e4f7fd595a7f424a67",
+        "size": 773810,
+        "pointerSize": 131
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 4096,
+          "context_len_max": 8192,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 8192,
+          "context_len_max": 8192,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 8192,
+          "context_len_max": 16384,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 16384,
+          "context_len_max": 65536,
+          "dataset_min": "spam",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": true
+        },
+        {
+          "index": 4,
+          "rows": 29,
+          "context_len_min": 65536,
+          "context_len_max": 65536,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [],
+      "local_sha256": "ad294595113adc6c2bb7bbe5ef696ebddc8f32c045d7b7e4f7fd595a7f424a67"
+    },
+    {
+      "path": "data/validation-00004-of-00009.parquet",
+      "size": 163201730,
+      "lfs": {
+        "oid": "bb2bf3762372c125074463b235af1a107e34b367bceb91b15022bfec63fe2fb6",
+        "size": 163201730,
+        "pointerSize": 134
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 65536,
+          "context_len_max": 131072,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 131072,
+          "context_len_max": 131072,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 131072,
+          "context_len_max": 1048576,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 1048576,
+          "context_len_max": 1048576,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 28,
+          "context_len_min": 262144,
+          "context_len_max": 1048576,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [],
+      "local_sha256": "bb2bf3762372c125074463b235af1a107e34b367bceb91b15022bfec63fe2fb6"
+    },
+    {
+      "path": "data/validation-00005-of-00009.parquet",
+      "size": 579893261,
+      "lfs": {
+        "oid": "9cd18ba92d5d1e3783bd2f9512daa3c86b904a41cf9374c45d8eac71952723e2",
+        "size": 579893261,
+        "pointerSize": 134
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 262144,
+          "context_len_max": 524288,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 524288,
+          "context_len_max": 524288,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 524288,
+          "context_len_max": 2097152,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 2097152,
+          "context_len_max": 2097152,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 28,
+          "context_len_min": 2097152,
+          "context_len_max": 4194304,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [
+        {
+          "start": 579827725,
+          "length": 65536,
+          "sha256": "0b31b29ab5c7a4c400f15c27e0f8f1cacb7387b75c328a3f77e8219151372dca"
+        },
+        {
+          "start": 4,
+          "length": 310,
+          "sha256": "7c300072f066e1bd8b89137aec1cc29c064e47d76dc421ed3e0d569ab3ff9819"
+        },
+        {
+          "start": 22438383,
+          "length": 2378,
+          "sha256": "0496a2bcfc5395ff37ff16144ee6a70b29487ec3d1c2305e58ddd65e1d3e0e85"
+        },
+        {
+          "start": 63267743,
+          "length": 2421,
+          "sha256": "739f51289b906d6d8a8410e74e72f192e105571d2fe8c66bb036ec87a3c94c67"
+        },
+        {
+          "start": 154609066,
+          "length": 2542,
+          "sha256": "f605da5069a7122e72bc3ba58a1341ccc45690923f042cfc202d54bb2692c40d"
+        },
+        {
+          "start": 327007710,
+          "length": 2622,
+          "sha256": "d27dbc784a5f33532cee8627a02a2f2ac67721f51c7da34222938d94c07b2df7"
+        },
+        {
+          "start": 579867887,
+          "length": 2052,
+          "sha256": "e6686aab5a9de95d9afd6b76af364b2b33e26ed513dd9b1b1ee81384f738fa94"
+        }
+      ],
+      "local_sha256": null
+    },
+    {
+      "path": "data/validation-00006-of-00009.parquet",
+      "size": 379914185,
+      "lfs": {
+        "oid": "5a7464d45c5ea30aa11817412c0e0d1415b217e2f5b8a5dc495f853df6ce9f28",
+        "size": 379914185,
+        "pointerSize": 134
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 4194304,
+          "context_len_max": 4194304,
+          "dataset_min": "spam",
+          "dataset_max": "spam",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 32768,
+          "context_len_max": 4194304,
+          "dataset_min": "spam",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": true
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 32768,
+          "context_len_max": 65536,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": true
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 65536,
+          "context_len_max": 65536,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 28,
+          "context_len_min": 65536,
+          "context_len_max": 524288,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [
+        {
+          "start": 379848649,
+          "length": 65536,
+          "sha256": "b9f21df1edc0cb407d11f9c1b0575f300059378470df6de92589e187fa94b9c5"
+        },
+        {
+          "start": 4,
+          "length": 300,
+          "sha256": "df6e33e26d3fc89a85477ba5e589ddab5137e64f27c0bfe20511d5751ec9e344"
+        },
+        {
+          "start": 329413548,
+          "length": 2347,
+          "sha256": "9312821b95d4d79096acf88dc2838dcaf5a89ceb88b479f19fd54567614862f3"
+        },
+        {
+          "start": 365940374,
+          "length": 2373,
+          "sha256": "d95ee43126dd9682e37f622a144a417581e7f8132ffe3458c8d54bc2e8f9e7d4"
+        },
+        {
+          "start": 366160702,
+          "length": 2300,
+          "sha256": "9eda8ab42faa018a595e09635c68dee3539f1b59648f9f7606894c6cffbd925e"
+        },
+        {
+          "start": 366458350,
+          "length": 2189,
+          "sha256": "4543abc26b93205965cbd840e52c1c6f498b21be68c02d209d8eb8420acc7844"
+        },
+        {
+          "start": 379890219,
+          "length": 1945,
+          "sha256": "ed050ada12ae2be0684bcba3433569fe5f06a4b5cd1ae2ef971af64ae45bce79"
+        },
+        {
+          "start": 329415567,
+          "length": 17927535,
+          "sha256": "ce60d961540a324b489d6f8537d0e0f2b20251cbe2462a7e98e4af97e5e3ddb1"
+        },
+        {
+          "start": 347343102,
+          "length": 18599327,
+          "sha256": "96bd8f2e2b76411b0af77c8bb80b41e0e34debf28ef48f80b4fb2854c4b98e22"
+        },
+        {
+          "start": 365942429,
+          "length": 220268,
+          "sha256": "7a2e42b4e606b0d6ce571bc1c85c0a4a2b7d28c74c8eb997b4025b25dcd8caa1"
+        }
+      ],
+      "local_sha256": null
+    },
+    {
+      "path": "data/validation-00007-of-00009.parquet",
+      "size": 72444811,
+      "lfs": {
+        "oid": "9dc9f46b624bc977bef1cd250dd2bb7efa7ec27c75aac4d18b71c31665484f1b",
+        "size": 72444811,
+        "pointerSize": 133
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 524288,
+          "context_len_max": 524288,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 131072,
+          "context_len_max": 524288,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 131072,
+          "context_len_max": 131072,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 131072,
+          "context_len_max": 262144,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 28,
+          "context_len_min": 262144,
+          "context_len_max": 1048576,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [
+        {
+          "start": 72379275,
+          "length": 65536,
+          "sha256": "4a6a014f3976f96a94861077051980ec8c178a48bbbb9bccca6158d9d8871377"
+        },
+        {
+          "start": 4,
+          "length": 305,
+          "sha256": "61c1f1ac7be9be6d0fb86b2442a45046175d1d346ea9901382e768319c3c6895"
+        },
+        {
+          "start": 31834832,
+          "length": 2301,
+          "sha256": "3a6eaf310627bd8f17c041080e892b9af7c99f562b792a47d8ca3242e6271af3"
+        },
+        {
+          "start": 47667461,
+          "length": 2094,
+          "sha256": "20c4e7da34cc9f863d427d87a36a3792e7d4720541b02aa005a36b42f5365296"
+        },
+        {
+          "start": 48262957,
+          "length": 2339,
+          "sha256": "b6b48e5373daf0334fc820ce5ab8938c286ab79423a55d4f611fdc7d83e066e0"
+        },
+        {
+          "start": 57788159,
+          "length": 2238,
+          "sha256": "74d9f41e48754ac02737324ebc2e4308c3c47ec1af7f0cfe7fa2b8c51944b44d"
+        },
+        {
+          "start": 72419974,
+          "length": 1895,
+          "sha256": "d54a0d66d8f3274b693aebe028f6025f4e0ad3269282ec75823e2bdf60b47fe9"
+        }
+      ],
+      "local_sha256": null
+    },
+    {
+      "path": "data/validation-00008-of-00009.parquet",
+      "size": 791374854,
+      "lfs": {
+        "oid": "801873d969223283379bf345d1da6b4fcf3d8d366379e5de5dc78aee3bc779c5",
+        "size": 791374854,
+        "pointerSize": 134
+      },
+      "groups": [
+        {
+          "index": 0,
+          "rows": 29,
+          "context_len_min": 1048576,
+          "context_len_max": 1048576,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 1,
+          "rows": 29,
+          "context_len_min": 1048576,
+          "context_len_max": 2097152,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 2,
+          "rows": 29,
+          "context_len_min": 2097152,
+          "context_len_max": 2097152,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 3,
+          "rows": 29,
+          "context_len_min": 2097152,
+          "context_len_max": 4194304,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        },
+        {
+          "index": 4,
+          "rows": 28,
+          "context_len_min": 4194304,
+          "context_len_max": 4194304,
+          "dataset_min": "trec_coarse",
+          "dataset_max": "trec_coarse",
+          "read_for_selection": false
+        }
+      ],
+      "ranges": [
+        {
+          "start": 791309318,
+          "length": 65536,
+          "sha256": "9abf1994c816c0713bc36bee57bffbe6648c2d101229bf751e4f3337ad30a4aa"
+        },
+        {
+          "start": 4,
+          "length": 305,
+          "sha256": "61e97e283a716a51f1447a5d15a1480fdd2765ff27c1fb970aa0bfaeaf5a28a6"
+        },
+        {
+          "start": 67701140,
+          "length": 2303,
+          "sha256": "84f6207fecefb2bb5acdf1f3ef03880aafe4d4495ef14d1831137fec639e67d9"
+        },
+        {
+          "start": 159347980,
+          "length": 2182,
+          "sha256": "f77cc36ed574b68affb41759d41dcd1a0e437973b7bb3dcd3f698e11847bc004"
+        },
+        {
+          "start": 292738470,
+          "length": 2225,
+          "sha256": "61da9b38a61113e4ee6ff97eb2bc7b30c951a19b7d4782ce22d2af462959fd98"
+        },
+        {
+          "start": 529709125,
+          "length": 2236,
+          "sha256": "cbf19ba6e8b0503d1b514b15bcd49eec9fc89f59ea5b4cc4752c25339d4b96cc"
+        },
+        {
+          "start": 791347856,
+          "length": 1926,
+          "sha256": "fe51bac5f2ca25d76936618500094b6fc467578bbf410909580280e0d789d097"
+        }
+      ],
+      "local_sha256": null
+    }
+  ]
+}

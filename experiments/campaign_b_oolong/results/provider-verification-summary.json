@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-27",
+  "status": "verified_with_disclosed_telemetry_conflicts",
+  "policy_sha256": "38804093e9daa09408dc5b301b5170b1a33611706c512250c70dd2b07e0cd728",
+  "source_record": "provider-verification.json",
+  "source_sha256": "4fdacf31b4e742b20289f2cab5a6590f26be8c31b713855317e5bbb6cd4321a4",
+  "requests": [
+    {
+      "requested_model": "openai/gpt-5",
+      "resolved_endpoint": "openai/gpt-5-2025-08-07",
+      "provider": "OpenAI",
+      "generation_id": "gen-1795764762-V43T8C0T0XudxdRWEHOs",
+      "provider_attempt": 1,
+      "reasoning_request": {
+        "effort": "medium"
+      },
+      "require_parameters": true,
+      "parameter_acceptance": "Request accepted with required parameter support; response does not independently echo effective effort level",
+      "answer": "323",
+      "finish_reason": "stop",
+      "input_tokens": 19,
+      "native_completion_tokens": 44,
+      "native_total_tokens": 63,
+      "reported_reasoning_tokens": 90,
+      "reasoning_detail_conflict": true,
+      "conservative_output_bound_count": 134,
+      "cached_input_tokens": 0,
+      "reported_cost_usd": "0.00046375",
+      "rate_reconciled_cost_usd": "0.00046375",
+      "provider_generation_milliseconds": 3348
+    },
+    {
+      "requested_model": "openai/gpt-5-mini",
+      "resolved_endpoint": "openai/gpt-5-mini-2025-08-07",
+      "provider": "OpenAI",
+      "generation_id": "gen-1795764766-xKBBt9xTiPNIc54BNWmL",
+      "provider_attempt": 1,
+      "reasoning_request": {
+        "effort": "medium"
+      },
+      "require_parameters": true,
+      "parameter_acceptance": "Request accepted with required parameter support; response does not independently echo effective effort level",
+      "answer": "323",
+      "finish_reason": "stop",
+      "input_tokens": 19,
+      "native_completion_tokens": 56,
+      "native_total_tokens": 75,
+      "reported_reasoning_tokens": 96,
+      "reasoning_detail_conflict": true,
+      "conservative_output_bound_count": 152,
+      "cached_input_tokens": 0,
+      "reported_cost_usd": "0.00011675",
+      "rate_reconciled_cost_usd": "0.00011675",
+      "provider_generation_milliseconds": 2937
+    }
+  ],
+  "provider_requests": 2,
+  "automatic_retries": 0,
+  "experimental_runs": 0,
+  "authorized_cap_usd": "0.55",
+  "actual_reported_total_usd": "0.00058050",
+  "reconciled_exposure_usd": "0.00058050",
+  "unresolved_reservations_usd": "0",
+  "ledger_rates_kind_caveat": "Raw ledger descriptor is synthetic_only because the existing verification function uses the Ledger constructor default. These were two explicitly authorized live requests; endpoint identities, generation IDs and reconciled charges are preserved. Descriptor not edited.",
+  "reasoning_caveat": "Reported reasoning counts exceed native completion counts. Existing policy treats the detail as conflicting, uses their sum only for a conservative output-bound check, and bills native completion once. No extra inference was sent to investigate.",
+  "human_semantic_acceptance": "Recorded separately as human researcher acceptance of AI-assisted label-aware verification; independent human validation not claimed.",
+  "remaining_live_run_requirements": [
+    "Distinct H2/H6 evidence-restricted AI conversation identifiers and custodian access confirmation",
+    "Separate exact-run authorization for B-O1 up to $5"
+  ]
+}

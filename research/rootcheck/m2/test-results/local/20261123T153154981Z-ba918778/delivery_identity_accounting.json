@@ -1,0 +1,23 @@
+{
+    "record_kind":  "later saved-script reproduction; never original evidence",
+    "invocation_id":  "20261123T153154981Z-ba918778",
+    "started_utc":  "2026-11-23T15:32:06.4423605Z",
+    "completed_utc":  "2026-11-23T15:32:11.0243810Z",
+    "baseline":  "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "probe_run":  "delivery_identity_accounting",
+    "script_sha256":  "2cfa9a0812df13acd1211316070212d32e2eef6362abd2b2e9fa9e75b57f19ac",
+    "exit_code":  0,
+    "verified_by_runner":  true,
+    "case_count":  7,
+    "output_lines":  [
+                         "M2_ARCHIVE_REPRO_ENV {\"assertions_enabled\": true, \"dotenv_disabled\": true, \"guard\": \"mock factory required; numeric loopback only; no child processes\", \"platform\": \"win32\", \"python\": \"3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]\", \"script_sha256\": \"2cfa9a0812df13acd1211316070212d32e2eef6362abd2b2e9fa9e75b57f19ac\"}",
+                         "{\"acted_upon\": \"scripted mock branch only\", \"blocks\": 2, \"error_in_next_feedback\": false, \"error_in_raw_result\": true, \"exact_feedback_match\": true, \"per_block_cap\": 20000, \"probe\": \"D1_exact_next_request\", \"returned\": \"SCRIPTED_REPAIR\", \"second_block_delivered\": true, \"status\": \"PASS\"}",
+                         "{\"earlier_memory_entry_changed\": true, \"probe\": \"D2_in_memory_history_alias\", \"serialized_snapshot_changed\": false, \"shared_reference\": true, \"status\": \"PASS\"}",
+                         "{\"earlier_value\": [1, 2, 3], \"frozen_value\": [1], \"later_rebinding\": [99], \"new_binding_after_error\": false, \"probe\": \"D3_locals_alias_and_partial_effects\", \"status\": \"PASS\"}",
+                         "{\"child_cost_before_check\": 0.03, \"distinct_client_cost_sum\": 0.04, \"distinct_client_input_sum\": 40, \"parent_cost_after_check\": 0.01, \"probe\": \"D4_recursive_usage_ownership\", \"returned_cost\": 0.01, \"returned_input_tokens\": 10, \"status\": \"PASS\"}",
+                         "{\"fake_outer_elapsed\": 9.0, \"omitted_default_call\": 7.0, \"probe\": \"D5_default_latency\", \"reported\": 2.0, \"status\": \"PASS\"}",
+                         "{\"actual_child_repl\": true, \"events\": [\"dispatch:A\", \"child_body:A\", \"available:A\", \"consume:A\", \"ready:A\"], \"probe\": \"D6_actual_child_single_order\", \"returned\": \"A\", \"status\": \"PASS\"}",
+                         "{\"actual_child_repl\": true, \"events\": [\"dispatch:A\", \"dispatch:B\", \"child_body:A\", \"child_body:B\", \"available:A\", \"available:B\", \"consume:A|B\", \"ready:A|B\"], \"probe\": \"D7_actual_child_batch_order\", \"returned\": \"A|B\", \"status\": \"PASS\"}",
+                         "CP3 / identity / accounting / child-order probes: 7 passed"
+                     ]
+}
