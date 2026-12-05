@@ -1,0 +1,186 @@
+{
+  "status": "two_trajectories_completed",
+  "identity": {
+    "pin": "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "head": "5627edb54d65a9bcff2b9d4fb2686932c6a03499",
+    "matched_files": 64
+  },
+  "authorization": "User explicitly authorized E3-R01 plain and E3-R02 iterative child on 2026-12-05, subject to admission and balance; observation-only; no retries/substitutions.",
+  "prepared_conditions_sha256": "7c2f9c4c515fd72c63bb76e73231123739739d4bf87fcd6de57b344aa383120f",
+  "worker_overlay_hashes": {
+    "observe.py": "0cd2f155a06e36eba746d088315a62991d8f6a3431dea557434d05d8b0e7be54",
+    "broker_client.py": "e6cda78b4e3b31c4bc4b36c51c8081fce997cf0056b7f101396377244f7e77a1"
+  },
+  "records": [
+    {
+      "trajectory": "E3-R01",
+      "prepared_task": "E3-plain",
+      "broker_run_id": "broker-58a873270ccb4a3a931757332117491a",
+      "status": "completed",
+      "reason": null,
+      "cleanup": {
+        "profile_deleted": true,
+        "scratch_deleted": true,
+        "payload_grant_removed": true
+      },
+      "requests": 4
+    },
+    {
+      "trajectory": "E3-R02",
+      "prepared_task": "E3-child",
+      "broker_run_id": "broker-de34602df6e642d299193d589cc48821",
+      "status": "completed",
+      "reason": null,
+      "cleanup": {
+        "profile_deleted": true,
+        "scratch_deleted": true,
+        "payload_grant_removed": true
+      },
+      "requests": 5
+    }
+  ],
+  "active": null,
+  "observation_only": true,
+  "rootcheck_intervention": false,
+  "credential_source": "project .env OPENROUTER_API_KEY; host process only",
+  "account_admission": {
+    "available_account_usd": "2.1198018",
+    "key_limit_remaining_usd": null,
+    "required_reserved_upper_usd": "1.9697920",
+    "sufficient": true,
+    "public_prices": {
+      "openai/gpt-5": {
+        "input_per_million": "1.25000000",
+        "output_per_million": "10.00000"
+      },
+      "openai/gpt-5-mini": {
+        "input_per_million": "0.25000000",
+        "output_per_million": "2.000000"
+      }
+    },
+    "metadata_gets": 3,
+    "model_requests": 0
+  },
+  "ledger": {
+    "rates_kind": "public-prices-2026-12-05-E3",
+    "campaign_exposure_usd": "0.12573975",
+    "runs": {
+      "broker-58a873270ccb4a3a931757332117491a": {
+        "deadline": 702338.703,
+        "attempts": 4,
+        "stop_reason": null
+      },
+      "broker-de34602df6e642d299193d589cc48821": {
+        "deadline": 702504.312,
+        "attempts": 5,
+        "stop_reason": null
+      }
+    },
+    "tickets": {
+      "attempt-00001": {
+        "run_id": "broker-58a873270ccb4a3a931757332117491a",
+        "model": "openai/gpt-5",
+        "input_bound": 8521,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.031115",
+        "state": "reconciled",
+        "reported_cost_usd": "0.031115",
+        "rate_cost_usd": "0.031115"
+      },
+      "attempt-00002": {
+        "run_id": "broker-58a873270ccb4a3a931757332117491a",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 1808,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.0005145",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0005145",
+        "rate_cost_usd": "0.0005145"
+      },
+      "attempt-00003": {
+        "run_id": "broker-58a873270ccb4a3a931757332117491a",
+        "model": "openai/gpt-5",
+        "input_bound": 16001,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.02339375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.02166575",
+        "rate_cost_usd": "0.02339375"
+      },
+      "attempt-00004": {
+        "run_id": "broker-58a873270ccb4a3a931757332117491a",
+        "model": "openai/gpt-5",
+        "input_bound": 18794,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.0201725",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0165725",
+        "rate_cost_usd": "0.0201725"
+      },
+      "attempt-00005": {
+        "run_id": "broker-de34602df6e642d299193d589cc48821",
+        "model": "openai/gpt-5",
+        "input_bound": 8489,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.0160325",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0145925",
+        "rate_cost_usd": "0.0160325"
+      },
+      "attempt-00006": {
+        "run_id": "broker-de34602df6e642d299193d589cc48821",
+        "model": "openai/gpt-5",
+        "input_bound": 11526,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.01872125",
+        "state": "reconciled",
+        "reported_cost_usd": "0.01699325",
+        "rate_cost_usd": "0.01872125"
+      },
+      "attempt-00007": {
+        "run_id": "broker-de34602df6e642d299193d589cc48821",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 8503,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.001765",
+        "state": "reconciled",
+        "reported_cost_usd": "0.001765",
+        "rate_cost_usd": "0.001765"
+      },
+      "attempt-00008": {
+        "run_id": "broker-de34602df6e642d299193d589cc48821",
+        "model": "openai/gpt-5-mini",
+        "input_bound": 10676,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.0023315",
+        "state": "reconciled",
+        "reported_cost_usd": "0.0019859",
+        "rate_cost_usd": "0.0023315"
+      },
+      "attempt-00009": {
+        "run_id": "broker-de34602df6e642d299193d589cc48821",
+        "model": "openai/gpt-5",
+        "input_bound": 15937,
+        "output_bound": 8192,
+        "reserved": "0",
+        "spent": "0.01169375",
+        "state": "reconciled",
+        "reported_cost_usd": "0.00938975",
+        "rate_cost_usd": "0.01169375"
+      }
+    }
+  },
+  "preservation": {
+    "tracked_historical_files": 459,
+    "changed": [],
+    "inventory_sha256": "f5b8f9cce5d6e8787ce405a3a78ba81c05ca2baa4fa5c274a449417f0cdbcac9"
+  }
+}

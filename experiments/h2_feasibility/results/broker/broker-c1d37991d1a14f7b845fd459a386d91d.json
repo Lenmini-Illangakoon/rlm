@@ -1,0 +1,36 @@
+{
+  "run_id": "broker-c1d37991d1a14f7b845fd459a386d91d",
+  "synthetic_only": true,
+  "status": "infrastructure_failed",
+  "reason": "OSError: CreateAppContainerProfile HRESULT 0x80070002",
+  "result": null,
+  "observed_prefix": [],
+  "trace_files": {},
+  "evidence_captured": true,
+  "worker_overlay_hashes": {
+    "observe.py": "0cd2f155a06e36eba746d088315a62991d8f6a3431dea557434d05d8b0e7be54",
+    "broker_client.py": "e6cda78b4e3b31c4bc4b36c51c8081fce997cf0056b7f101396377244f7e77a1"
+  },
+  "provider_records": [],
+  "ledger": {
+    "rates_kind": "canned-not-billed",
+    "campaign_exposure_usd": "0",
+    "runs": {
+      "broker-c1d37991d1a14f7b845fd459a386d91d": {
+        "deadline": 690951.171,
+        "attempts": 0,
+        "stop_reason": "infrastructure_failed"
+      }
+    },
+    "tickets": {}
+  },
+  "cleanup": {
+    "profile_deleted": true,
+    "scratch_deleted": true,
+    "payload_grant_removed": true
+  },
+  "profile_name": "broker_client.py",
+  "scratch_path": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\h2_feasibility\\isolation-staging\\base\\run-7192edc20c754bc687c5bde7b5b62e98",
+  "protocol_version": "broker-integration-2-provider-policy",
+  "provider_policy_revision": "H2-preparation-canned-no-provider"
+}

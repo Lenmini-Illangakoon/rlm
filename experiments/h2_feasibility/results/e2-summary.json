@@ -1,0 +1,90 @@
+{
+  "conditions": [
+    {
+      "condition": "genuine_iterative_child",
+      "verified": {
+        "expected_final": true,
+        "contract_before_execution": true,
+        "one_environment_per_node": true,
+        "distinct_namespaces": true,
+        "one_actual_child": true,
+        "child_two_python_turns": true,
+        "child_feedback_delivered": true,
+        "parent_link": true,
+        "dispatch_link": true,
+        "child_metadata_retained": true,
+        "check_before_consumer": true,
+        "valid_checks_supported": true,
+        "parent_feedback_delivered": true
+      },
+      "provider_requests": 4,
+      "events": 50
+    },
+    {
+      "condition": "depth_limit_fallback",
+      "verified": {
+        "expected_final": true,
+        "contract_before_execution": true,
+        "one_environment_per_node": true,
+        "distinct_namespaces": true,
+        "no_child_instantiation": true,
+        "depth_limit_plain_dispatch": true,
+        "no_child_metadata": true
+      },
+      "provider_requests": 2,
+      "events": 25
+    },
+    {
+      "condition": "invalid_plain_return",
+      "verified": {
+        "expected_final": true,
+        "contract_before_execution": true,
+        "one_environment_per_node": true,
+        "distinct_namespaces": true,
+        "observation_precedes_consumption": true,
+        "duplicate_overwrite_consumed": true,
+        "direct_assignment_interrupted": true,
+        "generated_python_catches": true,
+        "previous_raw_reused_after_catch": true,
+        "provider_error_is_consumed_text": true,
+        "uncaught_stops_rest_of_block": true,
+        "mutation_not_rolled_back": true,
+        "feedback_reaches_root": true
+      },
+      "provider_requests": 6,
+      "events": 53
+    },
+    {
+      "condition": "invalid_child_return",
+      "verified": {
+        "expected_final": true,
+        "contract_before_execution": true,
+        "one_environment_per_node": true,
+        "distinct_namespaces": true,
+        "one_actual_child": true,
+        "child_two_python_turns": true,
+        "child_feedback_delivered": true,
+        "parent_link": true,
+        "dispatch_link": true,
+        "child_metadata_retained": true,
+        "raw_check_before_return_consumption": true,
+        "interruption_converted_to_text": true,
+        "generated_python_continues": true,
+        "parse_error_caught": true,
+        "feedback_reaches_parent": true
+      },
+      "provider_requests": 4,
+      "events": 55
+    }
+  ],
+  "identity": {
+    "pin": "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "head": "5627edb54d65a9bcff2b9d4fb2686932c6a03499",
+    "matched_files": 64
+  },
+  "preservation": {
+    "tracked_historical_files": 459,
+    "changed": [],
+    "inventory_sha256": "f5b8f9cce5d6e8787ce405a3a78ba81c05ca2baa4fa5c274a449417f0cdbcac9"
+  }
+}

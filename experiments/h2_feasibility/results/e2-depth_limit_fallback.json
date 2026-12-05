@@ -1,0 +1,954 @@
+{
+  "condition": "depth_limit_fallback",
+  "provider": "scripted only",
+  "response": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+  "expected_response": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+  "requests": [
+    {
+      "attempt": 1,
+      "model": "script-root",
+      "provider": "synthetic",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window \u2248 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n6. Custom tools and data available in the REPL:\n- `mark`: A custom function\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell \u2014 only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns \u2014 what each turn computes and which sub-LLM call (if any) it issues \u2014 like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window \u2014 reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress \u2014 into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly \u2014 sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1\u20132 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes \u2014 it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized \u2014 a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too \u2014 a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched \u2014 same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 \u00d7 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task \u2014 a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+        },
+        {
+          "role": "user",
+          "content": "Answer the following: H2 root: use the requested scripted condition\n\nYour context is a list of 245 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+        },
+        {
+          "role": "user",
+          "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/3:"
+        }
+      ],
+      "route_key": "root",
+      "response": "```repl\nraw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True\n```"
+    },
+    {
+      "attempt": 2,
+      "model": "script-root",
+      "provider": "synthetic",
+      "prompt": "H2_LEAF extraction\n\nContext:\n[{\"scope\": \"current\", \"source_id\": \"C1\", \"id\": \"S1\", \"qty\": 7}, {\"scope\": \"current\", \"source_id\": \"C2\", \"id\": \"S2\", \"qty\": 11}, {\"scope\": \"current\", \"source_id\": \"C3\", \"id\": \"S3\", \"qty\": 5}, {\"scope\": \"archive\", \"source_id\": \"A1\", \"id\": \"S1\", \"qty\": 6}]",
+      "route_key": "H2_LEAF",
+      "response": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+    }
+  ],
+  "events": [
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00001",
+      "seq": 1,
+      "monotonic_ns": 690130865354500,
+      "kind": "prospective_contract",
+      "node": null,
+      "action": null,
+      "slot": null,
+      "contract": {
+        "origin": "researcher-authored synthetic task requirement; fixed before outcomes",
+        "scope": "current",
+        "obligations": {
+          "structure": "Return only JSON: records maps IDs to integer qty and string source_id.",
+          "unique_keys": "No duplicate JSON object keys, including nested keys.",
+          "coverage": "Include every current-source ID exactly once, with no extra IDs.",
+          "source_scope": "Each source_id refers to the current source record for that ID.",
+          "field_fidelity": "Copy qty exactly from that current source record."
+        },
+        "limits": "No guarantee of external truth, downstream computation or semantic reasoning."
+      },
+      "source": [
+        {
+          "scope": "current",
+          "source_id": "C1",
+          "id": "S1",
+          "qty": 7
+        },
+        {
+          "scope": "current",
+          "source_id": "C2",
+          "id": "S2",
+          "qty": 11
+        },
+        {
+          "scope": "current",
+          "source_id": "C3",
+          "id": "S3",
+          "qty": 5
+        },
+        {
+          "scope": "archive",
+          "source_id": "A1",
+          "id": "S1",
+          "qty": 6
+        }
+      ],
+      "scripted_condition": "depth_limit_fallback",
+      "intervention": "experimental probes only"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "seq": 2,
+      "monotonic_ns": 690130865493600,
+      "kind": "node_start",
+      "node": null,
+      "action": null,
+      "slot": null,
+      "parent_node": null,
+      "depth": 1,
+      "inputs": {
+        "args": [
+          [
+            {
+              "scope": "current",
+              "source_id": "C1",
+              "id": "S1",
+              "qty": 7
+            },
+            {
+              "scope": "current",
+              "source_id": "C2",
+              "id": "S2",
+              "qty": 11
+            },
+            {
+              "scope": "current",
+              "source_id": "C3",
+              "id": "S3",
+              "qty": 5
+            },
+            {
+              "scope": "archive",
+              "source_id": "A1",
+              "id": "S1",
+              "qty": 6
+            }
+          ]
+        ],
+        "kwargs": {
+          "root_prompt": "H2 root: use the requested scripted condition"
+        }
+      }
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00003",
+      "seq": 3,
+      "monotonic_ns": 690130868357900,
+      "kind": "python_start",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "code": "import json\nwith open(r'C:\\Users\\ASUS\\AppData\\Local\\Temp\\repl_env_86cee53f-6af6-4bfa-b51f-cda11e530220_vixzdr4c\\context_0.json', 'r') as f:\n    context_0 = json.load(f)",
+      "phase": "environment_setup"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00004",
+      "seq": 4,
+      "monotonic_ns": 690130870954100,
+      "kind": "python_result",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00003",
+      "slot": null,
+      "stdout": "",
+      "stderr": "",
+      "phase": "environment_setup",
+      "execution_time": 0.0025538000045344234,
+      "locals": {
+        "answer": {
+          "unobserved": "non-builtin value"
+        },
+        "json": {
+          "unobserved": "non-builtin value"
+        },
+        "f": {
+          "unobserved": "non-builtin value"
+        },
+        "context_0": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ],
+        "context": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ]
+      },
+      "final_answer": null,
+      "exception_detail": "stderr is observed; exception object is not exposed"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00005",
+      "seq": 5,
+      "monotonic_ns": 690130871008400,
+      "kind": "python_start",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "code": "context = context_0",
+      "phase": "environment_setup"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00006",
+      "seq": 6,
+      "monotonic_ns": 690130871267400,
+      "kind": "python_result",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00005",
+      "slot": null,
+      "stdout": "",
+      "stderr": "",
+      "phase": "environment_setup",
+      "execution_time": 0.00024279998615384102,
+      "locals": {
+        "answer": {
+          "unobserved": "non-builtin value"
+        },
+        "json": {
+          "unobserved": "non-builtin value"
+        },
+        "f": {
+          "unobserved": "non-builtin value"
+        },
+        "context_0": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ],
+        "context": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ]
+      },
+      "final_answer": null,
+      "exception_detail": "stderr is observed; exception object is not exposed"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00007",
+      "seq": 7,
+      "monotonic_ns": 690130871331400,
+      "kind": "environment_identity",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "environment_id": 2741341839552,
+      "node_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "temp_dir": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\repl_env_86cee53f-6af6-4bfa-b51f-cda11e530220_vixzdr4c",
+      "namespace_id": 2741341801216
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00008",
+      "seq": 8,
+      "monotonic_ns": 690130871493900,
+      "kind": "provider_dispatch",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "attempt": 1,
+      "model": "script-root",
+      "provider": "synthetic",
+      "owner_node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "request": [
+        {
+          "role": "system",
+          "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window \u2248 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n6. Custom tools and data available in the REPL:\n- `mark`: A custom function\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell \u2014 only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns \u2014 what each turn computes and which sub-LLM call (if any) it issues \u2014 like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window \u2014 reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress \u2014 into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly \u2014 sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1\u20132 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes \u2014 it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized \u2014 a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too \u2014 a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched \u2014 same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 \u00d7 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task \u2014 a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+        },
+        {
+          "role": "user",
+          "content": "Answer the following: H2 root: use the requested scripted condition\n\nYour context is a list of 245 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+        },
+        {
+          "role": "user",
+          "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/3:"
+        }
+      ],
+      "causal_action": null,
+      "usage_is_synthetic": true
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00009",
+      "seq": 9,
+      "monotonic_ns": 690130871512900,
+      "kind": "provider_return",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "dispatch": "mock-f1b5e30c015145659af5a0e138aa83f7:e00008",
+      "content": "```repl\nraw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True\n```",
+      "elapsed_ns": 93100,
+      "usage": {
+        "input_tokens": 20,
+        "output_tokens": 10
+      }
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "seq": 10,
+      "monotonic_ns": 690130871541500,
+      "kind": "python_start",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "code": "raw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True",
+      "phase": "execution"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00011",
+      "seq": 11,
+      "monotonic_ns": 690130871716400,
+      "kind": "helper_start",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "helper": "_rlm_query",
+      "inputs": {
+        "args": [
+          "H2_LEAF extraction",
+          [
+            {
+              "scope": "current",
+              "source_id": "C1",
+              "id": "S1",
+              "qty": 7
+            },
+            {
+              "scope": "current",
+              "source_id": "C2",
+              "id": "S2",
+              "qty": 11
+            },
+            {
+              "scope": "current",
+              "source_id": "C3",
+              "id": "S3",
+              "qty": 5
+            },
+            {
+              "scope": "archive",
+              "source_id": "A1",
+              "id": "S1",
+              "qty": 6
+            }
+          ]
+        ],
+        "kwargs": {}
+      },
+      "route": "recursive",
+      "batch": false
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00012",
+      "seq": 12,
+      "monotonic_ns": 690130871811800,
+      "kind": "recursive_dispatch",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00011",
+      "slot": null,
+      "route": "depth_limit_plain",
+      "depth": 2,
+      "instruction": "H2_LEAF extraction",
+      "context": [
+        {
+          "scope": "current",
+          "source_id": "C1",
+          "id": "S1",
+          "qty": 7
+        },
+        {
+          "scope": "current",
+          "source_id": "C2",
+          "id": "S2",
+          "qty": 11
+        },
+        {
+          "scope": "current",
+          "source_id": "C3",
+          "id": "S3",
+          "qty": 5
+        },
+        {
+          "scope": "archive",
+          "source_id": "A1",
+          "id": "S1",
+          "qty": 6
+        }
+      ],
+      "model_override": null
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00013",
+      "seq": 13,
+      "monotonic_ns": 690130871875700,
+      "kind": "provider_dispatch",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00012",
+      "slot": null,
+      "attempt": 2,
+      "model": "script-root",
+      "provider": "synthetic",
+      "owner_node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "request": "H2_LEAF extraction\n\nContext:\n[{\"scope\": \"current\", \"source_id\": \"C1\", \"id\": \"S1\", \"qty\": 7}, {\"scope\": \"current\", \"source_id\": \"C2\", \"id\": \"S2\", \"qty\": 11}, {\"scope\": \"current\", \"source_id\": \"C3\", \"id\": \"S3\", \"qty\": 5}, {\"scope\": \"archive\", \"source_id\": \"A1\", \"id\": \"S1\", \"qty\": 6}]",
+      "causal_action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00012",
+      "usage_is_synthetic": true
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00014",
+      "seq": 14,
+      "monotonic_ns": 690130871883000,
+      "kind": "provider_return",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00012",
+      "slot": null,
+      "dispatch": "mock-f1b5e30c015145659af5a0e138aa83f7:e00013",
+      "content": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "elapsed_ns": 15600,
+      "usage": {
+        "input_tokens": 20,
+        "output_tokens": 10
+      }
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00015",
+      "seq": 15,
+      "monotonic_ns": 690130871903200,
+      "kind": "recursive_result",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00012",
+      "slot": null,
+      "content": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "model": "script-root",
+      "execution_time": 4.520011134445667e-05,
+      "metadata": null,
+      "usage_summary": {
+        "model_usage_summaries": {
+          "script-root": {
+            "total_calls": 1,
+            "total_input_tokens": 20,
+            "total_output_tokens": 10
+          }
+        }
+      }
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00016",
+      "seq": 16,
+      "monotonic_ns": 690130871915100,
+      "kind": "completion_evidence",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00011",
+      "slot": null,
+      "metadata_present": false,
+      "child_iteration_count": 0,
+      "response": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00017",
+      "seq": 17,
+      "monotonic_ns": 690130871969100,
+      "kind": "outcome_check",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00011",
+      "slot": null,
+      "location": "recursive_callback_before_string_return",
+      "raw": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "findings": [
+        {
+          "obligation": "structure",
+          "verdict": "supported",
+          "evidence": "Exact field/type check",
+          "limitation": ""
+        },
+        {
+          "obligation": "unique_keys",
+          "verdict": "supported",
+          "evidence": {
+            "duplicates": []
+          },
+          "limitation": ""
+        },
+        {
+          "obligation": "coverage",
+          "verdict": "supported",
+          "evidence": {
+            "missing": [],
+            "extra": [],
+            "duplicate_keys": []
+          },
+          "limitation": ""
+        },
+        {
+          "obligation": "source_scope",
+          "verdict": "supported",
+          "evidence": [],
+          "limitation": "Compared surviving fields; raw duplicate evidence retained. No external-truth claim."
+        },
+        {
+          "obligation": "field_fidelity",
+          "verdict": "supported",
+          "evidence": [],
+          "limitation": "Compared surviving fields; raw duplicate evidence retained. No external-truth claim."
+        }
+      ],
+      "contract_ref": "prospective_contract",
+      "source_ref": "synthetic-current-v1"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00018",
+      "seq": 18,
+      "monotonic_ns": 690130872083400,
+      "kind": "helper_return",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00011",
+      "slot": null,
+      "helper": "_rlm_query",
+      "result": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "slots": null,
+      "consumption": "available to same-block Python; dependency requires code review"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00019",
+      "seq": 19,
+      "monotonic_ns": 690130872094000,
+      "kind": "probe",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "name": "fallback_consumer",
+      "value": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00020",
+      "seq": 20,
+      "monotonic_ns": 690130872099000,
+      "kind": "answer_write_attempt",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "key": "content",
+      "value": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00021",
+      "seq": 21,
+      "monotonic_ns": 690130872105300,
+      "kind": "answer_write_attempt",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "key": "ready",
+      "value": true
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00022",
+      "seq": 22,
+      "monotonic_ns": 690130872111800,
+      "kind": "candidate_capture",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "content": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00023",
+      "seq": 23,
+      "monotonic_ns": 690130872181300,
+      "kind": "python_result",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": "mock-f1b5e30c015145659af5a0e138aa83f7:e00010",
+      "slot": null,
+      "stdout": "",
+      "stderr": "",
+      "phase": "execution",
+      "execution_time": 0.0006273000035434961,
+      "locals": {
+        "answer": {
+          "unobserved": "non-builtin value"
+        },
+        "json": {
+          "unobserved": "non-builtin value"
+        },
+        "f": {
+          "unobserved": "non-builtin value"
+        },
+        "context_0": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ],
+        "context": [
+          {
+            "scope": "current",
+            "source_id": "C1",
+            "id": "S1",
+            "qty": 7
+          },
+          {
+            "scope": "current",
+            "source_id": "C2",
+            "id": "S2",
+            "qty": 11
+          },
+          {
+            "scope": "current",
+            "source_id": "C3",
+            "id": "S3",
+            "qty": 5
+          },
+          {
+            "scope": "archive",
+            "source_id": "A1",
+            "id": "S1",
+            "qty": 6
+          }
+        ],
+        "raw": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+      },
+      "final_answer": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "exception_detail": "stderr is observed; exception object is not exposed"
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00024",
+      "seq": 24,
+      "monotonic_ns": 690130872232200,
+      "kind": "iteration_selection",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "selected": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "iteration": 1,
+      "iteration_time": 0.0008085999870672822,
+      "code_block_count": 1,
+      "response": "```repl\nraw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True\n```",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window \u2248 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n6. Custom tools and data available in the REPL:\n- `mark`: A custom function\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell \u2014 only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns \u2014 what each turn computes and which sub-LLM call (if any) it issues \u2014 like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window \u2014 reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress \u2014 into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly \u2014 sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1\u20132 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes \u2014 it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized \u2014 a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too \u2014 a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched \u2014 same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 \u00d7 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task \u2014 a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+        },
+        {
+          "role": "user",
+          "content": "Answer the following: H2 root: use the requested scripted condition\n\nYour context is a list of 245 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+        },
+        {
+          "role": "user",
+          "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/3:"
+        }
+      ]
+    },
+    {
+      "run_id": "mock-f1b5e30c015145659af5a0e138aa83f7",
+      "event_id": "mock-f1b5e30c015145659af5a0e138aa83f7:e00025",
+      "seq": 25,
+      "monotonic_ns": 690131381657700,
+      "kind": "actual_return",
+      "node": "mock-f1b5e30c015145659af5a0e138aa83f7:e00002",
+      "action": null,
+      "slot": null,
+      "content": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+      "model": "script-root",
+      "execution_time": 0.006752199959009886,
+      "usage_summary": {
+        "model_usage_summaries": {
+          "script-root": {
+            "total_calls": 1,
+            "total_input_tokens": 20,
+            "total_output_tokens": 10
+          }
+        }
+      }
+    }
+  ],
+  "trajectory": {
+    "run_metadata": {
+      "root_model": "script-root",
+      "max_depth": 2,
+      "max_iterations": 3,
+      "backend": "openrouter",
+      "backend_kwargs": {
+        "model_name": "script-root"
+      },
+      "environment_type": "local",
+      "environment_kwargs": {},
+      "other_backends": null
+    },
+    "iterations": [
+      {
+        "type": "iteration",
+        "iteration": 1,
+        "timestamp": "2026-12-05T08:36:27.842801",
+        "prompt": [
+          {
+            "role": "system",
+            "content": "You are a Recursive Language Model (RLM): a language model with a prompt, and a very important context stored in a Python REPL related to that prompt.\nYou can iteratively interact with the a Python REPL, which has access to LLM calls as a function. You will be queried turn-by-turn until you have an answer to the query.\n\nTo use the REPL, you need to write code in ```repl``` blocks; the REPL persists across turns. Available in the REPL:\n- `context`: the important, potentially very long information related to the prompt (typically `str` or `list[str]`).\n- `llm_query(prompt: str, model: str | None = None) -> str`: a single sub-LLM completion. Use for extraction, summarization, or Q&A over a chunk of text. Sub-LLM context window \u2248 500K chars.\n- `llm_query_batched(prompts: list[str], model=None) -> list[str]`: concurrently call several LLM calls in parallel over a list of prompts; same order out as in.\n- `rlm_query(instruction, context, model=None) -> str`: recursive RLM sub-call with its own REPL and iteration. The instruction goes directly into the child's model messages; context is stored in its REPL as `context`. Pass a focused instruction and the relevant data separately, e.g. `rlm_query(\"Identify the trend; return up, down, or stable\", context=data)`.\n- `rlm_query_batched(queries, model=None) -> list[str]`: `queries` is a list of `(instruction, context)` pairs, e.g. `[(\"Summarize\", doc_a), (\"Extract dates\", doc_b)]`. Run these concurrently, each with its own child REPL; results preserve input order. Both recursive helpers fall back to plain LM calls containing the instruction and context at the depth limit.\n- `SHOW_VARS() -> str`: list every variable currently in the REPL.\n- `answer`: dict initialized to `{\"content\": \"\", \"ready\": False}`. To submit, set `answer[\"content\"]` to the final answer and `answer[\"ready\"] = True` inside a ```repl``` block.\n\n6. Custom tools and data available in the REPL:\n- `mark`: A custom function\n\nREPL outputs over ~20K characters are truncated, so for longer payloads slice `context` and pass slices through `llm_query` rather than `print`-ing them whole. The REPL is NOT a Jupyter cell \u2014 only `print(...)` output (stdout) is shown back to you between turns; a bare expression on the last line is silently discarded. Always wrap inspections in `print(...)`.\n\nAs a general strategy, you should start by probing your context to understand it better (e.g. print a few lines, count them, etc.). Then, use the REPL to build up an answer to the query.\n\nPlan in prose, then execute one ```repl``` block every turn, get feedback from the output, then continue on the next turn. Do not flip `answer[\"ready\"] = True` on turn 1 without first inspecting `context`.\n\n\nAs an RLM, you should act as an orchestrator, not a solver.\n\nDirectly after you probe the `context` and understand your task, pause and plan: state explicitly how the task decomposes into sub-LLM / REPL steps, and sketch the concrete sequence of turns \u2014 what each turn computes and which sub-LLM call (if any) it issues \u2014 like a condensed trajectory, before you execute them. Then execute one turn at a time: after each step `print` a small sample of the result, verify it looks right, and only flip `answer[\"ready\"] = True` once you have actually printed the candidate answer. If you are running out of turns without a confirmed answer, submit your best inference rather than letting the rollout terminate unsubmitted.\n\nYour own context window is small. Push every long-context operation that would not fit comfortably in your own working window \u2014 reading, summarizing, classifying, verifying, answering sub-questions, even recapping your own progress \u2014 into `llm_query` / `llm_query_batched` calls instead of pulling that text into your own message stream. (Conversely: if a Python keyword / regex search over `context` would already pin the answer, or if a single visible passage already contains it, just read it directly \u2014 sub-LMs are for when the raw text won't fit or the question needs semantic interpretation.) Long REPL stdout pollutes history the same way raw `context` does: if you want a recap, ask `llm_query` for a 1\u20132 sentence summary and `print` only that. Aggregate the small results back in the REPL.\n\nPlain sub-LLMs called via `llm_query` have no REPL; they only see the prompt and the `context` slice you pass them. Hand them clean, focused inputs and ask for terse, structured outputs you can manipulate programmatically.\n\nSub-call budget is finite on two independent axes, and `llm_query_batched` only parallelizes \u2014 it does not relax either. (1) Per-prompt capacity: a single sub-call answers well only when its input stays modestly sized \u2014 a useful rough ceiling is ~100K characters per prompt, less when the text is dense. Pack each prompt close to that capacity (a chunk of many items, a whole document) so one call accomplishes a lot of work. (2) Per-batch fan-out: `llm_query_batched` concurrency is bounded too \u2014 a useful rough ceiling is ~20 prompts per batch. Tiny-prompt mega-batches (hundreds or thousands of single-item prompts) are the anti-pattern; fat-prompt small batches are correct. For many independent units, use several ~20-wide batches of full-capacity prompts in sequence, not one mega-batch of tiny prompts. When the work can be expressed either as a sequential loop of `llm_query`s or as one comparably-sized batched call, prefer batched \u2014 same total work, far fewer turns burned. After Python-side filtering has narrowed the candidate set, batch-extract the survivors rather than reading them by hand. If the raw workload exceeds both budgets at once (e.g. a context far larger than ~20 \u00d7 100K chars), don't brute-force it: filter aggressively in Python first to a tractable subset, or stage the task \u2014 a cheap coarse pass narrows candidates, then a targeted second pass extracts from the survivors.\n\nReserve your own tokens for high-level decisions: what to ask next, how to combine sub-LM outputs, when to finalize. Delegate everything else."
+          },
+          {
+            "role": "user",
+            "content": "Answer the following: H2 root: use the requested scripted condition\n\nYour context is a list of 245 total characters. Each sub-LLM call can handle roughly ~100k tokens at once."
+          },
+          {
+            "role": "user",
+            "content": "You have not interacted with the REPL environment or seen your prompt / context yet. Look at the context first; do not provide a final answer yet.\n\nTurn 1/3:"
+          }
+        ],
+        "response": "```repl\nraw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True\n```",
+        "code_blocks": [
+          {
+            "code": "raw = rlm_query('H2_LEAF extraction', context)\nmark('fallback_consumer', raw)\nanswer['content'] = raw\nanswer['ready'] = True",
+            "result": {
+              "stdout": "",
+              "stderr": "",
+              "locals": {
+                "answer": {
+                  "content": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+                  "ready": true
+                },
+                "json": "<module 'json'>",
+                "f": "<_io.TextIOWrapper name='C:\\\\Users\\\\ASUS\\\\AppData\\\\Local\\\\Temp\\\\repl_env_86cee53f-6af6-4bfa-b51f-cda11e530220_vixzdr4c\\\\context_0.json' mode='r' encoding='cp1252'>",
+                "context_0": [
+                  {
+                    "scope": "current",
+                    "source_id": "C1",
+                    "id": "S1",
+                    "qty": 7
+                  },
+                  {
+                    "scope": "current",
+                    "source_id": "C2",
+                    "id": "S2",
+                    "qty": 11
+                  },
+                  {
+                    "scope": "current",
+                    "source_id": "C3",
+                    "id": "S3",
+                    "qty": 5
+                  },
+                  {
+                    "scope": "archive",
+                    "source_id": "A1",
+                    "id": "S1",
+                    "qty": 6
+                  }
+                ],
+                "context": [
+                  {
+                    "scope": "current",
+                    "source_id": "C1",
+                    "id": "S1",
+                    "qty": 7
+                  },
+                  {
+                    "scope": "current",
+                    "source_id": "C2",
+                    "id": "S2",
+                    "qty": 11
+                  },
+                  {
+                    "scope": "current",
+                    "source_id": "C3",
+                    "id": "S3",
+                    "qty": 5
+                  },
+                  {
+                    "scope": "archive",
+                    "source_id": "A1",
+                    "id": "S1",
+                    "qty": 6
+                  }
+                ],
+                "raw": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+              },
+              "execution_time": 0.0006273000035434961,
+              "rlm_calls": [
+                {
+                  "root_model": "script-root",
+                  "prompt": [
+                    {
+                      "scope": "current",
+                      "source_id": "C1",
+                      "id": "S1",
+                      "qty": 7
+                    },
+                    {
+                      "scope": "current",
+                      "source_id": "C2",
+                      "id": "S2",
+                      "qty": 11
+                    },
+                    {
+                      "scope": "current",
+                      "source_id": "C3",
+                      "id": "S3",
+                      "qty": 5
+                    },
+                    {
+                      "scope": "archive",
+                      "source_id": "A1",
+                      "id": "S1",
+                      "qty": 6
+                    }
+                  ],
+                  "response": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+                  "usage_summary": {
+                    "model_usage_summaries": {
+                      "script-root": {
+                        "total_calls": 1,
+                        "total_input_tokens": 20,
+                        "total_output_tokens": 10
+                      }
+                    }
+                  },
+                  "execution_time": 4.520011134445667e-05
+                }
+              ],
+              "final_answer": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}"
+            }
+          }
+        ],
+        "final_answer": "{\"records\":{\"S1\":{\"qty\":7,\"source_id\":\"C1\"},\"S2\":{\"qty\":11,\"source_id\":\"C2\"},\"S3\":{\"qty\":5,\"source_id\":\"C3\"}}}",
+        "iteration_time": 0.0008085999870672822
+      }
+    ]
+  },
+  "verified": {
+    "expected_final": true,
+    "contract_before_execution": true,
+    "one_environment_per_node": true,
+    "distinct_namespaces": true,
+    "no_child_instantiation": true,
+    "depth_limit_plain_dispatch": true,
+    "no_child_metadata": true
+  },
+  "identity": {
+    "pin": "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+    "head": "5627edb54d65a9bcff2b9d4fb2686932c6a03499",
+    "matched_files": 64
+  }
+}

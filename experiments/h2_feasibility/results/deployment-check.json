@@ -1,0 +1,21 @@
+{
+  "kind": "canned deployment check, not E3",
+  "live_requests": 0,
+  "checks": {
+    "completed": true,
+    "all_cleanup": true,
+    "routing": true,
+    "every_request_accounted": true,
+    "researcher_read_denied": true,
+    "depth_fallback": true,
+    "two_environment_identities": true
+  },
+  "record_path": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\h2_feasibility\\results\\broker\\broker-7b165b51b5684f709e886a68a052308e.json",
+  "status": "completed",
+  "reason": null,
+  "preservation": {
+    "tracked_historical_files": 459,
+    "changed": [],
+    "inventory_sha256": "f5b8f9cce5d6e8787ce405a3a78ba81c05ca2baa4fa5c274a449417f0cdbcac9"
+  }
+}
