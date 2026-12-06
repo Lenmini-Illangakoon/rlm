@@ -1,0 +1,119 @@
+{
+  "study": "H2 mini-POC development verification",
+  "client_date": "2026-12-06",
+  "python": "3.12.4",
+  "development_base": "1f73e3cdcde91779240d99541bc8d6477695b573",
+  "frozen_reference": "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+  "runtime_sha256": {
+    "rlm/core/rlm.py": "04c9ed6e0ff1f2b11a75097baf2fcd5a7c6849bff319af2deb1bc5f76fd410be",
+    "rlm/environments/local_repl.py": "b4394ff1f0e7dbb68808bd1f82fdcd539150d22b287fcd1493c0916478dec95d",
+    "rlm/rootcheck/hooks.py": "fc3a01020af4371439cf24d8eaedce1228bf747a0cddc6bee8409e4eb6251c8b",
+    "rlm/rootcheck/runtime.py": "44596c65e4686fc07b850029c1f4d32177b2ef43fa50aef67a282124cc902aec",
+    "rlm/rootcheck/validation.py": "6ef4bb57842a99c1d9eb74e702433b8cd43270c0adccc468b9118bbcfc9026b8",
+    "rlm/rootcheck/__init__.py": "babf1fcfea72f03ff7fddfba21c11f5d9b3b646368bd8574e4c3a60145c7152a"
+  },
+  "live_requests": 0,
+  "cases": [
+    {
+      "name": "plain-repair",
+      "artifact": "results/plain-repair.json",
+      "response": "{\"selected\": [\"SH-012\", \"SH-009\", \"SH-005\"], \"total\": 99}",
+      "scripted_requests": 5,
+      "verdicts": [
+        "mismatch",
+        "supported"
+      ],
+      "feedback": [
+        "delivered_to_client",
+        "delivered_to_client"
+      ],
+      "nodes": 1
+    },
+    {
+      "name": "baseline-matched-repair",
+      "artifact": "results/baseline-matched-repair.json",
+      "response": "{\"selected\": [\"SH-012\", \"SH-009\", \"SH-005\"], \"total\": 99}",
+      "scripted_requests": 5,
+      "verdicts": [],
+      "feedback": [],
+      "nodes": 0
+    },
+    {
+      "name": "child-return-repair",
+      "artifact": "results/child-return-repair.json",
+      "response": "{\"selected\": [\"SH-012\", \"SH-009\", \"SH-005\"], \"total\": 99}",
+      "scripted_requests": 7,
+      "verdicts": [
+        "mismatch",
+        "supported"
+      ],
+      "feedback": [
+        "delivered_to_client",
+        "delivered_to_client"
+      ],
+      "nodes": 3
+    },
+    {
+      "name": "invalid-reuse",
+      "artifact": "results/invalid-reuse.json",
+      "response": "done",
+      "scripted_requests": 4,
+      "verdicts": [
+        "mismatch",
+        "mismatch"
+      ],
+      "feedback": [
+        "delivered_to_client",
+        "delivered_to_client"
+      ],
+      "nodes": 1
+    },
+    {
+      "name": "direct-final-before-feedback",
+      "artifact": "results/direct-final-before-feedback.json",
+      "response": "done",
+      "scripted_requests": 1,
+      "verdicts": [
+        "mismatch"
+      ],
+      "feedback": [
+        "not_delivered_loop_closed"
+      ],
+      "nodes": 1
+    },
+    {
+      "name": "fresh-mixed-64-supported",
+      "artifact": "results/fresh-mixed-64-supported.json",
+      "response": "{\"selected\": [\"SH-063\", \"SH-062\", \"SH-060\"], \"total\": 576}",
+      "scripted_requests": 3,
+      "verdicts": [
+        "supported"
+      ],
+      "feedback": [
+        "delivered_to_client"
+      ],
+      "nodes": 1
+    },
+    {
+      "name": "fresh-ambiguous-24",
+      "artifact": "results/fresh-ambiguous-24.json",
+      "response": "done",
+      "scripted_requests": 3,
+      "verdicts": [
+        "unresolved"
+      ],
+      "feedback": [
+        "delivered_to_client"
+      ],
+      "nodes": 1
+    }
+  ],
+  "historical_preservation": {
+    "tracked_historical_files": 459,
+    "changed": [],
+    "inventory_sha256": "f5b8f9cce5d6e8787ce405a3a78ba81c05ca2baa4fa5c274a449417f0cdbcac9"
+  },
+  "literature_sha256_unchanged": "36078e52de148fcbd6727e46363a0cd0ab87dde9996fa768db25f7dbf3c40d69",
+  "comparison": "Matched scripted repair succeeds with RootCheck enabled and disabled. The parser solves supported tasks without a model. These are compatibility/conformance results, not autonomous repair effectiveness or generalization evidence.",
+  "limits": "Advisory checks; explicit outcomes only; CP3 after consumption; no H5 gate. Ambiguous latest source/unsupported semantics remain unresolved. Natural execution and held-out effectiveness evaluation remain future work."
+}

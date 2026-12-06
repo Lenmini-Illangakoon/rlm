@@ -26,6 +26,8 @@ from rlm.environments.local_execution import (
     releases_execution,
     serialized_execution,
 )
+from rlm.rootcheck import RootCheck
+from rlm.rootcheck.hooks import checked_delegation, checked_python
 from rlm.utils.prompts import format_rlm_query
 
 
@@ -168,6 +170,8 @@ class LocalREPL(NonIsolatedEnv):
         custom_sub_tools: dict[str, Any] | None = None,
         compaction: bool = False,
         max_concurrent_subcalls: int = 4,
+        rootcheck: RootCheck | None = None,
+        rootcheck_child_enabled: bool = False,
         **kwargs,
     ):
         super().__init__(
@@ -177,6 +181,12 @@ class LocalREPL(NonIsolatedEnv):
             **kwargs,
         )
 
+        self.rootcheck = rootcheck
+        self.rootcheck_child_enabled = rootcheck_child_enabled
+        self.rootcheck_block: dict | None = None
+        self.rootcheck_namespace: dict = {}
+        if rootcheck is not None and custom_tools and "declare_outcome" in custom_tools:
+            raise ValueError("declare_outcome is reserved when RootCheck is configured")
         self.lm_handler_address = lm_handler_address
         self.subcall_fn = subcall_fn  # Callback for recursive RLM calls (depth > 1 support)
         self.original_cwd = os.getcwd()
@@ -232,6 +242,8 @@ class LocalREPL(NonIsolatedEnv):
         self.globals["llm_query_batched"] = self._llm_query_batched
         self.globals["rlm_query"] = self._rlm_query
         self.globals["rlm_query_batched"] = self._rlm_query_batched
+        if self.rootcheck is not None:
+            self.globals["declare_outcome"] = self.declare_outcome
 
         # The model marks completion via ``answer["ready"] = True``; the
         # custom dict captures the content as soon as that happens so we
@@ -262,6 +274,7 @@ class LocalREPL(NonIsolatedEnv):
             return "No variables created yet. Use ```repl``` blocks to create variables."
         return f"Available variables: {available}"
 
+    @checked_delegation("plain")
     @releases_execution
     def _llm_query(self, prompt: str, model: str | None = None) -> str:
         """Query the LM with a single plain completion (no REPL, no recursion).
@@ -300,6 +313,8 @@ class LocalREPL(NonIsolatedEnv):
         Returns:
             List of responses in the same order as input prompts.
         """
+        if self.rootcheck is not None and self.rootcheck.enabled:
+            raise ValueError("RootCheck mini-POC supports sequential single calls, not batches")
         if not self.lm_handler_address:
             return ["Error: No LM handler configured"] * len(prompts)
         try:
@@ -319,6 +334,7 @@ class LocalREPL(NonIsolatedEnv):
         except Exception as e:
             return [f"Error: LM query failed - {e}"] * len(prompts)
 
+    @checked_delegation("recursive")
     @releases_execution
     def _rlm_query(
         self, instruction: str, context: str | list | dict, model: str | None = None
@@ -365,6 +381,8 @@ class LocalREPL(NonIsolatedEnv):
         Returns:
             List of responses in the same order as input queries.
         """
+        if self.rootcheck is not None and self.rootcheck.enabled:
+            raise ValueError("RootCheck mini-POC supports sequential single calls, not batches")
         if self.subcall_fn is not None:
             # For 0 or 1 queries, no need for thread pool overhead
             if len(queries) <= 1:
@@ -529,6 +547,9 @@ class LocalREPL(NonIsolatedEnv):
 
     def _restore_scaffold(self) -> None:
         """Restore scaffold names after execution so overwrites (e.g. context = 'x') don't persist."""
+        if self.rootcheck is not None:
+            self.globals["declare_outcome"] = self.declare_outcome
+            self.locals.pop("declare_outcome", None)
         for name in RESERVED_TOOL_NAMES:
             if name == "llm_query":
                 self.globals["llm_query"] = self._llm_query
@@ -560,7 +581,31 @@ class LocalREPL(NonIsolatedEnv):
             elif name == "history" and self.compaction:
                 self.locals["history"] = self._compaction_history
 
+    def declare_outcome(
+        self, contract: str, variable: str, *, inputs, replaces: str | None = None
+    ) -> None:
+        """CP1/CP3: bind a new named Python result before its assignment in this block."""
+        if self.rootcheck is None or not self.rootcheck.enabled:
+            return
+        if (
+            self.rootcheck_block is None
+            or not variable.isidentifier()
+            or variable in self.rootcheck_namespace
+            or any(name == variable for name, _ in self.rootcheck_block["declarations"])
+        ):
+            raise ValueError(
+                "Declare a new result variable before assignment inside a Python block"
+            )
+        action = self.rootcheck.begin(
+            contract,
+            "python",
+            {"context": inputs, "code": self.rootcheck_block["code"], "variable": variable},
+            replaces=replaces,
+        )
+        self.rootcheck_block["declarations"].append((variable, action))
+
     @serialized_execution
+    @checked_python
     def execute_code(self, code: str) -> REPLResult:
         """Execute code in the persistent namespace and return result."""
         start_time = time.perf_counter()
@@ -575,6 +620,8 @@ class LocalREPL(NonIsolatedEnv):
         ):
             try:
                 combined = {**self.globals, **self.locals}
+                if self.rootcheck_block is not None:
+                    self.rootcheck_namespace = combined
                 exec(code, combined, combined)
 
                 # Update locals with new variables

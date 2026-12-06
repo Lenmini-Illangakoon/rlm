@@ -18,6 +18,8 @@ from rlm.core.types import (
 )
 from rlm.environments import BaseEnv, SupportsPersistence, get_environment
 from rlm.logger import RLMLogger, VerbosePrinter
+from rlm.rootcheck import RootCheck
+from rlm.rootcheck.hooks import checked_completion, feedback_context
 from rlm.utils.exceptions import (
     BudgetExceededError,
     CancellationError,
@@ -88,6 +90,7 @@ class RLM:
         stream: bool = False,
         on_token: Callable[[str], None] | None = None,
         experimental_spec_ptc: bool = False,
+        rootcheck: RootCheck | None = None,
     ):
         """
         Args:
@@ -128,7 +131,20 @@ class RLM:
                 Implies stream=True.
             experimental_spec_ptc: Experimental speculative LM/recursive tool calls in LocalREPL.
                 Defaults to False; requires Python 3.12+, the spec-ptc extra, and real streaming.
+            rootcheck: Optional advisory H2 outcome checker. Enabled scope requires sequential,
+                nonpersistent, nonspeculative LocalREPL execution.
         """
+        self.rootcheck = rootcheck
+        if rootcheck is not None and rootcheck.enabled:
+            if (
+                environment != "local"
+                or persistent
+                or experimental_spec_ptc
+                or max_concurrent_subcalls != 1
+            ):
+                raise ValueError(
+                    "RootCheck mini-POC requires local, nonpersistent, nonspeculative execution with max_concurrent_subcalls=1"
+                )
         # Sampling args plumbed into backend_kwargs / other_backend_kwargs
         # before the clients are constructed, so they reach the chat-completions
         # call (e.g. temperature, top_p, max_tokens, seed). ``sampling_args``
@@ -316,6 +332,9 @@ class RLM:
             env_kwargs["lm_handler_address"] = (lm_handler.host, lm_handler.port)
             env_kwargs["context_payload"] = prompt
             env_kwargs["depth"] = self.depth + 1  # Environment depth is RLM depth + 1
+            if self.rootcheck is not None and self.rootcheck.enabled:
+                env_kwargs["rootcheck"] = self.rootcheck
+                env_kwargs["rootcheck_child_enabled"] = self.depth + 1 < self.max_depth
             # For environments that support recursive RLM calls, pass the subcall
             # callback when max_depth > 1. local/ipython invoke it in-process;
             # docker invokes it via its host-side proxy (/rlm_query endpoints).
@@ -375,6 +394,8 @@ class RLM:
         )
         if self.user_prologue:
             message_history.append({"role": "user", "content": self.user_prologue})
+        if self.rootcheck is not None and self.rootcheck.enabled:
+            message_history.append({"role": "user", "content": self.rootcheck.instructions()})
         if self.compaction:
             message_history[0]["content"] += (
                 "\n\nThe full conversation history (trajectory segments and any summaries) "
@@ -382,6 +403,7 @@ class RLM:
             )
         return message_history
 
+    @checked_completion
     def completion(
         self, prompt: str | dict[str, Any], root_prompt: str | None = None
     ) -> RLMChatCompletion:
@@ -749,7 +771,12 @@ class RLM:
             else nullcontext()
         )
         with turn as speculation:
-            response = self._get_response(prompt, lm_handler, speculation)
+            with feedback_context(self, prompt) as checked_prompt:
+                response = self._get_response(checked_prompt, lm_handler, speculation)
+            if checked_prompt is not prompt:
+                prompt[:] = (
+                    checked_prompt  # Retain the actual delivered feedback in this node's history.
+                )
             code_block_strs = find_code_blocks(response)
             code_blocks = []
 
@@ -775,12 +802,13 @@ class RLM:
                 "content": "Please provide a final answer to the user's question based on the information provided.",
             }
         ]
-        response = lm_handler.completion(current_prompt)
+        with feedback_context(self, current_prompt) as checked_prompt:
+            response = lm_handler.completion(checked_prompt)
 
         if self.logger:
             self.logger.log(
                 RLMIteration(
-                    prompt=current_prompt,
+                    prompt=checked_prompt,
                     response=response,
                     final_answer=response,
                     code_blocks=[],
@@ -918,6 +946,7 @@ class RLM:
 
         # Spawn a child RLM with its own LocalREPL
         child = RLM(
+            rootcheck=self.rootcheck,
             backend=self.backend,
             backend_kwargs=child_backend_kwargs,
             environment=self.environment_type,

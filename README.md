@@ -39,6 +39,9 @@ We now also include a [verifiers](https://github.com/PrimeIntellect-ai/verifiers
 > [!NOTE]
 > This repository contains inference code for RLMs with support for various sandbox environments. Open-source contributions are welcome. This repository is maintained by the authors of the paper from the MIT OASYS lab.
 
+The optional [RootCheck H2 mini-POC](docs/rootcheck-mini-poc.md) adds explicit
+source-grounded outcome checks and feedback to sequential LocalREPL execution.
+
 ## Quick Setup
 > [!NOTE]
 > `rlms` requires **Python 3.11 or later**.
