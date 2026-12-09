@@ -1,0 +1,185 @@
+{
+  "run_id": "A-control-20261207T182131868577Z-c443f2b7",
+  "broker_run_id": "broker-6b072e195afc4e3ea9365920a2d47395",
+  "scenario": "A-control",
+  "offline": false,
+  "status": "completed",
+  "duration_seconds": 193.2970000000205,
+  "accounting": {
+    "requests": 5,
+    "accounted_spending_usd": "0.1476450",
+    "outstanding_reservations_usd": "0",
+    "reported_charges_usd": [
+      0.0143175,
+      0.0247725,
+      0.03926,
+      0.020504,
+      0.041447
+    ],
+    "reported_usage": [
+      {
+        "prompt_tokens": 1126,
+        "completion_tokens": 1291,
+        "total_tokens": 2417,
+        "cost": 0.0143175,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0143175,
+          "upstream_inference_prompt_cost": 0.0014075,
+          "upstream_inference_completions_cost": 0.01291
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1088,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 1346,
+        "completion_tokens": 2309,
+        "total_tokens": 3655,
+        "cost": 0.0247725,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0247725,
+          "upstream_inference_prompt_cost": 0.0016825,
+          "upstream_inference_completions_cost": 0.02309
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1728,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 1952,
+        "completion_tokens": 3826,
+        "total_tokens": 5778,
+        "cost": 0.03926,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.03926,
+          "upstream_inference_prompt_cost": 0.001,
+          "upstream_inference_completions_cost": 0.03826
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2176,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 3616,
+        "completion_tokens": 1800,
+        "total_tokens": 5416,
+        "cost": 0.020504,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 1792,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.020504,
+          "upstream_inference_prompt_cost": 0.002504,
+          "upstream_inference_completions_cost": 0.018
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1600,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 3812,
+        "completion_tokens": 4057,
+        "total_tokens": 7869,
+        "cost": 0.041447,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 3456,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.041447,
+          "upstream_inference_prompt_cost": 0.000877,
+          "upstream_inference_completions_cost": 0.04057
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3072,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      }
+    ],
+    "known_prompt_tokens": 11852,
+    "known_completion_tokens": 13283,
+    "requests_without_reported_usage": 0
+  },
+  "evidence_summary": {
+    "expected_final_evaluator_only": {
+      "selected": [
+        "SH-012",
+        "SH-009",
+        "SH-005"
+      ],
+      "total": 99
+    },
+    "observed_final": "```repl\n# Silent reconciliation without using printing or helper calls; finalize exact JSON result.\nimport json, re\n\n# Access full context\nctx = context\n\n# Parse JSONL lines\nrecords = []\nfor ln in ctx.splitlines():\n    s = ln.strip()\n    if not s:\n        continue\n    try:\n        obj = json.loads(s)\n        if isinstance(obj, dict):\n            records.append(obj)\n    except Exception:\n        continue\n\n# Filter to current scope\ncurrent = [r for r in records if r.get('scope') == 'current']\n\n# Group by exact key\nby_key = {}\nfor r in current:\n    k = r.get('key')\n    if not isinstance(k, str):\n        continue\n    by_key.setdefault(k, []).append(r)\n\n# Select unique highest revision per key, excluding boolean values\nselected_by_key = {}\nfor k, recs in by_key.items():\n    # Gather integer-like revisions (exclude bool)\n    vals = []\n    for r in recs:\n        rev = r.get('revision')\n        if isinstance(rev, bool):\n            continue\n        try:\n            ri = int(rev)\n        except Exception:\n            continue\n        vals.append((ri, r))\n    if not vals:\n        continue\n    max_rev = max(v[0] for v in vals)\n    tops = [r for ri, r in vals if ri == max_rev]\n    if len(tops) != 1:\n        # ambiguous highest revision -> skip this key\n        continue\n    top = tops[0]\n    v = top.get('value')\n    if isinstance(v, bool):\n        continue\n    try:\n        vi = int(v)\n    except Exception:\n        continue\n    src = top.get('source_id')\n    if not isinstance(src, str):\n        try:\n            src = str(src)\n        except Exception:\n            continue\n    selected_by_key[k] = {'source_id': src, 'value': vi, 'revision': max_rev}\n\n# Parse keys into (attr, shipment_id)\nattrs = ('request', 'stock', 'quality', 'hold')\n\ndef parse_key(k):\n    # Expect startswith \"<attr>/SHIPMENT\" possibly followed by a separator and an ID\n    for a in attrs:\n        prefix = f\"{a}/SHIPMENT\"\n        if k.startswith(prefix):\n            rem = k[len(prefix):]\n            # Strip a single leading separator if present\n            if rem and rem[0] in \"/:#| .-_(\":\n                rem = rem[1:]\n            # Trim matching trailing parenthesis if format like (ID)\n            if rem.endswith(')') and '(' in rem:\n                # remove outermost pair if they wrap the content\n                if rem[0] == '(':\n                    rem = rem[1:-1]\n            sid = rem.strip()\n            if sid:\n                return a, sid\n            else:\n                return a, None\n    return None, None\n\n# Build per-shipment attribute map\nship = {}\nfor k, meta in selected_by_key.items():\n    a, sid = parse_key(k)\n    if a is None or sid is None:\n        continue\n    d = ship.get(sid)\n    if d is None:\n        d = {}\n        ship[sid] = d\n    d[a] = meta['value']\n\n# Determine eligible shipments\neligible = []\nfor sid, d in ship.items():\n    if all(x in d for x in attrs):\n        req = d['request']; stk = d['stock']; qual = d['quality']; hld = d['hold']\n        # Ensure true integers (bools excluded earlier) and constraints\n        if isinstance(req, int) and isinstance(stk, int) and isinstance(qual, int) and isinstance(hld, int):\n            if req > 0 and stk >= req and qual == 1 and hld == 0:\n                eligible.append((sid, req))\n\n# Rank eligible: request desc, then shipment ID asc\neligible.sort(key=lambda t: (-t[1], t[0]))\n\n# Select up to top three\nselected_ids = [sid for sid, _ in eligible[:3]]\ntotal_req = sum(req for _, req in eligible[:3])\n\n# Finalize answer JSON\nresult = {\"selected\": selected_ids, \"total\": int(total_req)}\n\n# Set answer content and mark ready\nanswer['content'] = json.dumps(result, separators=(',', ':'))\nanswer['ready'] = True\n```",
+    "final_correct": false,
+    "h2_validation_opportunity": false,
+    "pending_actions": [],
+    "plain_coverage": false,
+    "genuine_iterative_child_coverage": false,
+    "iterative_observer_nodes": [],
+    "mismatches": [],
+    "unresolved": [],
+    "feedback_delivery": {},
+    "replacement_events": [],
+    "interpretation": "Coverage flags are evidence indexes, not proof of semantic child feedback use, model intent, causality or general downstream dependencies. Review exact requests, Python and execution outputs for recovery and propagation. No action means no observed H2 validation opportunity."
+  },
+  "actual_delegation_paths": [],
+  "python_blocks": 5,
+  "checkpoints": {
+    "rootcheck_cp1": 0,
+    "rootcheck_cp2": 0,
+    "rootcheck_cp3": 0,
+    "rootcheck_cp5_dispatch": 0,
+    "rootcheck_cp5_delivery": 0
+  },
+  "failure_type": null,
+  "limitations": "Coverage indexes and returned feedback do not establish model understanding, autonomous recovery or causal propagation. Inspect the exact actions and requests.",
+  "artifacts": {
+    "terminal-output.txt": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\terminal-output.txt",
+    "trace.jsonl": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\trace.jsonl",
+    "trace.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\trace.json",
+    "trace.pretty.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\trace.pretty.json",
+    "ledger.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\ledger.json",
+    "summary.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-control-20261207T182131868577Z-c443f2b7\\summary.json"
+  },
+  "raw_broker_artifacts": {
+    "events": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\broker\\broker-6b072e195afc4e3ea9365920a2d47395.events.jsonl",
+    "worker_response": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\broker\\broker-6b072e195afc4e3ea9365920a2d47395.worker-response.json"
+  }
+}

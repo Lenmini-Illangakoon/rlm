@@ -1,0 +1,48 @@
+SCENARIO A-CONTROL LIVE EXECUTION SUMMARY
+
+1. Run identification
+- A-control-20261207T182131868577Z-c443f2b7: live, operationally completed; RootCheck disabled.
+- Task: reconcile 12 shipments from 99 synthetic JSONL records, selecting current/latest evidence and the top three eligible shipments.
+- Configured root GPT-5; delegates/fallback GPT-5-mini; medium reasoning. Only GPT-5 was requested/returned.
+
+2. Execution strategy
+- Independent selection: four root iterations plus one default-answer request; no child, plain helper or depth-limit fallback executed.
+- Turns 1-3 attempted Python inspection/parsing. Turn 2 included rlm_query(..., outcome='manifest'), but an earlier error prevented reaching it.
+- Turn 4 returned inability prose. _default_answer then returned Python as text, without executing it (e00032-e00036).
+
+3. Key observations
+- All three execution blocks failed with NoneType-call errors (e00013/e00019/e00025); generated globals() is disabled in LocalREPL. No computed manifest or selection survived.
+- Ordinary error feedback reached subsequent requests, but recovery failed. The model's claim that printing/helper calls were blocked was not independently established.
+- These execution errors are distinct from incorrect returned H2 outcomes. The final code also assumes literal '/SHIPMENT' keys, unlike actual '/SH-...' keys; it remained unexecuted.
+
+4. RootCheck involvement
+- Runtime identity confirms disabled validation (e00001). Ledger: zero actions/nodes, validation_enabled=false.
+- No active contract binding, validation, coverage findings or feedback; CP1/CP2/CP3/CP5 counts all zero.
+- Static contract guidance, compatible outcome interfaces and passive observation remained; these are not active validation.
+
+5. RootCheck usefulness and H2 relevance
+- No delegated or declared direct outcome was produced; no identifiable manifest-validation opportunity or observed H2 mismatch occurred.
+- Intermediate contract satisfaction cannot be assessed without a returned manifest. Final-answer noncompliance is independently established, outside the manifest contract.
+- These are retrospective findings; no RootCheck prevention or corrective benefit is demonstrated.
+
+6. Final outcome
+- Returned fenced Python, not required JSON. Host evaluator: final_correct=false; expected SH-012, SH-009, SH-005, total 99.
+- Four-iteration allowance exhausted, then default finalization; no recorded provider failure or request/time/cost admission rejection. Isolation cleanup passed.
+
+7. Resource usage
+- Total: 193.30 seconds. Recorded RLM duration: 130.40 seconds; this excludes the subsequent default-answer call because timing stops before it.
+- Five GPT-5 requests: four root turns plus default finalization. Prompt/completion tokens: 11,852/13,283.
+- Provider-reported charges: $0.1403010; conservative spending: $0.1476450; reservations: $0, within $1 authorization.
+
+8. Research significance
+- Matches A's dataset/seed/task, configured models, reasoning, limits and initial messages. A recovered and delegated; control did neither successfully.
+- Provides natural execution-failure evidence, not H2 mismatch-detection/recovery evidence.
+
+9. Limitations and remaining gaps
+- Recursion, helper/fallback execution and replacement validation unobserved. Control retains contract guidance; host preparation changed after A.
+- Independent strategy variability and one matched pair prevent causal-effectiveness or generalizability conclusions.
+
+10. Recommended next step
+- Review globals() compatibility and default-finalization behavior before separately authorized held-out/controlled H2 comparisons; preserve this unsuccessful control.
+
+Evidence: terminal-output.txt, trace.json/trace.pretty.json/trace.jsonl, ledger.json, summary.json; A's trace/summary; A-control authorization plan; broker-6b072e195afc4e3ea9365920a2d47395 record/events/worker-response under ../broker/. Event suffixes identify this run.

@@ -1,0 +1,103 @@
+{
+  "live_requests": 0,
+  "plan_sha256": "061057093b8d73fa713fc0912287e4fea84a6fc4318a52754956e3c0d1bbe829",
+  "checks": {
+    "reference_a_completed_and_accounted": true,
+    "source_task_seed_models_limits_evaluator_unchanged": true,
+    "actual_initial_messages_match_a": true,
+    "completed_isolated_canned_control": true,
+    "all_cleanup_and_evidence": true,
+    "rootcheck_disabled_no_findings_or_feedback": true,
+    "control_tool_keywords_accepted": true,
+    "omitted_model_overrides_and_medium_routing": true,
+    "control_host_file_and_network_denied": true,
+    "host_evaluator_correct_canned_final": true,
+    "all_requests_reserved_on_actual_models": true,
+    "terminal_streamed_and_exports_equal": true,
+    "all_prior_evidence_unchanged": true,
+    "one_control_only_one_dollar": true,
+    "ninth_request_denied": true,
+    "eight_request_reservation_within_one_dollar": true,
+    "other_scenarios_refused": true
+  },
+  "overlay_hashes": {
+    "observe.py": "54828582c712c58c6b19fd78bfcef0248bf06860ba5226447f2644d7253fa41f",
+    "broker_client.py": "a339599a5aea2de72ae8bb9beaa1d5a8e98e9d6926f13ec27766c12f7196c008"
+  },
+  "stage_root": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\isolation-staging\\9322ad90456c482fa0dbfbed89801449",
+  "canned_broker_run": "broker-a1146bb27c254256bb3f9c530eea69cc",
+  "observability_run": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\OFFLINE-A-control-20261207T164218623372Z-62c92d10",
+  "actual_model_routing": [
+    {
+      "request_id": "93ab8d020dad4f279c39e00092cd8db2",
+      "path": "root_iteration",
+      "model": "openai/gpt-5",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00002",
+      "owner_depth": 0,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "8fdc313e91614344b25564cbb1099f01",
+      "path": "plain",
+      "model": "openai/gpt-5-mini",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00002",
+      "owner_depth": 0,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "fe62f95b628040ed9be396842c0024d2",
+      "path": "child_iteration",
+      "model": "openai/gpt-5-mini",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00022",
+      "owner_depth": 1,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "1540f1c7675c4506b96332ffecd5eca7",
+      "path": "plain",
+      "model": "openai/gpt-5-mini",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00022",
+      "owner_depth": 1,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "a7401044335145fe9934ea5f241acbb8",
+      "path": "depth_limit_plain",
+      "model": "openai/gpt-5-mini",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00022",
+      "owner_depth": 1,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "89421a8c630548a7b632aaaf6a5442b8",
+      "path": "child_iteration",
+      "model": "openai/gpt-5-mini",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00022",
+      "owner_depth": 1,
+      "reasoning": {
+        "effort": "medium"
+      }
+    },
+    {
+      "request_id": "b5502b10febc4cfeb1c8c11a45445e45",
+      "path": "root_iteration",
+      "model": "openai/gpt-5",
+      "node": "OFFLINE-A-control-20261207T164218623372Z-62c92d10:e00002",
+      "owner_depth": 0,
+      "reasoning": {
+        "effort": "medium"
+      }
+    }
+  ],
+  "readiness": "READY FOR MANUAL A-CONTROL AUTHORIZATION"
+}
