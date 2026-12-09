@@ -25,7 +25,10 @@ def checked_delegation(route: str):
         @wraps(function)
         def call(env, *args, outcome: str | None = None, replaces: str | None = None, **kwargs):
             checker = env.rootcheck
-            if checker is None or not checker.enabled or outcome is None:
+            if checker is None or not checker.enabled:
+                return function(env, *args, **kwargs)
+            if outcome is None:
+                checker.coverage("untagged_delegation", route=route)
                 return function(env, *args, **kwargs)
             bound = call_signature.bind(env, *args, **kwargs)
             bound.apply_defaults()
@@ -68,6 +71,8 @@ def checked_python(function):
         env.rootcheck_namespace = {}
         try:
             result = function(env, code)
+            if not block["declarations"]:
+                checker.coverage("python_block_without_direct_declaration")
             for variable, action in block["declarations"]:
                 present = variable in env.rootcheck_namespace
                 status = (

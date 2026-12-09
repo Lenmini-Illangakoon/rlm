@@ -136,7 +136,7 @@ def validate(spec: dict, raw: Any, *, source_bound: bool) -> list[dict]:
             if isinstance(raw, str)
             else json.loads(freeze(raw))
         )
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, RecursionError) as exc:
         return [
             finding(
                 key,

@@ -314,6 +314,7 @@ class LocalREPL(NonIsolatedEnv):
             List of responses in the same order as input prompts.
         """
         if self.rootcheck is not None and self.rootcheck.enabled:
+            self.rootcheck.coverage("unsupported_batch", route="plain")
             raise ValueError("RootCheck mini-POC supports sequential single calls, not batches")
         if not self.lm_handler_address:
             return ["Error: No LM handler configured"] * len(prompts)
@@ -382,6 +383,7 @@ class LocalREPL(NonIsolatedEnv):
             List of responses in the same order as input queries.
         """
         if self.rootcheck is not None and self.rootcheck.enabled:
+            self.rootcheck.coverage("unsupported_batch", route="recursive")
             raise ValueError("RootCheck mini-POC supports sequential single calls, not batches")
         if self.subcall_fn is not None:
             # For 0 or 1 queries, no need for thread pool overhead

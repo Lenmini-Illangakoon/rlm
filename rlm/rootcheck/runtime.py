@@ -29,6 +29,7 @@ class RootCheck:
         self._contracts = {c.name: c.specification for c in contracts}
         self._records: dict[str, dict] = {}
         self._nodes: list[dict] = []
+        self._coverage: list[dict] = []
         self._run_count = 0
         self._node: ContextVar[str | None] = ContextVar("rootcheck_node", default=None)
         self._parent_action: ContextVar[str | None] = ContextVar(
@@ -36,21 +37,51 @@ class RootCheck:
         )
 
     def snapshot(self) -> dict:
-        return json.loads(freeze({"nodes": self._nodes, "actions": list(self._records.values())}))
+        result = {"nodes": self._nodes, "actions": list(self._records.values())}
+        if self._coverage:
+            result["coverage"] = self._coverage
+        return json.loads(freeze(result))
+
+    def coverage(self, kind: str, **details) -> None:
+        """Record unsupported/undeclared activity without inventing obligations."""
+        self._coverage.append({"node": self._node.get(), "kind": kind, **details})
 
     def instructions(self) -> str:
-        contracts = [
-            {"name": name, "subgoal": json.loads(spec)["subgoal"]}
-            for name, spec in self._contracts.items()
-        ]
+        contracts = []
+        for name, specification in self._contracts.items():
+            spec = json.loads(specification)
+            structure = {"records": {"<source key>": spec["fields"]}}
+            if spec["total_field"]:
+                structure[spec["total_field"]] = "int: sum of returned record values"
+            contracts.append(
+                {
+                    "name": name,
+                    "requirement": spec["requirement"],
+                    "subgoal": spec["subgoal"],
+                    "result_structure": structure,
+                    "scope": spec["scope"],
+                    "version_rule": spec["version_rule"],
+                }
+            )
         return (
-            "RootCheck H2 is enabled for explicitly declared outcomes. Registered task-authored contracts: "
+            "RootCheck H2 protocol for explicitly declared outcomes. Registered task-authored contracts: "
             + freeze(contracts)
+            + ". result_structure is a type specification, not literal values: replace <source key> "
+            "with each exact source key; int/str mean values of those types. "
             + ". Use llm_query(prompt, outcome='contract_name') or "
             "rlm_query(instruction, context, outcome='contract_name') for a matching subgoal. "
-            "The exact registered source must be supplied. Retain raw returns. For a direct Python result, "
+            "Return exactly the specified fields and types (int excludes bool), without prose or duplicate keys. "
+            "These contracts cover the WHOLE original source in context, not chunks/subsets. Plain helpers must "
+            "receive the entire unchanged source text in their prompt; structured sources must be serialized "
+            "as JSON after a final newline-Context-colon-newline delimiter (\\nContext:\\n). Recursive calls "
+            "must receive the unchanged original context. Reformatted/subset sources cannot establish this "
+            "binding: source-related judgments remain unresolved, not evidence of an incorrect partial extraction. "
+            "Retain raw helper strings before parsing so duplicate keys remain observable. For a direct Python result, "
             "call declare_outcome('contract_name', 'new_variable', inputs=source_payload) before assigning "
-            "that new variable in the same block. Corrected calls/declarations may supply replaces='action_id'. "
+            "that new variable in the same block; declare a JSON object/string, not a DataFrame/set/generator. "
+            "Forward the required structure to plain helpers, which do not inherit these instructions. "
+            "Corrected calls/declarations may supply replaces='action_id' using an earlier completed action in "
+            "this same node; keep the source unchanged when using the same contract. "
             "Validation is advisory: read feedback, verify cited evidence, and preserve unresolved obligations. "
             "Passing these checks does not establish whole-task correctness or authorize final completion. "
             "Only sequential single-call LocalREPL execution is supported."
@@ -97,13 +128,19 @@ class RootCheck:
     def begin(self, contract: str, route: str, inputs: dict, *, replaces: str | None = None) -> str:
         if self._node.get() is None:
             raise RuntimeError("RootCheck action requires an active RLM trajectory")
-        specification = self._contracts[contract]  # Unknown host contract fails before dispatch.
+        if not isinstance(contract, str) or contract not in self._contracts:
+            self.coverage("unknown_contract", identifier_type=type(contract).__name__)
+            raise ValueError(
+                f"Unknown outcome contract; available identifiers: {list(self._contracts)}"
+            )
+        specification = self._contracts[contract]
         if replaces is not None:
-            prior = self._records[replaces]
-            if prior["node"] != self._node.get():
-                raise ValueError("Replacement must refer to a result in this RLM node")
-            if "result_json" not in prior:
-                raise ValueError("Replacement requires a completed earlier outcome")
+            prior = self._records.get(replaces) if isinstance(replaces, str) else None
+            if prior is None or prior["node"] != self._node.get() or "result_json" not in prior:
+                self.coverage("invalid_replacement_reference")
+                raise ValueError(
+                    "replaces must identify a completed earlier outcome in this same RLM node"
+                )
         spec = json.loads(specification)
         action = f"run-{self._run_count}/action-{len(self._records) + 1}"
         actual = json.loads(freeze(inputs))
@@ -148,8 +185,21 @@ class RootCheck:
         record = self._records[action]
         if record["execution_status"] != "pending":
             raise ValueError("An outcome cannot overwrite existing evidence")
-        record["result_json"] = freeze(raw)
-        record["result_hash"] = fingerprint(raw)
+        try:
+            record["result_json"] = freeze(raw)
+        except (TypeError, ValueError, RecursionError):
+            record["result_json"] = freeze(
+                {"unobserved": "unsupported JSON result", "python_type": type(raw).__name__}
+            )
+            record["result_capture"] = "unsupported"
+        else:
+            record["result_capture"] = "exact_json"
+        record["result_hash"] = fingerprint(json.loads(record["result_json"]))
+        record["result_hash_kind"] = (
+            "captured_json"
+            if record["result_capture"] == "exact_json"
+            else "capture_descriptor_only"
+        )
         record["execution_status"] = execution_status
         record["child_nodes"] = [n["id"] for n in self._nodes if n["parent_action"] == action]
         spec = json.loads(record["contract_json"])
@@ -165,6 +215,16 @@ class RootCheck:
             if raw is None and execution_status != "returned"
             else validate(spec, raw, source_bound=record["source_bound"])
         )
+        if record["result_capture"] == "unsupported":
+            self.coverage("unsupported_result_type", action=action, python_type=type(raw).__name__)
+            record["checks"] = validate(
+                spec, "Unavailable JSON", source_bound=record["source_bound"]
+            )
+            for check in record["checks"]:
+                check.update(
+                    verdict="unresolved",
+                    evidence="Cannot capture this Python value as strict JSON; return a JSON object/string.",
+                )
         if not record["source_bound"]:
             record["checks"].append(
                 {
@@ -215,7 +275,7 @@ class RootCheck:
             for c in record["checks"]
             if c["verdict"] != "supported"
         ]
-        return (
+        text = (
             f"RootCheck H2 {record['id']} result={record['result_id']} "
             f"contract={record['contract']} source={record['source_hash'][:12]}: {record['verdict']}. "
             + (
@@ -228,6 +288,13 @@ class RootCheck:
             + "'. If evidence is ambiguous, retain unresolved status and obtain clarification. "
             "These checks do not establish general semantic correctness, containment or final-answer acceptance."
         )
+        if len(text) <= self.feedback_limit:
+            return text
+        # Preserve an actionable header and recovery instruction, with full findings in the ledger.
+        prefix = f"RootCheck H2 {record['id']}: {record['verdict']}; contract={record['contract']}; source={record['source_hash'][:12]}. "
+        tail = f" Verify the cited source; return a corrected outcome with replaces='{record['id']}', or retain unresolved status. Full findings remain in the ledger; this is advisory, not final acceptance."
+        remaining = max(0, self.feedback_limit - len(prefix) - len(tail))
+        return prefix + freeze(details)[:remaining] + tail
 
     @contextmanager
     def feedback(self, prompt: list[dict]) -> Iterator[list[dict]]:
@@ -243,14 +310,16 @@ class RootCheck:
             and r["feedback_status"] == "pending"
             and "feedback" in r
         ]
+        pending.sort(key=lambda r: r["verdict"] == "supported")
         selected = []
         used = 0
         for record in pending:
             text = record["feedback"]
-            if used + len(text) > self.feedback_limit:
+            size = len(text) + (2 if selected else 0)
+            if used + size > self.feedback_limit:
                 break  # Retain undelivered findings; never silently mark truncated findings delivered.
             selected.append(record)
-            used += len(text)
+            used += size
         message = "\n\n".join(record["feedback"] for record in selected)
         actual = [*prompt, {"role": "user", "content": message}] if selected else prompt
         attempts = [
@@ -268,3 +337,4 @@ class RootCheck:
         else:
             for record, attempt in zip(selected, attempts, strict=True):
                 attempt["status"] = record["feedback_status"] = "delivered_to_client"
+                attempt["client_response_received"] = True
