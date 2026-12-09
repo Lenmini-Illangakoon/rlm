@@ -1,0 +1,215 @@
+{
+  "run_id": "A-20261207T150258568080Z-dcdcd45a",
+  "broker_run_id": "broker-07ecd36e400b4e1c8cf0c4ee9bfa9aa2",
+  "scenario": "A",
+  "offline": false,
+  "status": "completed",
+  "duration_seconds": 133.5470000000205,
+  "accounting": {
+    "requests": 6,
+    "accounted_spending_usd": "0.08385475",
+    "outstanding_reservations_usd": "0",
+    "reported_charges_usd": [
+      0.0138575,
+      0.01607175,
+      0.034046,
+      0.00229075,
+      0.003599,
+      0.00880575
+    ],
+    "reported_usage": [
+      {
+        "prompt_tokens": 1126,
+        "completion_tokens": 1245,
+        "total_tokens": 2371,
+        "cost": 0.0138575,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0138575,
+          "upstream_inference_prompt_cost": 0.0014075,
+          "upstream_inference_completions_cost": 0.01245
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 832,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 1491,
+        "completion_tokens": 1536,
+        "total_tokens": 3027,
+        "cost": 0.01607175,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.01607175,
+          "upstream_inference_prompt_cost": 0.00071175,
+          "upstream_inference_completions_cost": 0.01536
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 832,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 2216,
+        "completion_tokens": 3286,
+        "total_tokens": 5502,
+        "cost": 0.034046,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.034046,
+          "upstream_inference_prompt_cost": 0.001186,
+          "upstream_inference_completions_cost": 0.03286
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2496,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 1043,
+        "completion_tokens": 1015,
+        "total_tokens": 2058,
+        "cost": 0.00229075,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00229075,
+          "upstream_inference_prompt_cost": 0.00026075,
+          "upstream_inference_completions_cost": 0.00203
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 384,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 2164,
+        "completion_tokens": 1529,
+        "total_tokens": 3693,
+        "cost": 0.003599,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.003599,
+          "upstream_inference_prompt_cost": 0.000541,
+          "upstream_inference_completions_cost": 0.003058
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 704,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 3475,
+        "completion_tokens": 691,
+        "total_tokens": 4166,
+        "cost": 0.00880575,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 2176,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00880575,
+          "upstream_inference_prompt_cost": 0.00189575,
+          "upstream_inference_completions_cost": 0.00691
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 512,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      }
+    ],
+    "known_prompt_tokens": 11515,
+    "known_completion_tokens": 9302,
+    "requests_without_reported_usage": 0
+  },
+  "evidence_summary": {
+    "expected_final_evaluator_only": {
+      "selected": [
+        "SH-012",
+        "SH-009",
+        "SH-005"
+      ],
+      "total": 99
+    },
+    "observed_final": "{\"selected\":[\"SH-012\",\"SH-009\",\"SH-005\"],\"total\":99}",
+    "final_correct": true,
+    "h2_validation_opportunity": true,
+    "pending_actions": [],
+    "plain_coverage": false,
+    "genuine_iterative_child_coverage": true,
+    "iterative_observer_nodes": [
+      "A-20261207T150258568080Z-dcdcd45a:e00034"
+    ],
+    "mismatches": [],
+    "unresolved": [],
+    "feedback_delivery": {
+      "run-1/action-1": "delivered_to_client"
+    },
+    "replacement_events": [],
+    "interpretation": "Coverage flags are evidence indexes, not proof of semantic child feedback use, model intent, causality or general downstream dependencies. Review exact requests, Python and execution outputs for recovery and propagation. No action means no observed H2 validation opportunity."
+  },
+  "actual_delegation_paths": [
+    "genuine_child"
+  ],
+  "python_blocks": 10,
+  "checkpoints": {
+    "rootcheck_cp1": 1,
+    "rootcheck_cp2": 1,
+    "rootcheck_cp3": 0,
+    "rootcheck_cp5_dispatch": 1,
+    "rootcheck_cp5_delivery": 1
+  },
+  "failure_type": null,
+  "limitations": "Coverage indexes and returned feedback do not establish model understanding, autonomous recovery or causal propagation. Inspect the exact actions and requests.",
+  "artifacts": {
+    "terminal-output.txt": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\terminal-output.txt",
+    "trace.jsonl": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\trace.jsonl",
+    "trace.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\trace.json",
+    "trace.pretty.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\trace.pretty.json",
+    "ledger.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\ledger.json",
+    "summary.json": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\A-20261207T150258568080Z-dcdcd45a\\summary.json"
+  },
+  "raw_broker_artifacts": {
+    "events": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\broker\\broker-07ecd36e400b4e1c8cf0c4ee9bfa9aa2.events.jsonl",
+    "worker_response": "D:\\iit\\4th Year\\FYP\\RLM\\rlm\\experiments\\rootcheck_minipoc\\live\\results\\broker\\broker-07ecd36e400b4e1c8cf0c4ee9bfa9aa2.worker-response.json"
+  }
+}

@@ -1,0 +1,48 @@
+SCENARIO A LIVE EXECUTION SUMMARY
+
+1. Run identification
+- Run: A-20261207T150258568080Z-dcdcd45a; Scenario A; completed.
+- Task: reconcile 12 shipments from 99 synthetic JSONL records using current/latest sources, eligibility rules and top-three ranking.
+- OpenRouter/OpenAI reported GPT-5 for the root and GPT-5-mini for the child.
+
+2. Execution strategy
+- Independent strategy selection: four root iterations and one genuine recursive child with two iterations, separate REPL/namespace and returned execution feedback.
+- Root turns 1-2 attempted direct Python inspection. Turn 3 called rlm_query(instruction, context, outcome='manifest'), consumed the returned manifest and computed eligibility/ranking. Turn 4 finalized.
+- No plain helper or depth-limit fallback was observed.
+
+3. Key observations
+- Root inspection failed twice with NoneType-call errors from generated globals() calls, disabled by the REPL (e00017/e00024).
+- Child inspection printed source previews, then hit an unbalanced-regex error (e00049). Its next request contained that feedback; subsequent Python successfully parsed all records and returned 48 current/latest entries (e00059).
+- These were ordinary RLM execution-error continuations, not RootCheck-triggered repairs. Root consumption produced five eligible shipments (e00068).
+
+4. RootCheck involvement
+- One H2 validation opportunity: run-1/action-1, linked to child run-1/node-2.
+- CP1 bound the manifest contract and original source (e00031). CP2 validated the raw child return (e00064): structure, uniqueness, coverage, source selection and field fidelity were supported.
+- Ledger retained source/input/contract/result bindings and parent-child evidence.
+- CP5 dispatched supported feedback before root turn 4 (e00071); client return acknowledged delivery (e00074).
+- CP3 was not exercised: no direct outcome declarations. Coverage notices do not mean incorrect results.
+
+5. RootCheck usefulness
+- Observed contribution: an auditable supported verdict on the delegated extraction and delivered feedback.
+- No H2 mismatch, unresolved finding, replacement or revalidation occurred. No corrective benefit or causal influence on finalization is established; correctness alone does not demonstrate usefulness.
+
+6. Final outcome
+- Selected SH-012, SH-009 and SH-005; total 99. The independent host evaluator agreed.
+- Normal completion; no recorded termination error or resource censoring. Isolation cleanup passed.
+
+7. Resource usage
+- Recorded duration: 133.55 seconds; RLM completion: 116.41 seconds.
+- Six provider requests: four GPT-5, two GPT-5-mini. Reported prompt/completion tokens: 11,515/9,302.
+- Provider-reported charges: $0.07867075. Conservative ledger spending: $0.08385475; outstanding reservations: $0. The ledger conservatively uses uncached rates where higher.
+
+8. Research significance
+- Demonstrates naturally selected genuine recursion, child execution/feedback, parent consumption and RootCheck validation/feedback on a live delegated outcome.
+
+9. Limitations and remaining gaps
+- No mismatch detection, replacement recovery, direct-outcome CP3, plain-helper or fallback coverage in this run. Final selection was outside RootCheck's manifest contract.
+- One small synthetic instance provides no comparative effectiveness or generalization evidence.
+
+10. Recommended next step
+- Review the globals() compatibility errors, then separately authorize held-out and controlled comparisons targeting mismatch detection and replacement revalidation. Do not repeat A merely to obtain a failure.
+
+Evidence: terminal-output.txt, trace.json/trace.pretty.json, ledger.json, summary.json; broker-07ecd36e400b4e1c8cf0c4ee9bfa9aa2.json and its events/journal under ../broker/. Event suffixes above belong to this run's event IDs.
