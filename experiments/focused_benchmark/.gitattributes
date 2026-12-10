@@ -1,0 +1,2 @@
+# Preserve exact pinned evaluator and license bytes on every checkout.
+vendor/** -text

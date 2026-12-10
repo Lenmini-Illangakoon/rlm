@@ -1,0 +1,156 @@
+{
+  "revisions": {
+    "pairs": "d1e1522b86ac0c169bbc890b0471408aaa29e8fa",
+    "oolong": "81d2f8d9349f6ff329d695f9be494051e9f05cb9",
+    "longcot_data": "7f9948570f5239f0f3697c6c9793b4866860c681",
+    "longcot_evaluator": "fb9649423f15f5b0091f8e988b100596cac592ca",
+    "pairs_scorer": "9b78b7d6ceeaf8afd1557c4e3a999ce653fc0e17"
+  },
+  "records": [
+    {
+      "path": ".local/sources/pairs-32768.json",
+      "url": "https://huggingface.co/datasets/mit-oasys/oolong-pairs/resolve/d1e1522b86ac0c169bbc890b0471408aaa29e8fa/data/oolong-pairs-32768.json",
+      "sha256": "22842670c332bd357eabcacde621e1807d0d8c832bd90b3f29eb4b8578f61cb6",
+      "bytes": 1564316
+    },
+    {
+      "path": ".local/sources/pairs-README.md",
+      "url": "https://huggingface.co/datasets/mit-oasys/oolong-pairs/raw/d1e1522b86ac0c169bbc890b0471408aaa29e8fa/README.md",
+      "sha256": "2b377317af2f688ef3248a8758db4b74b86cf3815986cf1d63d818a48f4554e1",
+      "bytes": 6772
+    },
+    {
+      "path": ".local/sources/oolong-README.md",
+      "url": "https://huggingface.co/datasets/oolongbench/oolong-synth/raw/81d2f8d9349f6ff329d695f9be494051e9f05cb9/README.md",
+      "sha256": "181be6dcd22519598123fe2822b07aad928e0abc012787fe0e02f7b957ebe24f",
+      "bytes": 1480
+    },
+    {
+      "path": ".local/sources/longcot-README.md",
+      "url": "https://huggingface.co/datasets/LongHorizonReasoning/longcot/raw/7f9948570f5239f0f3697c6c9793b4866860c681/README.md",
+      "sha256": "2a1f62089ff73357cefe654a597a6fa78a017db6fdee5439541aaf1ac5a6d6e5",
+      "bytes": 4293
+    },
+    {
+      "path": "vendor/pairs_source.py",
+      "url": "https://raw.githubusercontent.com/alexzhang13/spec-ptc/9b78b7d6ceeaf8afd1557c4e3a999ce653fc0e17/benchmark/oolong_campaign/data.py",
+      "sha256": "a4d17177a73a43d547fe49f53024cc16dce64c700141868b613bc6f720c89423",
+      "bytes": 3352
+    },
+    {
+      "path": "vendor/PAIRS-LICENSE",
+      "url": "https://raw.githubusercontent.com/alexzhang13/spec-ptc/9b78b7d6ceeaf8afd1557c4e3a999ce653fc0e17/LICENSE",
+      "sha256": "593a97b622a1ca63bf222ccea9da6d8d2bf8dbd4ed793f56f1f86ed926d98154",
+      "bytes": 1067
+    },
+    {
+      "path": "vendor/longcot/_types.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_types.py",
+      "sha256": "2e03ccd98bf6dd86bbfe0e6065ed15a39b39ab4523c3e46086fd15ca4aa94787",
+      "bytes": 2141
+    },
+    {
+      "path": "vendor/longcot/_parsing.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_parsing.py",
+      "sha256": "5798f3245e62d3f244862129b995700788f624d4474c9d14edf40c6bd31e9ce0",
+      "bytes": 8087
+    },
+    {
+      "path": "vendor/longcot/_verify/_math.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_verify/_math.py",
+      "sha256": "d9027acfc84155e101ba5f8ba1b493e82aba99faf00fdd954dbe12bbc708bcf3",
+      "bytes": 11261
+    },
+    {
+      "path": "vendor/longcot/_verify/_cs.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_verify/_cs.py",
+      "sha256": "06c72eec6f420ed1b905f811f3e79d99baa1f91671571aed680673fa6843cc6c",
+      "bytes": 4271
+    },
+    {
+      "path": "vendor/longcot/_verify/_regexes.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_verify/_regexes.py",
+      "sha256": "6df97d22855e97d951caab768c2a0ab7abc265b271f7e849834128f2101e8f33",
+      "bytes": 3089
+    },
+    {
+      "path": "vendor/longcot/_verify/_fallback.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_verify/_fallback.py",
+      "sha256": "91d25e163a06322fcc9525d006369312fcbb4eb8ff768130253dfb0ef82c7b41",
+      "bytes": 2669
+    },
+    {
+      "path": "vendor/LONGCOT-LICENSE",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/LICENSE",
+      "sha256": "302b7979f2e1c11f48949ef208a2fcf2024a63fd17953471f68379bbdfbaca8f",
+      "bytes": 1084
+    },
+    {
+      "path": ".local/sources/longcot-dispatch.py",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/_verifier.py",
+      "sha256": "e21832e80884de93f445f732291e9a5b6480bf61270cb7ee62d99b8b50f0e33f",
+      "bytes": 3483
+    },
+    {
+      "path": ".local/sources/math-easy.parquet",
+      "url": "https://huggingface.co/datasets/LongHorizonReasoning/longcot/resolve/7f9948570f5239f0f3697c6c9793b4866860c681/data/math/easy.parquet",
+      "sha256": "a698ef07da6bf1525de5b3eb21f1bb9f855672275378a93495f4c837733b32c6",
+      "bytes": 210039
+    },
+    {
+      "path": ".local/sources/math-easy-source.json",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/data/math/easy.json",
+      "sha256": "be5fe0c19507bc0a29a9d88048c402599e32387df99a35ceea56c3c76e09e73e",
+      "bytes": 637393
+    },
+    {
+      "path": ".local/sources/cs-easy.parquet",
+      "url": "https://huggingface.co/datasets/LongHorizonReasoning/longcot/resolve/7f9948570f5239f0f3697c6c9793b4866860c681/data/cs/easy.parquet",
+      "sha256": "44fa67254815c7acba49f4e8b494552693fa519759aea0cf4de6683c7ad9fe0c",
+      "bytes": 326012
+    },
+    {
+      "path": ".local/sources/cs-easy-source.json",
+      "url": "https://raw.githubusercontent.com/LongHorizonReasoning/longcot/fb9649423f15f5b0091f8e988b100596cac592ca/src/data/cs/easy.json",
+      "sha256": "45166b8809bd55e5b60de5854752eb50e1e475660698c2575c1a565ad509850f",
+      "bytes": 1344815
+    },
+    {
+      "dataset_revision": "81d2f8d9349f6ff329d695f9be494051e9f05cb9",
+      "split": "validation",
+      "selected_row_id": 15000200,
+      "selection": "first matching row in pinned shard/row order, matching pinned author loader",
+      "matching_rows": 50,
+      "distinct_contexts": 2,
+      "q1_gold_binding_verified": true,
+      "q1_pairs": 8001,
+      "context_sha256": "4d761ff162fc69b1f1a182a46bfb56b5704f1e8d622b4dc645ed5ead865ce619"
+    }
+  ],
+  "context_sha256": "4d761ff162fc69b1f1a182a46bfb56b5704f1e8d622b4dc645ed5ead865ce619",
+  "labelled_context_sha256": "005ba514b8c60b4dddc6e5ba95020a451ec7cc30fcd879d4c69d8ae08527f5d5",
+  "longcot_hf_github_equality": true,
+  "generator_reimplemented": false,
+  "generated_artifacts": {
+    ".local/gold/context-with-labels.json": "9392e115f055d33fa3bae8f348de49b441bf686d487fd703b822e7046be5665e",
+    ".local/gold/cs.json": "e6180ae7fe1871ec6097f1c38693f5ee27b416d895cda82531aa0ba5338f74dc",
+    ".local/gold/math.json": "c95d1cfb0ef0b7b0007e38dbf78e38397b589aa8b24cd578b2fcfbec4ca0a587",
+    ".local/gold/pairs.json": "684014f51119b3ebdb0722b247996f7e177b28c307b684eef28abab70f1fc666",
+    ".local/inputs/context-32768.json": "8ff220d0281211accded7ca01ebb8cd94ca92fdc83bbf854af84de61a57a3a21",
+    ".local/inputs/cs/HM_easy_15.json": "d05ae628445e4d748bbff1480589346fe60e92260989561d9fdd060caa98f786",
+    ".local/inputs/cs/HM_easy_21.json": "72c2a5f5e42c399c3c492bdb49f5abb2d570ef9d63aaa5d7af2b26a16be7fca6",
+    ".local/inputs/cs/HM_easy_41.json": "cf8cd63c51b6337109c3654c576283649760ea7e41823fd519ac1cd3d86333f7",
+    ".local/inputs/cs/HM_easy_42.json": "47db31b0b526f0f297dacdb9b5846f60b47393b8e8e7e1c18ef32ce5d23f9a5f",
+    ".local/inputs/cs/HM_easy_50.json": "b9066266e28f0a57695b6f37cb427056c3c4530cc31940ae88fde178170dfaad",
+    ".local/inputs/math/conditional_easy_18.json": "0c1f79510ab20d360bd8e72e0508dc9bfda5b375d3a5c4f08681abfaed62718f",
+    ".local/inputs/math/conditional_easy_6.json": "521316547134d9c1bd2bd1170f57407f3624a81203c55305aa55b297426e3855",
+    ".local/inputs/math/dag_first_easy_10.json": "2f6e0d15364d3d52385a845abcea4ff6d22bc50fe308374affa3fa35e00e3d65",
+    ".local/inputs/math/dag_first_easy_11.json": "76611d7bdfe25d58107492389aa77c83ad73d5599ece61743a9f40603347c818",
+    ".local/inputs/math/dag_first_easy_2.json": "c87ce65384e2478aee2d569cf483cd9335cea3a5c985843364617ac88d097ebc",
+    ".local/inputs/pairs/16.json": "dcc7881ca31de67331cce8d7d29be4833307ba9921de3ecb7aa3ce212c9c2440",
+    ".local/inputs/pairs/18.json": "492e6a67d8091daa6ceb8837182dc9d6b396a2f366245f66a583ed554667b634",
+    ".local/inputs/pairs/5.json": "8fa1422d838e7b1664718366845a99ce0b1b8f0bd5401fe161dcdcda27c618c6",
+    ".local/inputs/pairs/7.json": "d1583196104e5adf9f46bf4d681042ca518bb7d753d107301b2c8018efddb6fe",
+    ".local/inputs/pairs/9.json": "0b00783faad96552495a9b3fde78335dba4c1f22e09628231758d04a50e2fec7"
+  }
+}

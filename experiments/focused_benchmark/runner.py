@@ -1,0 +1,512 @@
+"""Host broker with a prepared HTTP seam; current live and spending gates are closed."""
+
+import importlib.metadata
+import json
+import re
+import subprocess
+import time
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from .accounting import (
+    AdmissionDenied,
+    Ledger,
+    Limits,
+    ResourceStopped,
+    input_bounds,
+    messages,
+    price,
+)
+from .common import LOCAL, REPO, ROOT, config, read_json, sha, write_json
+
+
+class ScriptedProvider:
+    """Predetermined completions, with explicitly synthetic usage and cost."""
+
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def __call__(self, body):
+        self.calls.append(body)
+        text = next(self.responses)
+        incoming, outgoing = 100, 100
+        return {
+            "id": "fake-" + uuid.uuid4().hex,
+            "model": body["model"],
+            "provider": "offline-scripted",
+            "choices": [
+                {"finish_reason": "stop", "message": {"role": "assistant", "content": text}}
+            ],
+            "usage": {
+                "prompt_tokens": incoming,
+                "completion_tokens": outgoing,
+                "total_tokens": incoming + outgoing,
+                "completion_tokens_details": {"reasoning_tokens": 40},
+                "prompt_tokens_details": {"cached_tokens": 0},
+                "cost": str(price(body["model"], incoming, outgoing)),
+            },
+            "synthetic_only": True,
+        }
+
+
+def require_transport(transport):
+    from .provider_transport import OpenRouterHTTP
+
+    if isinstance(transport, ScriptedProvider):
+        return
+    if isinstance(transport, OpenRouterHTTP):
+        transport.authorize()  # Current configuration fails before key access.
+        return
+    raise PermissionError("Live execution is not authorized or enabled")
+
+
+def require_campaign_budget(transport, ledger):
+    if not isinstance(transport, ScriptedProvider):
+        approved = transport.authorize()["approved_spending_usd"]
+        if Decimal(ledger.limits.campaign_usd) > Decimal(approved):
+            raise PermissionError("Ledger ceiling exceeds approved spending")
+
+
+def require_run_funding(transport, ledger, run_cap, credits):
+    """Fail closed before a live run; never fetch a balance or discover credentials."""
+    if isinstance(transport, ScriptedProvider):
+        return None
+    require_campaign_budget(transport, ledger)
+    if credits is None or credits.get("source") not in {
+        "provider_balance",
+        "operator_verified_balance",
+    }:
+        raise PermissionError("Fresh verified available credits required before run admission")
+    checked = datetime.fromisoformat(credits["verified_utc"])
+    age = (datetime.now(UTC) - checked).total_seconds()
+    available = Decimal(str(credits["available_usd"]))
+    if not available.is_finite() or not 0 <= age <= 300:
+        raise PermissionError("Invalid or stale available-credit evidence")
+    cap = Decimal(run_cap)
+    reserved = sum((r["reserved"] for r in ledger.tickets.values()), Decimal(0))
+    approved = Decimal(transport.authorize()["approved_spending_usd"])
+    if min(approved, Decimal(ledger.limits.campaign_usd)) - ledger.exposure() < cap:
+        raise PermissionError("Authorized remaining budget cannot cover the configured run cap")
+    if available - reserved < cap:
+        raise PermissionError(
+            "Available credits cannot cover the configured run cap and reservations"
+        )
+    return {
+        "source": credits["source"],
+        "verified_utc": credits["verified_utc"],
+        "available_usd": str(available),
+        "run_cap_usd": str(cap),
+        "outstanding_reservations_usd": str(reserved),
+    }
+
+
+def record_run_admission(transport, ledger, run_cap, credits, directory):
+    try:
+        return require_run_funding(transport, ledger, run_cap, credits)
+    except PermissionError as exc:
+        write_json(
+            directory / "failure.json",
+            {
+                "status": "operationally_blocked",
+                "reason": str(exc),
+                "dispatches": 0,
+                "ledger": ledger.snapshot(),
+            },
+        )
+        raise
+
+
+def dispatch(transport, body, ledger, run_id):
+    remaining = ledger.runs[run_id]["deadline"] - ledger.clock()
+    if remaining <= 0:
+        raise ResourceStopped("wall_clock")
+    try:
+        if isinstance(transport, ScriptedProvider):
+            return transport(body)
+        return transport(body, timeout=min(600, remaining))
+    except TimeoutError:
+        raise ResourceStopped("request_timeout", timeout_seconds=min(600, remaining)) from None
+
+
+def manifest(request, directory):
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-c", "safe.directory=" + REPO.as_posix(), "-C", str(REPO), *args], text=True
+        ).strip()
+
+    return {
+        "run_id": request["run_id"],
+        "created_utc": datetime.now(UTC).isoformat(),
+        "mode": "offline-scripted",
+        "live_authorized": False,
+        "source_commit": git("rev-parse", "HEAD"),
+        "dirty": bool(git("status", "--porcelain")),
+        "official_commit": config()["official_commit"],
+        "config": request["config"],
+        "config_sha256": sha((ROOT / "config.json").read_bytes()),
+        "source_manifest_sha256": sha((ROOT / "sources.json").read_bytes()),
+        "sample_manifest_sha256": sha((ROOT / "samples.json").read_bytes()),
+        "experiment_lock_sha256": sha((ROOT / "requirements.lock").read_bytes()),
+        "official_lock_sha256": sha((REPO / "uv.lock").read_bytes()),
+        "source_hashes": {
+            p.relative_to(REPO).as_posix(): sha(p.read_bytes())
+            for base in (REPO / "rlm", ROOT)
+            for p in base.rglob("*.py")
+            if ".local" not in p.parts and "__pycache__" not in p.parts
+        },
+        "benchmark_sources": read_json(ROOT / "sources.json")["revisions"]
+        if (ROOT / "sources.json").exists()
+        else None,
+        "domain": request.get("domain"),
+        "task_id": request.get("task_id"),
+        "input_sha256": sha(
+            json.dumps(
+                {k: request.get(k) for k in ("context", "query")},
+                sort_keys=True,
+                ensure_ascii=False,
+            ).encode()
+        ),
+        "python": __import__("sys").version,
+        "packages": {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
+        "events": "Worker sequence is causal within a worker; host dispatch order is separate.",
+        "directory": str(directory),
+        "pilot_tag": None,
+        "frozen_tag": None,
+    }
+
+
+def encoding():
+    import os
+
+    import tiktoken
+
+    # Library cache placement only; this does not configure model behaviour.
+    os.environ["TIKTOKEN_CACHE_DIR"] = str(LOCAL / "tokenizer")
+    return tiktoken.get_encoding("o200k_base")
+
+
+def provider_body(request, configuration):
+    allowed = {m[k] for m in configuration["models"].values() for k in ("root", "helper")}
+    if (
+        set(request) != {"request_id", "model", "prompt", "sampling_args", "node", "action", "slot"}
+        or request["model"] not in allowed
+    ):
+        raise ValueError("Unexpected worker request")
+    args = request["sampling_args"]
+    if (
+        set(args) != {"max_tokens", "reasoning_effort", "seed"}
+        or args["max_tokens"] != 32768
+        or args["reasoning_effort"] not in {"medium", "high"}
+        or args["seed"] != 20261210
+    ):
+        raise ValueError("Worker changed provisional sampling configuration")
+    model = request["model"]
+    return {
+        "model": model,
+        "messages": messages(request["prompt"]),
+        "max_completion_tokens": args["max_tokens"],
+        "reasoning_effort": args["reasoning_effort"],
+        "seed": args["seed"],
+        "provider": configuration["provider"],
+    }
+
+
+def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, credits=None):
+    require_transport(transport)
+    from .isolation import (
+        build_stage,
+        close_stage,
+        launch,
+        prepare_work,
+        read_worker_file,
+        strict_json,
+        verify_stage,
+    )
+
+    request = {
+        **request,
+        "operation": "runtime",
+        "run_id": request.get("run_id", "offline-" + uuid.uuid4().hex),
+        "config": request.get("config", config()),
+    }
+    out = LOCAL / "runs" / request["run_id"]
+    out.mkdir(parents=True, exist_ok=False)
+    identity = manifest(request, out)
+    identity["mode"] = "offline-scripted" if isinstance(transport, ScriptedProvider) else "live"
+    identity["live_authorized"] = not isinstance(transport, ScriptedProvider)
+    write_json(out / "manifest.json", identity)
+    proposed = request["config"]["proposed_limits"]
+    ledger = ledger or Ledger(
+        Limits(
+            run_usd=proposed["run_usd"][request.get("domain", "pairs")],
+            campaign_usd=proposed["campaign_usd"],
+            requests=proposed["requests"],
+            tokens=proposed["total_tokens"],
+            seconds=timeout,
+        )
+    )
+    timeout = min(timeout, proposed["seconds"][request.get("domain", "pairs")])
+    funding = record_run_admission(
+        transport, ledger, proposed["run_usd"][request.get("domain", "pairs")], credits, out
+    )
+    ledger.start(
+        request["run_id"],
+        run_usd=proposed["run_usd"][request.get("domain", "pairs")],
+        seconds=min(timeout, proposed["seconds"][request.get("domain", "pairs")]),
+    )
+    write_json(
+        out / "actual-limits.json",
+        {
+            "limits": ledger.limits.__dict__,
+            "external_timeout_seconds": timeout,
+            "request_timeout_seconds": min(600, timeout),
+            "memory_limit_bytes": 2 * 1024**3,
+            "run_admission": funding,
+            "mode": "synthetic_only" if isinstance(transport, ScriptedProvider) else "live",
+            "live_spending_authorized": not isinstance(transport, ScriptedProvider),
+        },
+    )
+    seen = set()
+    enc = encoding()
+    host_events = []
+
+    def emit(kind, **data):
+        row = {
+            "seq": len(host_events) + 1,
+            "monotonic_ns": time.perf_counter_ns(),
+            "kind": kind,
+            **data,
+        }
+        with (out / "host.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        host_events.append(row)
+
+    def poll():
+        if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
+            raise ResourceStopped("wall_clock")
+        for path in sorted((work / "inbox").glob("*.json")):
+            if path.stem in seen:
+                continue
+            if not re.fullmatch("[0-9a-f]{32}", path.stem):
+                raise ValueError("Invalid mailbox identifier")
+            row = strict_json(read_worker_file(path, 32 * 1024 * 1024))
+            if row["request_id"] != path.stem:
+                raise ValueError("Mailbox identity mismatch")
+            body = provider_body(row, request["config"])
+            count, bound = input_bounds(row["prompt"], enc)
+            ticket = ledger.admit(
+                request["run_id"],
+                body["model"],
+                bound,
+                body["max_completion_tokens"],
+                estimated_input=count,
+            )
+            seen.add(path.stem)
+            emit(
+                "dispatch",
+                ticket=ticket,
+                request_id=path.stem,
+                body=body,
+                correlation={k: row[k] for k in ("node", "action", "slot")},
+                input_estimate=count,
+                input_upper_bound=bound,
+            )
+            write_json(out / "ledger.json", ledger.snapshot())
+            try:
+                response = dispatch(transport, body, ledger, request["run_id"])
+                emit("provider_response", ticket=ticket, response=response)
+                ledger.reconcile(ticket, response)
+                if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
+                    raise ResourceStopped("wall_clock")
+            except BaseException:
+                if ledger.tickets[ticket]["state"] != "reconciled":
+                    ledger.unknown(ticket, "transport_or_accounting_failure")
+                raise
+            write_json(out / "ledger.json", ledger.snapshot())
+            temporary = work / "outbox" / (path.stem + ".tmp")
+            write_json(temporary, response)
+            temporary.replace(temporary.with_suffix(".json"))
+            emit("delivered", ticket=ticket, request_id=path.stem)
+
+    result = None
+    own_stage = stage is None
+    stage = stage or build_stage()
+    work = None
+    try:
+        stage = prepare_work(stage)
+        work = Path(stage["work"])
+        verify_stage(stage)
+        remaining = ledger.runs[request["run_id"]]["deadline"] - ledger.clock()
+        result = launch(stage, request, timeout=remaining, poll=poll)
+        write_json(out / "result.json", result)
+        return {
+            "worker": result,
+            "host_events": host_events,
+            "ledger": ledger.snapshot(),
+            "directory": str(out),
+        }
+    except BaseException as exc:
+        reason = getattr(
+            exc, "reason", str(exc) if isinstance(exc, AdmissionDenied) else type(exc).__name__
+        )
+        ledger.runs[request["run_id"]]["stop"] = reason
+        write_json(
+            out / "failure.json",
+            {
+                "status": "resource_censored"
+                if isinstance(exc, (AdmissionDenied, TimeoutError))
+                else "infrastructure_failed",
+                "type": type(exc).__name__,
+                "reason": reason,
+                "resources": getattr(exc, "resources", {}),
+                "elapsed_seconds": timeout
+                - max(0, ledger.runs[request["run_id"]]["deadline"] - ledger.clock()),
+                "ledger": ledger.snapshot(),
+            },
+        )
+        raise
+    finally:
+        try:
+            if work is not None and (work / "events.jsonl").exists():
+                (out / "worker.jsonl").write_bytes(
+                    read_worker_file(work / "events.jsonl", 64 * 1024 * 1024)
+                )
+            write_json(out / "ledger.json", ledger.snapshot())
+        finally:
+            if own_stage:
+                close_stage(stage)
+
+
+def scan_exports(directory: Path, *, synthetic_secrets=()):
+    findings = []
+    patterns = [
+        re.compile(r"sk-or-v1-[A-Za-z0-9]{16,}"),
+        re.compile(r"(?i)Bearer\s+[A-Za-z0-9._-]{16,}"),
+    ]
+    for path in directory.rglob("*"):
+        if path.is_file():
+            data = path.read_text(encoding="utf-8")
+            if any(secret and secret in data for secret in synthetic_secrets) or any(
+                pattern.search(data) for pattern in patterns
+            ):
+                findings.append(
+                    {"path": path.relative_to(directory).as_posix(), "status": "possible_secret"}
+                )
+    return findings
+
+
+def run_plain(task: dict, transport, *, ledger=None, credits=None) -> dict:
+    """One direct inference over the same public task, subject to closed live gates."""
+    from .data import plain_prompt
+
+    require_transport(transport)
+    cfg = config()
+    domain = task["domain"]
+    model = cfg["models"][domain]
+    run_id = "offline-plain-" + uuid.uuid4().hex
+    out = LOCAL / "runs" / run_id
+    out.mkdir(parents=True, exist_ok=False)
+    request = {
+        "run_id": run_id,
+        "config": cfg,
+        "context": task["context"],
+        "query": task["query"],
+        "domain": domain,
+        "task_id": task["id"],
+    }
+    record = manifest(request, out)
+    record["condition"] = "plain"
+    record["mode"] = "offline-scripted" if isinstance(transport, ScriptedProvider) else "live"
+    record["live_authorized"] = not isinstance(transport, ScriptedProvider)
+    write_json(out / "manifest.json", record)
+    body = {
+        "model": model["root"],
+        "messages": [{"role": "user", "content": plain_prompt(task)}],
+        "max_completion_tokens": cfg["proposed_limits"]["plain_output_tokens"],
+        "reasoning_effort": model["reasoning_effort"],
+        "seed": cfg["sampling_seed"],
+        "provider": cfg["provider"],
+    }
+    ledger = ledger or Ledger(
+        Limits(
+            run_usd=cfg["proposed_limits"]["plain_run_usd"][domain],
+            campaign_usd=cfg["proposed_limits"]["campaign_usd"],
+            requests=1,
+        )
+    )
+    funding = record_run_admission(
+        transport, ledger, cfg["proposed_limits"]["plain_run_usd"][domain], credits, out
+    )
+    write_json(out / "run-admission.json", {"funding": funding, "limits": ledger.limits.__dict__})
+    ledger.start(
+        run_id,
+        run_usd=cfg["proposed_limits"]["plain_run_usd"][domain],
+        seconds=cfg["proposed_limits"]["seconds"][domain],
+    )
+    write_json(out / "request.json", body)
+    ticket = None
+    try:
+        count, bound = input_bounds(body["messages"], encoding())
+        ticket = ledger.admit(
+            run_id, body["model"], bound, body["max_completion_tokens"], estimated_input=count
+        )
+        write_json(out / "ledger.json", ledger.snapshot())
+        response = dispatch(transport, body, ledger, run_id)
+        write_json(out / "response.json", response)
+        ledger.reconcile(ticket, response)
+        if ledger.clock() >= ledger.runs[run_id]["deadline"]:
+            raise ResourceStopped("wall_clock")
+    except BaseException as exc:
+        if ticket is not None and ledger.tickets[ticket]["state"] != "reconciled":
+            ledger.unknown(ticket, "plain_transport_failure")
+        write_json(
+            out / "failure.json",
+            {
+                "status": "resource_censored"
+                if isinstance(exc, (AdmissionDenied, TimeoutError))
+                else "infrastructure_failed",
+                "type": type(exc).__name__,
+                "reason": getattr(
+                    exc,
+                    "reason",
+                    str(exc) if isinstance(exc, AdmissionDenied) else type(exc).__name__,
+                ),
+                "ledger": ledger.snapshot(),
+            },
+        )
+        raise
+    finally:
+        write_json(out / "ledger.json", ledger.snapshot())
+    return {
+        "response": response["choices"][0]["message"]["content"],
+        "directory": str(out),
+        "ledger": ledger.snapshot(),
+    }
+
+
+def execute_offline_task(
+    domain: str, task_id: str, condition: str, responses: list, *, ledger: Ledger
+) -> dict:
+    """Prepared end-to-end path; synthetic outputs never count as benchmark runs."""
+    from .data import load_task
+    from .evaluate import evaluate
+
+    task = load_task(domain, task_id)
+    provider = ScriptedProvider(responses)
+    if condition == "plain":
+        result = run_plain(task, provider, ledger=ledger)
+        answer = result["response"]
+    elif condition == "rlm":
+        result = run_isolated({**task, "task_id": task_id}, provider, ledger=ledger)
+        response = result["worker"]["response"]
+        if response is None or not response["ok"]:
+            raise RuntimeError("RLM failed operationally; no task correctness verdict")
+        answer = response["result"]["response"]
+    else:
+        raise ValueError("Condition must be plain or rlm")
+    result["evaluation"] = evaluate(domain, task_id, answer)
+    write_json(Path(result["directory"]) / "independent-evaluation.json", result["evaluation"])
+    return result

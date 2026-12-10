@@ -1,0 +1,65 @@
+{
+  "seed": 20261210,
+  "sample_size": 5,
+  "pairs_context_len": 32768,
+  "exclusions": [],
+  "populations": {
+    "pairs": {
+      "eligible_count": 20,
+      "selected_ids": [
+        "7",
+        "18",
+        "5",
+        "9",
+        "16"
+      ],
+      "pilot_id": "7",
+      "ordering": "lexicographic str(id), independently seeded random.Random.sample",
+      "input_sha256": {
+        "7": "6497bf9e0e65462a388517945ef762be2afb9c2dd10232ba67ba5fd495c04694",
+        "18": "7b1d074c1ef07d5cf0daef8f6dc7cfcfb1b80da1f774dc3baa403421d61ae69b",
+        "5": "7322f34077faede6b186a24b5802ea730cb66165a36ce8a0e2ae6d9b8c64ce20",
+        "9": "f03f2838ad8fea294548e7b0ffa873573c782006053438130f0efe93634f07d8",
+        "16": "2c55bc18853cb376f36935ff65aa6193666e37b8fcd8a2539f7d49ec622966db"
+      }
+    },
+    "math": {
+      "eligible_count": 102,
+      "selected_ids": [
+        "dag_first_easy_2",
+        "conditional_easy_6",
+        "dag_first_easy_11",
+        "dag_first_easy_10",
+        "conditional_easy_18"
+      ],
+      "pilot_id": "dag_first_easy_2",
+      "ordering": "lexicographic str(id), independently seeded random.Random.sample",
+      "input_sha256": {
+        "dag_first_easy_2": "af0c44cb6e939eb7b385718254b8309645a286c1f0969edf2398ed8240d84a01",
+        "conditional_easy_6": "e4923bc6746626a3d9d03325bcc7c4b64a2cb9a3a329c2395d4bc02b909e61b6",
+        "dag_first_easy_11": "b987d572342e6a85d387b3fe7ca343446574ee6abb83c7ad26aad63502542355",
+        "dag_first_easy_10": "acdeef3f86aa64c0b56dac953bf6b157b267b10c6e97d4fe32788232e7dc5d32",
+        "conditional_easy_18": "72242f67421d7e0e06e81297066b25083d7f8442f815f41fd8db354055ced02e"
+      }
+    },
+    "cs": {
+      "eligible_count": 100,
+      "selected_ids": [
+        "HM_easy_50",
+        "HM_easy_21",
+        "HM_easy_42",
+        "HM_easy_41",
+        "HM_easy_15"
+      ],
+      "pilot_id": "HM_easy_50",
+      "ordering": "lexicographic str(id), independently seeded random.Random.sample",
+      "input_sha256": {
+        "HM_easy_50": "58ae81dceb2813cf68a11cbaf10b7a1d0eee8b090026f250df672b369ab61776",
+        "HM_easy_21": "f9d84c982c51f3bca6e9651ccbcef4853181a795ebd04316152ed8b83b4c6071",
+        "HM_easy_42": "3a2de9d1e5194cc68127e593e68c39ff34c2588323c323c073daa921e2ac619f",
+        "HM_easy_41": "50b5eff3f38fb19a6f24e98e30cfccbb82304717c8c2bfeb826b81adf54bb743",
+        "HM_easy_15": "75cc04632c049cf8da7dea888149adc2681ecae4e44ebce0f3c87940d298deb3"
+      }
+    }
+  }
+}

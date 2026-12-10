@@ -1,0 +1,31 @@
+{
+  "source_commit": "bc261c7b6db58cc1d95a5847f7bc4cbd82b2bc08",
+  "components": [
+    {
+      "source": "experiments/official_baseline_h2_h5_h6/runners/observe.py",
+      "source_sha256": "54828582c712c58c6b19fd78bfcef0248bf06860ba5226447f2644d7253fa41f",
+      "destination": "observation.py",
+      "adaptation": "Non-finite float snapshots represented explicitly; formatting only otherwise."
+    },
+    {
+      "source": "experiments/official_baseline_h2_h5_h6/runners/temp_permissions.py",
+      "source_sha256": "30f346b0fe104bbf136eeaf5f969e96b80b7607f8cc22a85e5cdccce697f357b",
+      "destination": "temp_permissions.py"
+    },
+    {
+      "source": "experiments/official_baseline_h2_h5_h6/runners/windows_boundary.py",
+      "destination": "isolation.py",
+      "adaptation": "Native Windows API declarations and safe launcher reused; staging and allowlists replaced.",
+      "source_sha256": "c734eef3927cd11d772e6352305518d9ef7fedc01f64723014319643fff1da68"
+    }
+  ],
+  "excluded": [
+    "validation",
+    "contracts",
+    "task tags",
+    "feedback",
+    "results",
+    "authorizations",
+    "old provider policies"
+  ]
+}

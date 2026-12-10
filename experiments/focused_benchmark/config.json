@@ -1,0 +1,72 @@
+{
+  "official_commit": "e11f1a8f8ee4490686e16dd6463233abe08a07eb",
+  "sampling_seed": 20261210,
+  "sample_size": 5,
+  "pairs_context_len": 32768,
+  "live_enabled": false,
+  "approved_spending_usd": "0",
+  "max_depth": 2,
+  "max_iterations": 30,
+  "max_concurrent_subcalls": 1,
+  "provider_concurrency": 1,
+  "persistent": false,
+  "compaction": false,
+  "stream": false,
+  "experimental_spec_ptc": false,
+  "orchestrator": false,
+  "provider": {
+    "only": [
+      "openai"
+    ],
+    "allow_fallbacks": false,
+    "require_parameters": true
+  },
+  "models": {
+    "pairs": {
+      "root": "openai/gpt-5",
+      "helper": "openai/gpt-5-mini",
+      "reasoning_effort": "medium"
+    },
+    "math": {
+      "root": "openai/gpt-5.2",
+      "helper": "openai/gpt-5.2",
+      "reasoning_effort": "high"
+    },
+    "cs": {
+      "root": "openai/gpt-5.2",
+      "helper": "openai/gpt-5.2",
+      "reasoning_effort": "high"
+    }
+  },
+  "proposed_limits": {
+    "pilot_usd": "18",
+    "campaign_usd": "85",
+    "run_usd": {
+      "pairs": "2",
+      "math": "4.50",
+      "cs": "4.50"
+    },
+    "plain_run_usd": {
+      "pairs": "1.60",
+      "math": "2",
+      "cs": "2"
+    },
+    "requests": 64,
+    "total_tokens": 1000000,
+    "prompt_tokens": 270000,
+    "output_tokens": 32768,
+    "plain_output_tokens": 125000,
+    "seconds": {
+      "pairs": 1800,
+      "math": 3600,
+      "cs": 3600
+    }
+  },
+  "mathematics_fallback": false,
+  "sampling_controls": {
+    "seed": 20261210,
+    "temperature": null,
+    "top_p": null
+  },
+  "warning": "Technical configuration and per-run/pilot planned limits approved. The $85 full-investigation ceiling remains provisional. Benchmark execution and actual spending require separate authorization and remain disabled."
+}
