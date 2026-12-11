@@ -1,10 +1,12 @@
 # Focused benchmark implementation and offline verification
 
-Status: Stage 1 approved by the owner on 2026-12-11: up to $18 of actual spending and a campaign ledger ceiling of $18. `config.json` now has `live_enabled: true`, `approved_spending_usd: "18"` and `approved_max_stage: 1`. Live runs start only through `live.py`, from the clean commit tagged `focused-benchmark-pilot-v1`. No live benchmark run has taken place yet. The technical configuration and per-run ceilings approved on 2026-12-10 are unchanged.
+Status: Stage 1 approved by the owner on 2026-12-11: up to $18 of actual spending and a campaign ledger ceiling of $18. `config.json` now has `live_enabled: true`, `approved_spending_usd: "18"` and `approved_max_stage: 1`. Live runs start only through `live.py`, from the clean commit tagged with `stage_tag`, now `focused-benchmark-pilot-v1.1`. The technical configuration and per-run ceilings approved on 2026-12-10 are unchanged.
+
+Run 1 (Pairs `7`, plain) was attempted on 2026-12-11 from `focused-benchmark-pilot-v1`. OpenRouter rejected it with HTTP 401 ("User not found") because the key was pasted wrongly; no model work was done. Its records are kept as written: `resource_censored`, reason `missing_usage_or_cost`. That was a misclassification, corrected in `focused-benchmark-pilot-v1.1` (see "Authentication rejections"). The correction is recorded in the retry's own records, never by rewriting run 1's.
 
 ## Implementation and files
 
-All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes go in the commit to be tagged `focused-benchmark-pilot-v1`.
+All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes are in commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`. The authentication fixes go in the commit to be tagged `focused-benchmark-pilot-v1.1`.
 
 | Added files | Purpose |
 |---|---|
@@ -109,7 +111,7 @@ Before any future live run, full-run admission requires explicit actual spending
 
 ## Live runs (Stage 1 approved)
 
-Live runs start only from the clean commit tagged `stage_tag` (`focused-benchmark-pilot-v1`), which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
+Live runs start only from the clean commit tagged `stage_tag` (`focused-benchmark-pilot-v1.1`), which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
 
 ```powershell
 $live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.live import main; raise SystemExit(main())"
@@ -128,16 +130,41 @@ Each `run` call:
 1. Checks the gates, that the run is in the fixed order and an approved stage, that HEAD is the clean tagged commit, that every earlier run was attempted and no later one started, and that the owner reviews due so far are recorded. Any failure stops before a prompt or lock.
 2. Holds `.local/live/active.lock`, so only one run proceeds at a time. A lock left by a crash blocks further runs until the owner moves it aside with `recover-stale-lock`.
 3. Loads the campaign ledger. A stopped ledger (unknown usage) refuses every run, naming the tickets at fault, until the operator reconciles them.
-4. Asks for the OpenRouter key (hidden; held in memory only, never written or logged), then for the available credit balance just read from the OpenRouter dashboard. The balance is recorded as `operator_verified_balance`, timed at entry. Admission requires it to be at most 300 s old and to cover the full run cap plus outstanding reservations.
+4. Gets the OpenRouter key: from the key file named by `ROOTCHECK_KEY_FILE`, if that is set (see "Key file" below), otherwise from the hidden prompt. The key is held in memory only, never written, printed or logged. `outcome.json` records only `key_source` (`file` or `prompt`). It checks the key at once with OpenRouter's free key-information request (`GET /api/v1/key`: no model call, no cost; only the HTTP status is kept, in the run lock). On HTTP 401 or 403 it stops with "key not recognised - paste again"; on any other status except 200 it also stops. Either way, no run lock or ledger reservation is made. It then asks for the available credit balance just read from the OpenRouter dashboard. The balance is recorded as `operator_verified_balance`, timed at entry. Admission requires it to be at most 300 s old and to cover the full run cap plus outstanding reservations.
 5. Creates the run's once-only lock in `.local/live/locks/`, then runs the existing RLM or plain path with the domain deadline (Pairs 1,800 s; Mathematics and CS 3,600 s).
 6. Scores the answer in the separate restricted evaluator and writes `outcome.json`.
 7. Scans for the key and builds the evidence pack (below).
 
+**Key file (optional).** To avoid pasting the key, keep it in a file outside this repository and name that file in `ROOTCHECK_KEY_FILE` for the current console only:
+
+```powershell
+$env:ROOTCHECK_KEY_FILE = "D:\iit\4th Year\FYP\secrets\openrouter-key.txt"   # outside the repo
+.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain --retry-auth-rejected
+Remove-Item Env:ROOTCHECK_KEY_FILE                                              # when finished
+```
+
+- **Location:** the file must not be inside the repository. Any path that resolves inside it is refused, including a relative path or a link pointing back into it.
+- **Reading:** surrounding spaces and line breaks are stripped. A missing file stops the run; there is no silent fall-back to the prompt. If the variable is unset or empty, the hidden prompt is used.
+- **Same checks:** a key from the file goes through the same checks as a pasted one: format, then the free `GET /api/v1/key`, where HTTP 401 or 403 stops with "key not recognised - check the key file".
+- **Records:** neither the key nor the file's path is recorded, and the leak scan is unchanged.
+- **Protection:** keep the file readable only by your Windows account. It holds a live credential.
+
 **Ledger.** `.local/live/ledger.json` is the one shared campaign ledger; its ceiling follows `approved_spending_usd`. `init-ledger` carries the unresolved $0.016128 connectivity reservation from `.local/connectivity-20261210/ledger.json` as an outstanding reservation; it is never released automatically. The ledger is saved after every change, so a reservation is on disk before each provider dispatch. An open reservation found on loading (a run that ended without reconciling) is marked unknown and stops the campaign.
 
-**Retries.** There is no automatic retry. A run may be retried once, with `--retry-zero-dispatch`, only if its first attempt made zero provider dispatches (no ledger reservation for that attempt) and no later run has started. The retry's lock and outcome record `retry_of`, the reason and zero dispatches. A run that dispatched is never retried.
+**Retries.** There is no automatic retry. A run may be retried once, and only if no later run has started, on one of two grounds the operator names:
 
-**Records.** Run folders are `.local/runs/live-<position>-<domain>-<task>-<condition>-a<attempt>-<UTC time>-<random>`. `outcome.json` records the run identity, status (`completed`, `resource_censored`, `infrastructure_failed`, `operationally_blocked` or `rlm_operational_failure`), the evaluation without the raw answer (kept in `independent-evaluation.json`), `content_missing` for plain runs, ledger exposure, credit evidence and `leak_scan`. An empty plain answer is scored as `""` with `content_missing: true`; the raw response stays in `response.json`. After each run, the run folder and `.local/live/` are scanned for the key. `leak_scan` records only `leak_found` (true or false), never the key, a hash of it or the matching text.
+- `--retry-zero-dispatch`: the first attempt made zero provider dispatches (no ledger reservation for it). Recorded as reason `zero_provider_dispatches`.
+- `--retry-auth-rejected`: every dispatch of the first attempt was rejected with HTTP 401 or 403 and returned no usage and no answer. This is judged from the saved replies (`response.json`, or `provider_response` lines in `host.jsonl`), so it also works for run 1, recorded before the fix. Recorded as reason `auth_rejected`, with the rejected tickets and statuses, the earlier attempt's recorded status and the corrected status (`infrastructure_blocked`, reason `auth_rejected`).
+
+A run that got a model response, or any reply with usage, is never retried. The single retry cannot be used twice. The retry's lock, outcome and evidence pack record `retry_of`, the reason and the number of dispatches.
+
+**Authentication rejections.** A provider reply with HTTP 401 or 403 and no usage means the key was refused and no model work was done. The run stops at once as `infrastructure_blocked`, reason `auth_rejected`, not `resource_censored`. Its ticket stays `usage_unknown` and the campaign stops, because only the operator can confirm the cost. To continue:
+
+1. Check the OpenRouter Activity page for that request.
+2. Record the cost, `0` if nothing was charged: `reconcile request-00002 --actual-usd 0 --note "Activity page: not charged"`.
+3. Rerun the same run with `--retry-auth-rejected`, for example `run pairs 7 plain --retry-auth-rejected`.
+
+**Records.** Run folders are `.local/runs/live-<position>-<domain>-<task>-<condition>-a<attempt>-<UTC time>-<random>`. `outcome.json` records the run identity, status (`completed`, `resource_censored`, `infrastructure_failed`, `infrastructure_blocked` (authentication rejected), `operationally_blocked` or `rlm_operational_failure`), the evaluation without the raw answer (kept in `independent-evaluation.json`), `content_missing` for plain runs, ledger exposure, credit evidence and `leak_scan`. An empty plain answer is scored as `""` with `content_missing: true`; the raw response stays in `response.json`. After each run, the run folder and `.local/live/` are scanned for the key. `leak_scan` records only `leak_found` (true or false), never the key, a hash of it or the matching text.
 
 **Evidence pack.** After each run has finished (never during it), the launcher builds `.local/evidence/<label>/`, for example `R01-S1-PAIRS-7-PLAIN` (`R` position, `S` stage; a retry adds `-A2`). It reads saved records only, writes a new folder that is never overwritten, and is then scanned for the key as well. A key found only in the pack stops with an error and records the leak in `outcome.json`.
 
@@ -163,7 +190,7 @@ Run the visualizer from a separate copy outside this worktree, so nothing here c
 ```powershell
 $tools = "D:\iit\4th Year\FYP\tools"
 New-Item -ItemType Directory -Force $tools | Out-Null
-git archive --format=zip -o "$tools\rlm-visualizer.zip" focused-benchmark-pilot-v1 visualizer
+git archive --format=zip -o "$tools\rlm-visualizer.zip" focused-benchmark-pilot-v1.1 visualizer
 Expand-Archive "$tools\rlm-visualizer.zip" "$tools\rlm-visualizer"
 Set-Location "$tools\rlm-visualizer\visualizer"
 npm ci
@@ -263,6 +290,14 @@ Local evidence: `.local/verification/cfd55d4a53fa45d7977ba822724f4fb0/` and `.lo
 
 The full offline suite passed: 154 tests (including 44 selected official tests and 41 checks of the live entry point, evidence packs, operator recovery and the visualizer file format) in 340.40 seconds, with scripted completions only and external networking denied by the audit guard. Ruff check and format check passed for all 25 authored Python files; vendored sources are excluded. Local evidence: `.local/verification/8764f6244b1e430bad900a7df3652be7/`. The live entry point checks use a synthetic key and balance, a transport that keeps the real gates but never opens a socket, run folders prefixed `offline-live-check-` and temporary evidence packs. They are not benchmark evidence.
 
+After the authentication fixes and the optional key file (for `focused-benchmark-pilot-v1.1`), the full offline suite passed: 181 tests (68 live entry point checks) in 310.92 seconds. Local evidence: `.local/verification/397e7c3afe5340c69bbd4df93dc7b246/`. The new checks cover:
+
+- the 401/403 classification;
+- the key check refusing before any lock or reservation;
+- the `auth_rejected` retry, including for a run recorded before the fix;
+- refusal when the provider may have worked;
+- the key file: used only from outside the repository, the same pre-check, nothing recorded but `key_source`, a loud failure for a missing file.
+
 Run manifests and the verification summary now find Python sources without walking `.local/` (the same files as before). Walking the growing `.local/staging` had delayed one test manifest by over 4 minutes, which could have pushed fresh credit evidence past its 300 s limit before admission. Lock-to-admission now takes under a second.
 
 ## Connectivity evidence preserved
@@ -279,9 +314,9 @@ Original failed/accepted responses, ledgers, handoffs, locks, endpoint catalogue
 
 Live model availability/routing and small-response accounting were verified only by the preserved connectivity calls. Benchmark-scale strategy, latency, context admission, 32,768/125,000 completion ceilings, resource adequacy, interrupted-call billing and remote timeout behavior remain unverified. Reservations are client controls, not a provider-enforced account spending limit. Unknown exposure requires reconciliation. Worker-authored traces are not trusted billing/security records. Restriction probes are evidence of the tested boundary, not proof against every Windows exploit. Mathematical parser/format uncertainty remains explicit; no paid judge or replacement evaluator is introduced.
 
-1. Owner review of the pre-pilot changes; commit them with `DECISION_RULES.md` unchanged.
-2. Tag that commit `focused-benchmark-pilot-v1`; push the branch, the pilot tag and `baseline-official-rlm-20261210`.
-3. Run `init-ledger` once.
-4. Run Stage 1 in the fixed order, with owner review after runs 1, 2 and 4. Retain every observation and review the continuation criteria before any later stage.
+1. Done: pre-pilot commit `bd72d3d`, tagged `focused-benchmark-pilot-v1` and pushed; campaign ledger created.
+2. Owner review of the authentication fixes; commit them and tag the commit `focused-benchmark-pilot-v1.1`.
+3. Confirm run 1's cost on the OpenRouter Activity page and reconcile its ticket, then retry run 1 with `--retry-auth-rejected`.
+4. Continue Stage 1 in the fixed order, with owner review after runs 1, 2 and 4. Retain every observation and review the continuation criteria before any later stage.
 
-Stop point: Stage 1 is approved, but no live benchmark run has taken place. The commit, tag, push, ledger creation and runs wait for the owner.
+Stop point: run 1's first attempt was rejected for authentication and did no model work. No benchmark run has completed.

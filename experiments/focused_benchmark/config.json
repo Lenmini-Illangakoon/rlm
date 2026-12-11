@@ -6,7 +6,7 @@
   "live_enabled": true,
   "approved_spending_usd": "18",
   "approved_max_stage": 1,
-  "stage_tag": "focused-benchmark-pilot-v1",
+  "stage_tag": "focused-benchmark-pilot-v1.1",
   "review_after_runs": [
     1,
     2,

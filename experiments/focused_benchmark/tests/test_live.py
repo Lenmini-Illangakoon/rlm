@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from experiments.focused_benchmark import evidence, live, runner
+from experiments.focused_benchmark import evidence, live, provider_transport, runner
 from experiments.focused_benchmark.accounting import AdmissionDenied
 from experiments.focused_benchmark.common import LOCAL, config, read_json, sha, write_json
 from experiments.focused_benchmark.data import load_task
@@ -25,7 +25,7 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1"
+TAG = "focused-benchmark-pilot-v1.1"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
@@ -33,17 +33,31 @@ RLM_PROGRAM = [
 ]
 
 
+REJECTED = {"error": {"message": "User not found.", "code": 401}, "http_status": 401}
+
+
 class ScriptedLive(OpenRouterHTTP):
     """The real gate and key-supplier path with scripted completions; never opens a socket."""
 
-    def __init__(self, key_supplier, texts):
+    def __init__(self, key_supplier, texts, *, key_status=200, reply=None):
         super().__init__(key_supplier)
         self.scripted = ScriptedProvider(texts)
+        self.key_status = key_status
+        self.reply = reply  # A fixed provider reply, such as an authentication rejection.
+        self.key_checks = 0
+        self.dispatches = 0
+
+    def check_key(self):
+        self.authorize()
+        assert self.key_supplier() == KEY
+        self.key_checks += 1
+        return self.key_status
 
     def __call__(self, body, *, timeout=None):
         self.authorize()
         assert self.key_supplier() == KEY
-        return self.scripted(body)
+        self.dispatches += 1
+        return dict(self.reply) if self.reply is not None else self.scripted(body)
 
 
 def clean(tag):
@@ -85,12 +99,21 @@ def scores(monkeypatch):
     return seen
 
 
-def run(live_dir, position, *, texts=("(1, 2)",), transports=None, **overrides):
+def run(
+    live_dir,
+    position,
+    *,
+    texts=("(1, 2)",),
+    transports=None,
+    key_status=200,
+    reply=None,
+    **overrides,
+):
     entry = live.run_order()[position - 1]
     made = [] if transports is None else transports
 
     def factory(supplier):
-        made.append(ScriptedLive(supplier, list(texts)))
+        made.append(ScriptedLive(supplier, list(texts), key_status=key_status, reply=reply))
         return made[-1]
 
     options = {
@@ -323,6 +346,11 @@ def test_plain_live_path_end_to_end(live_dir):
     assert len(mine) == 1 and mine[0]["state"] == "reconciled" and Decimal(mine[0]["spent"]) > 0
     assert record["tickets"]["carried-request-00001"]["state"] == "usage_unknown"
     assert locks(live_dir) == ["01-pairs-7-plain-a1.json"]
+    key_check = read_json(live_dir / "locks" / "01-pairs-7-plain-a1.json")["key_check"]
+    assert key_check["endpoint"] == "/api/v1/key" and key_check["http_status"] == 200
+    assert outcome["key_source"] == "prompt"
+    assert read_json(out / "outcome.json")["key_source"] == "prompt"
+    assert transports[0].key_checks == 1 and transports[0].dispatches == 1
     assert not (live_dir / "active.lock").exists()
     assert transports[0].key_supplier() == ""
     pack, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
@@ -663,3 +691,247 @@ def test_visualizer_file_matches_the_official_logger(tmp_path):
     # The mirror follows the official parser; fail loudly if that parser changes shape.
     source = PARSER.read_text(encoding="utf-8")
     assert "content.trim().split('\\n')" in source and "parsed.type === 'metadata'" in source
+
+
+@pytest.mark.parametrize(
+    "reply,expected",
+    [
+        (REJECTED, True),
+        ({"error": {"code": 403}, "http_status": 403}, True),
+        ({**REJECTED, "usage": {"prompt_tokens": 1, "completion_tokens": 0, "cost": 0}}, False),
+        ({**REJECTED, "choices": [{"message": {"content": "x"}}]}, False),
+        ({"error": {"code": 402}, "http_status": 402}, False),
+        ({"error": {"code": 429}, "http_status": 429}, False),
+        ({"choices": [], "http_status": 200}, False),
+        (None, False),
+    ],
+)
+def test_only_401_or_403_without_usage_is_an_auth_rejection(reply, expected):
+    assert runner.auth_rejected(reply) is expected
+
+
+def test_key_check_is_one_free_get_and_no_model_call(monkeypatch):
+    calls = []
+
+    class Reply:
+        status = 401
+
+        def read(self, limit):
+            return b'{"error": {"message": "User not found.", "code": 401}}'
+
+    class Connection:
+        def __init__(self, host, timeout):
+            calls.append(("open", host))
+
+        def request(self, method, path, body=None, headers=None):
+            assert headers == {"Authorization": "Bearer " + KEY}
+            calls.append((method, path, body))
+
+        def getresponse(self):
+            return Reply()
+
+        def close(self):
+            calls.append(("close",))
+
+    monkeypatch.setattr(provider_transport.http.client, "HTTPSConnection", Connection)
+    assert OpenRouterHTTP(lambda: KEY).check_key() == 401
+    assert calls == [("open", "openrouter.ai"), ("GET", "/api/v1/key", None), ("close",)]
+
+
+def test_key_check_refuses_with_closed_gates_before_key_access(closed_config):
+    with pytest.raises(PermissionError, match="not been approved"):
+        OpenRouterHTTP(forbidden).check_key()
+
+
+@pytest.mark.parametrize(
+    "status,match",
+    [(401, "key not recognised - paste again"), (403, "key not recognised"), (500, "HTTP 500")],
+)
+def test_key_check_refuses_before_any_lock_or_reservation(live_dir, status, match):
+    before = (live_dir / "ledger.json").read_bytes()
+    transports = []
+    with pytest.raises(PermissionError, match=match):
+        run(live_dir, 1, key_status=status, read_balance=forbidden, transports=transports)
+    assert transports[0].key_checks == 1 and transports[0].dispatches == 0
+    assert not locks(live_dir) and not (live_dir / "active.lock").exists()
+    assert (live_dir / "ledger.json").read_bytes() == before  # No ticket, no run.
+    assert transports[0].key_supplier() == ""
+
+
+def tickets_of(live_dir, run_id):
+    record = read_json(live_dir / "ledger.json")
+    return {t: row for t, row in record["tickets"].items() if row["run_id"] == run_id}
+
+
+def test_auth_rejected_plain_run_is_infrastructure_blocked(live_dir):
+    outcome = run(live_dir, 1, reply=REJECTED)
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "infrastructure_blocked" and outcome["evaluation"] is None
+    failure = read_json(out / "failure.json")
+    assert (failure["status"], failure["reason"]) == ("infrastructure_blocked", "auth_rejected")
+    assert read_json(out / "response.json") == REJECTED
+    assert read_json(live_dir / "ledger.json")["stop"] == "auth_rejected"
+    # The cost stays unknown until the operator confirms it on the Activity page.
+    assert [row["state"] for row in tickets_of(live_dir, outcome["run_id"]).values()] == [
+        "usage_unknown"
+    ]
+    _, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
+    assert result["censoring"] == {
+        "censored": False,
+        "category": "infrastructure_blocked",
+        "reason": "auth_rejected",
+        "resources": {},
+    }
+
+
+def test_auth_rejected_rlm_run_is_infrastructure_blocked(live_dir):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    transports = []
+    outcome = run(live_dir, 2, reply=REJECTED, transports=transports)
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "infrastructure_blocked" and outcome["evaluation"] is None
+    failure = read_json(out / "failure.json")
+    assert (failure["status"], failure["reason"]) == ("infrastructure_blocked", "auth_rejected")
+    assert transports[0].dispatches == 1  # Nothing further is sent after the rejection.
+    replies = [e for e in evidence.jsonl(out / "host.jsonl") if e["kind"] == "provider_response"]
+    assert [e["response"]["http_status"] for e in replies] == [401]
+    check_pack(outcome, "R02-S1-PAIRS-7-RLM")
+
+
+def folder_hashes(directory):
+    return {p: sha(p.read_bytes()) for p in directory.rglob("*") if p.is_file()}
+
+
+def retry_after_auth_rejection(live_dir, first, earlier_status):
+    """Operator confirms no charge, then the single auth_rejected retry; returns the retry."""
+    earlier = LOCAL / "runs" / first["run_id"]
+    (ticket,) = tickets_of(live_dir, first["run_id"])
+    with pytest.raises(PermissionError, match="stopped"):
+        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
+    live.operator_reconcile(ticket, "0", "Activity page: not charged", live_dir)
+    with pytest.raises(PermissionError, match="no automatic retry"):
+        run(live_dir, 1, read_key=forbidden)
+    with pytest.raises(PermissionError, match="never retried"):
+        run(live_dir, 1, retry_zero_dispatch=True, read_key=forbidden)
+    before = folder_hashes(earlier)
+    second = run(live_dir, 1, retry_auth_rejected=True)
+    expected = {
+        "retry_of": first["run_id"],
+        "reason": "auth_rejected",
+        "dispatches": 1,
+        "rejections": [{"ticket": ticket, "http_status": 401}],
+        "earlier_recorded_status": earlier_status,
+        "corrected_status": "infrastructure_blocked",
+        "corrected_reason": "auth_rejected",
+    }
+    assert second["status"] == "completed" and second["attempt"] == 2
+    assert second["retry"] == expected
+    assert read_json(live_dir / "locks" / "01-pairs-7-plain-a2.json")["retry"] == expected
+    pack, result = check_pack(second, "R01-S1-PAIRS-7-PLAIN-A2")
+    assert result["retry"] == expected
+    assert "reason auth_rejected" in (pack / "summary.md").read_text(encoding="utf-8")
+    assert folder_hashes(earlier) == before  # The earlier records are never rewritten.
+    with pytest.raises(PermissionError, match="already been used"):
+        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
+    return second
+
+
+def test_single_retry_after_auth_rejection(live_dir, scores):
+    first = run(live_dir, 1, reply=REJECTED)
+    retry_after_auth_rejection(live_dir, first, "infrastructure_blocked")
+
+
+def test_auth_retry_accepts_a_run_recorded_before_the_fix(live_dir, scores, monkeypatch):
+    original = runner.auth_rejected
+    monkeypatch.setattr(runner, "auth_rejected", lambda response: False)  # As run 1 was recorded.
+    first = run(live_dir, 1, reply=REJECTED)
+    failure = read_json(LOCAL / "runs" / first["run_id"] / "failure.json")
+    assert first["status"] == "resource_censored"
+    assert failure["reason"] == "missing_usage_or_cost"
+    monkeypatch.setattr(runner, "auth_rejected", original)
+    retry_after_auth_rejection(live_dir, first, "resource_censored")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [None, {**REJECTED, "usage": {"prompt_tokens": 5, "completion_tokens": 0, "cost": 0.0001}}],
+)
+def test_auth_retry_refused_when_the_provider_may_have_worked(live_dir, scores, reply):
+    first = run(live_dir, 1, reply=reply)
+    assert all(r["state"] == "reconciled" for r in tickets_of(live_dir, first["run_id"]).values())
+    with pytest.raises(ValueError, match="Choose one"):
+        run(live_dir, 1, retry_auth_rejected=True, retry_zero_dispatch=True, read_key=forbidden)
+    with pytest.raises(PermissionError, match="never retried"):
+        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
+    assert locks(live_dir) == ["01-pairs-7-plain-a1.json"]
+
+
+@pytest.fixture
+def key_file(tmp_path, monkeypatch):
+    """A synthetic key file outside a stand-in repository (the real one holds tmp_path)."""
+    monkeypatch.setattr(live, "REPO", tmp_path / "repo")
+    path = tmp_path / "outside" / "openrouter-key.txt"
+    path.parent.mkdir()
+    path.write_bytes(f"  {KEY}\r\n".encode())  # Whitespace and line ending are stripped.
+    monkeypatch.setenv("ROOTCHECK_KEY_FILE", str(path))
+    return path
+
+
+def test_key_file_outside_the_repository_is_used(live_dir, scores, key_file):
+    transports = []
+    outcome = run(live_dir, 1, read_key=forbidden, transports=transports)
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "completed" and outcome["key_source"] == "file"
+    assert read_json(out / "outcome.json")["key_source"] == "file"
+    assert transports[0].key_checks == 1  # The same free pre-check as a prompted key.
+    assert (
+        read_json(live_dir / "locks" / "01-pairs-7-plain-a1.json")["key_check"]["http_status"]
+        == 200
+    )
+    assert outcome["leak_scan"] == {"leak_found": False}
+    pack, _ = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
+    console = (pack / "console.txt").read_text(encoding="utf-8")
+    assert "read from the key file" in console
+    recorded = text_of(out) + text_of(live_dir) + text_of(pack)
+    assert KEY not in recorded
+    assert str(key_file) not in recorded and key_file.name not in recorded  # Path never kept.
+    assert key_file.read_bytes() == f"  {KEY}\r\n".encode()  # Read only, never changed.
+
+
+@pytest.mark.parametrize("status,match", [(401, "check the key file"), (403, "check the key file")])
+def test_key_file_gets_the_same_pre_check(live_dir, key_file, status, match):
+    before = (live_dir / "ledger.json").read_bytes()
+    with pytest.raises(PermissionError, match=match):
+        run(live_dir, 1, key_status=status, read_key=forbidden, read_balance=forbidden)
+    assert not locks(live_dir) and not (live_dir / "active.lock").exists()
+    assert (live_dir / "ledger.json").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "named",
+    [
+        str(live.REPO / "experiments" / "openrouter-key.txt"),
+        "openrouter-key.txt",  # Relative to the worktree root, where the launcher runs.
+        str(live.REPO),
+    ],
+)
+def test_key_file_inside_the_repository_is_refused(live_dir, monkeypatch, named):
+    monkeypatch.chdir(live.REPO)
+    monkeypatch.setenv("ROOTCHECK_KEY_FILE", named)
+    with pytest.raises(PermissionError, match="outside this repository"):
+        run(live_dir, 1, read_key=forbidden, read_balance=forbidden)
+    assert not locks(live_dir) and not (live_dir / "active.lock").exists()
+
+
+def test_missing_key_file_fails_loudly(live_dir, monkeypatch, tmp_path):
+    monkeypatch.setattr(live, "REPO", tmp_path / "repo")
+    monkeypatch.setenv("ROOTCHECK_KEY_FILE", str(tmp_path / "absent.txt"))
+    with pytest.raises(FileNotFoundError):
+        run(live_dir, 1, read_key=forbidden)  # Never a silent fall-back to the prompt.
+    assert not locks(live_dir) and not (live_dir / "active.lock").exists()
+
+
+def test_empty_key_file_variable_falls_back_to_the_prompt(live_dir, scores, monkeypatch):
+    monkeypatch.setenv("ROOTCHECK_KEY_FILE", "")
+    assert run(live_dir, 1)["key_source"] == "prompt"

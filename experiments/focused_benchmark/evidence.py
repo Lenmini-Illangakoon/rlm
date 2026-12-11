@@ -199,7 +199,12 @@ def summary(result: dict) -> str:
         ("Stage", result["stage"]),
         ("Task", f"{result['domain']} `{result['task_id']}`"),
         ("Condition", result["condition"]),
-        ("Attempt", result["attempt"] if retry is None else f"2 (retry of `{retry['retry_of']}`)"),
+        (
+            "Attempt",
+            result["attempt"]
+            if retry is None
+            else f"2 (retry of `{retry['retry_of']}`; reason {retry['reason']})",
+        ),
         ("Root model", result["models"]["root"]),
         ("Helper model", result["models"]["helper"] or "not used (plain run)"),
         ("Reasoning effort", result["models"]["reasoning_effort"]),

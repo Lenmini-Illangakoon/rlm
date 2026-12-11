@@ -119,6 +119,33 @@ def record_run_admission(transport, ledger, run_cap, credits, directory):
         raise
 
 
+AUTH_STATUSES = (401, 403)
+
+
+class AuthRejected(RuntimeError):
+    """The provider refused the key, so no model work was done. Host-only; never model feedback."""
+
+    reason = "auth_rejected"
+
+
+def auth_rejected(response) -> bool:
+    """HTTP 401 or 403 with no usage and no choices: an authentication refusal, not model work."""
+    return (
+        isinstance(response, dict)
+        and response.get("http_status") in AUTH_STATUSES
+        and not response.get("usage")
+        and not response.get("choices")
+    )
+
+
+def failure_status(exc: BaseException) -> str:
+    if isinstance(exc, AuthRejected):
+        return "infrastructure_blocked"
+    if isinstance(exc, (AdmissionDenied, TimeoutError)):
+        return "resource_censored"
+    return "infrastructure_failed"
+
+
 def dispatch(transport, body, ledger, run_id):
     remaining = ledger.runs[run_id]["deadline"] - ledger.clock()
     if remaining <= 0:
@@ -317,6 +344,11 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             try:
                 response = dispatch(transport, body, ledger, request["run_id"])
                 emit("provider_response", ticket=ticket, response=response)
+                if auth_rejected(response):
+                    ledger.unknown(ticket, "auth_rejected")  # Cost is confirmed by the operator.
+                    raise AuthRejected(
+                        f"Provider rejected the key (HTTP {response['http_status']})"
+                    )
                 ledger.reconcile(ticket, response)
                 if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
                     raise ResourceStopped("wall_clock")
@@ -355,9 +387,7 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
         write_json(
             out / "failure.json",
             {
-                "status": "resource_censored"
-                if isinstance(exc, (AdmissionDenied, TimeoutError))
-                else "infrastructure_failed",
+                "status": failure_status(exc),
                 "type": type(exc).__name__,
                 "reason": reason,
                 "resources": getattr(exc, "resources", {}),
@@ -458,6 +488,9 @@ def run_plain(
         write_json(out / "ledger.json", ledger.snapshot())
         response = dispatch(transport, body, ledger, run_id)
         write_json(out / "response.json", response)
+        if auth_rejected(response):
+            ledger.unknown(ticket, "auth_rejected")  # Cost is confirmed by the operator.
+            raise AuthRejected(f"Provider rejected the key (HTTP {response['http_status']})")
         ledger.reconcile(ticket, response)
         if ledger.clock() >= ledger.runs[run_id]["deadline"]:
             raise ResourceStopped("wall_clock")
@@ -467,9 +500,7 @@ def run_plain(
         write_json(
             out / "failure.json",
             {
-                "status": "resource_censored"
-                if isinstance(exc, (AdmissionDenied, TimeoutError))
-                else "infrastructure_failed",
+                "status": failure_status(exc),
                 "type": type(exc).__name__,
                 "reason": getattr(
                     exc,

@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import json
+import os
 import subprocess
 import sys
 import uuid
@@ -16,9 +17,16 @@ from .common import LOCAL, REPO, ROOT, config, read_json, sha, write_json
 from .connectivity import validate_entry
 from .data import load_task
 from .evaluate import evaluate
-from .evidence import PACK_ROOT, build_pack, label
+from .evidence import PACK_ROOT, build_pack, jsonl, label
 from .provider_transport import OpenRouterHTTP
-from .runner import require_run_funding, run_isolated, run_plain, scan_exports
+from .runner import (
+    AUTH_STATUSES,
+    auth_rejected,
+    require_run_funding,
+    run_isolated,
+    run_plain,
+    scan_exports,
+)
 
 DOMAINS = ("pairs", "math", "cs")
 CONDITIONS = ("plain", "rlm")
@@ -26,6 +34,7 @@ STAGE_TASKS = (1, 3, 5)  # Cumulative sampled tasks per domain after Stages 1, 2
 LIVE = LOCAL / "live"
 PRIOR = LOCAL / "connectivity-20261210" / "ledger.json"
 PRIOR_EXPOSURE = Decimal("0.0161280")
+KEY_FILE_VARIABLE = "ROOTCHECK_KEY_FILE"
 CARRIED = "carried-"
 # The only stop not raised by an unknown-usage ticket; operator reconciliation never clears it.
 BUDGET_STOP = "campaign_budget"
@@ -324,6 +333,75 @@ def read_balance() -> str:
     return input("Available OpenRouter credits in USD, read just now: ")
 
 
+def obtain_key(read_key) -> tuple[str, str]:
+    """The key and its source: a key file named by ROOTCHECK_KEY_FILE, else the hidden prompt.
+
+    The file must lie outside this repository. Neither the key nor the path is recorded.
+    """
+    named = os.environ.get(KEY_FILE_VARIABLE)
+    if not named:
+        return read_key(), "prompt"
+    path = Path(named).resolve()  # Also follows links, so a link cannot point back inside.
+    if path.is_relative_to(REPO.resolve()):
+        raise PermissionError(f"{KEY_FILE_VARIABLE} must name a file outside this repository")
+    return path.read_text(encoding="utf-8").strip(), "file"
+
+
+def provider_replies(earlier: dict, tickets: list[str]) -> dict:
+    """Saved provider replies of an earlier attempt, by its campaign ledger tickets."""
+    run = LOCAL / "runs" / earlier["run_id"]
+    if earlier["condition"] == "plain":
+        # A plain run sends at most one request, so its single ticket owns response.json.
+        reply = run / "response.json"
+        return {tickets[0]: read_json(reply)} if len(tickets) == 1 and reply.exists() else {}
+    return {
+        event["ticket"]: event["response"]
+        for event in jsonl(run / "host.jsonl")
+        if event["kind"] == "provider_response"
+    }
+
+
+def retry_record(previous: list[Path], ledger, zero_dispatch: bool, auth: bool) -> dict | None:
+    """The single permitted retry, or None for a first attempt. Never automatic."""
+    if zero_dispatch and auth:
+        raise ValueError("Choose one retry reason")
+    if not previous:
+        if zero_dispatch or auth:
+            raise ValueError("There is no earlier attempt to retry")
+        return None
+    if not (zero_dispatch or auth):
+        raise PermissionError("This run was already attempted; there is no automatic retry")
+    if len(previous) > 1:
+        raise PermissionError("The single retry has already been used")
+    earlier = read_json(previous[0])
+    tickets = sorted(t for t, row in ledger.tickets.items() if row["run_id"] == earlier["run_id"])
+    if zero_dispatch:
+        if tickets:
+            raise PermissionError("This run dispatched to the provider; it is never retried")
+        return {
+            "retry_of": earlier["run_id"],
+            "reason": "zero_provider_dispatches",
+            "dispatches": 0,
+        }
+    replies = provider_replies(earlier, tickets)
+    if not tickets or not all(auth_rejected(replies.get(t)) for t in tickets):
+        raise PermissionError(
+            "Not every dispatch of this run was an authentication rejection without usage; "
+            "a run that may have had model work is never retried"
+        )
+    outcome = LOCAL / "runs" / earlier["run_id"] / "outcome.json"
+    return {
+        "retry_of": earlier["run_id"],
+        "reason": "auth_rejected",
+        "dispatches": len(tickets),
+        "rejections": [{"ticket": t, "http_status": replies[t]["http_status"]} for t in tickets],
+        # The earlier records are kept as written; this record documents the correction.
+        "earlier_recorded_status": read_json(outcome)["status"] if outcome.exists() else None,
+        "corrected_status": "infrastructure_blocked",
+        "corrected_reason": "auth_rejected",
+    }
+
+
 def run_one(
     domain: str,
     task_id: str,
@@ -332,6 +410,7 @@ def run_one(
     read_key=read_key,
     read_balance=read_balance,
     retry_zero_dispatch: bool = False,
+    retry_auth_rejected: bool = False,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -383,19 +462,9 @@ def run_one(
                 f"Campaign ledger stopped ({ledger.stopped}); usage unknown for "
                 f"{blocking_unknown(ledger) or 'no run ticket'}; see 'If a run stops the campaign'"
             )
-        previous = attempts(live_dir, position)
-        retry = None
-        if previous and not retry_zero_dispatch:
-            raise PermissionError("This run was already attempted; there is no automatic retry")
-        if previous:
-            if len(previous) > 1:
-                raise PermissionError("The single zero-dispatch retry has already been used")
-            earlier = read_json(previous[0])["run_id"]
-            if any(row["run_id"] == earlier for row in ledger.tickets.values()):
-                raise PermissionError("This run dispatched to the provider; it is never retried")
-            retry = {"retry_of": earlier, "reason": "zero_provider_dispatches", "dispatches": 0}
-        elif retry_zero_dispatch:
-            raise ValueError("There is no earlier attempt to retry")
+        retry = retry_record(
+            attempts(live_dir, position), ledger, retry_zero_dispatch, retry_auth_rejected
+        )
         attempt = 1 if retry is None else 2
         console = Console()
         name = label({**entry, "attempt": attempt})
@@ -405,16 +474,34 @@ def run_one(
             f"attempt {attempt}; HEAD {code['head']} is {tag}"
         )
         console.say(f"Campaign ledger loaded: exposure {ledger.exposure()} USD")
-        key = read_key()
+        key, key_source = obtain_key(read_key)
         validate_entry(key)
-        console.say("OpenRouter key entered (hidden; held in memory only)")
+        console.say(
+            "OpenRouter key "
+            + ("read from the key file" if key_source == "file" else "entered")
+            + " (hidden; held in memory only)"
+        )
+        transport = transport_factory(lambda: key)
+        key_check = {"endpoint": "/api/v1/key", "http_status": transport.check_key()}
+        key_check["checked_utc"] = now()
+        if key_check["http_status"] in AUTH_STATUSES:
+            fix = "check the key file" if key_source == "file" else "paste again"
+            raise PermissionError(
+                f"OpenRouter rejected the key (HTTP {key_check['http_status']}): "
+                f"key not recognised - {fix}. No run lock or reservation was made."
+            )
+        if key_check["http_status"] != 200:
+            raise PermissionError(
+                f"The key check returned HTTP {key_check['http_status']}. "
+                "No run lock or reservation was made."
+            )
+        console.say("OpenRouter recognised the key (GET /api/v1/key: free, no model call)")
         credits = {
             "source": "operator_verified_balance",
             "verified_utc": now(),  # Time of entry, as approved.
             "available_usd": str(Decimal(read_balance().strip())),
         }
         console.say(f"Available credits entered: {credits['available_usd']} USD")
-        transport = transport_factory(lambda: key)
         require_run_funding(transport, ledger, cap, credits)  # Refuses before the run is locked.
         # The random suffix keeps run directories unique even within one second.
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
@@ -426,6 +513,8 @@ def run_one(
             "run_id": run_id,
             "stage_tag": tag,
             "head": code["head"],
+            "key_source": key_source,
+            "key_check": key_check,
             "created_utc": now(),
         }
         create_exclusive(
@@ -542,7 +631,9 @@ def main(argv=None) -> int:
     run.add_argument("domain", choices=DOMAINS)
     run.add_argument("task_id")
     run.add_argument("condition", choices=CONDITIONS)
-    run.add_argument("--retry-zero-dispatch", action="store_true")
+    retry = run.add_mutually_exclusive_group()
+    retry.add_argument("--retry-zero-dispatch", action="store_true")
+    retry.add_argument("--retry-auth-rejected", action="store_true")
     reconcile = commands.add_parser("reconcile")
     reconcile.add_argument("ticket")
     reconcile.add_argument("--actual-usd", required=True)
@@ -572,7 +663,11 @@ def main(argv=None) -> int:
         print(json.dumps({"review": str(record_review(args.position))}))
         return 0
     outcome = run_one(
-        args.domain, args.task_id, args.condition, retry_zero_dispatch=args.retry_zero_dispatch
+        args.domain,
+        args.task_id,
+        args.condition,
+        retry_zero_dispatch=args.retry_zero_dispatch,
+        retry_auth_rejected=args.retry_auth_rejected,
     )
     print(
         json.dumps(

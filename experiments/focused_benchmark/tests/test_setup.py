@@ -152,7 +152,7 @@ def test_live_gate_and_scanner(tmp_path):
     assert cfg["live_enabled"] is True
     assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
     assert cfg["approved_max_stage"] == 1
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.1"
     assert cfg["review_after_runs"] == [1, 2, 4]
     with pytest.raises(PermissionError, match="not authorized"):
         run_isolated({}, lambda body: None)

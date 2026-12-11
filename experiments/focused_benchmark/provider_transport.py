@@ -19,6 +19,24 @@ class OpenRouterHTTP:
             raise PermissionError("Live execution and spending have not been approved")
         return cfg
 
+    def check_key(self) -> int:
+        """Free key-information request (GET /api/v1/key); no model call, no cost.
+
+        Returns the HTTP status only. The body (account details) is read and discarded.
+        """
+        self.authorize()
+        key = self.key_supplier()
+        if not isinstance(key, str) or not key:
+            raise ValueError("Host credential supplier returned no key")
+        connection = http.client.HTTPSConnection("openrouter.ai", timeout=30)
+        try:
+            connection.request("GET", "/api/v1/key", headers={"Authorization": "Bearer " + key})
+            response = connection.getresponse()
+            response.read(1024 * 1024)
+            return response.status
+        finally:
+            connection.close()
+
     def __call__(self, body, *, timeout=None):
         self.authorize()
         # No environment or credential-file discovery. The future approved host
