@@ -50,15 +50,17 @@ def credits(available="2", age=0):
 
 
 @pytest.mark.parametrize(
-    "evidence,match",
+    "arguments,match",
     [
         (None, "verified available credits"),
-        (credits("1.79"), "Available credits"),
-        (credits("2", 301), "stale"),
-        (credits("NaN"), "Invalid"),
+        (("1.79",), "Available credits"),
+        (("2", 301), "stale"),
+        (("NaN",), "Invalid"),
     ],
 )
-def test_full_run_funding_denied(evidence, match):
+def test_full_run_funding_denied(arguments, match):
+    # Built when the test runs: evidence made at collection can pass its 300 s limit first.
+    evidence = None if arguments is None else credits(*arguments)
     ledger = Ledger(Limits(campaign_usd="18"))
     with pytest.raises(PermissionError, match=match):
         require_run_funding(FundingTransport(), ledger, "2", evidence)

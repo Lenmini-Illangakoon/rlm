@@ -10,9 +10,10 @@ import uuid
 import warnings
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from functools import partial
 from pathlib import Path
 
-from .accounting import Ledger, Limits
+from .accounting import RATES, Ledger, Limits
 from .common import LOCAL, REPO, ROOT, config, read_json, sha, write_json
 from .connectivity import validate_entry
 from .data import load_task
@@ -21,7 +22,9 @@ from .evidence import PACK_ROOT, build_pack, jsonl, label
 from .provider_transport import OpenRouterHTTP
 from .runner import (
     AUTH_STATUSES,
-    auth_rejected,
+    RETRYABLE_REFUSALS,
+    STANDARD_TIERS,
+    refusal_reason,
     require_run_funding,
     run_isolated,
     run_plain,
@@ -38,6 +41,11 @@ KEY_FILE_VARIABLE = "ROOTCHECK_KEY_FILE"
 CARRIED = "carried-"
 # The only stop not raised by an unknown-usage ticket; operator reconciliation never clears it.
 BUDGET_STOP = "campaign_budget"
+MAX_ATTEMPTS = 3  # Per run, whatever the retry grounds.
+ZERO_DISPATCH = "zero_provider_dispatches"
+PRE_MODEL_REFUSAL = "pre_model_refusal"
+INPUT_BOUND = 272000  # The largest prompt bound the host admits (accounting.input_bounds).
+TOKEN_PARAMETERS = {"max_completion_tokens", "max_tokens"}  # OpenRouter accepts either name.
 
 
 def now() -> str:
@@ -154,7 +162,8 @@ def init_ledger(live_dir: Path = LIVE, prior: Path = PRIOR) -> PersistentLedger:
     return ledger
 
 
-def load_ledger(live_dir: Path, cfg: dict) -> PersistentLedger:
+def load_ledger(live_dir: Path, cfg: dict, *, persist: bool = True) -> PersistentLedger:
+    """The campaign ledger; with persist=False a view that never writes (for preflight)."""
     path = live_dir / "ledger.json"
     record = read_json(path)
     ledger = PersistentLedger(path, campaign_limits(cfg), record["provenance"])
@@ -166,10 +175,11 @@ def load_ledger(live_dir: Path, cfg: dict) -> PersistentLedger:
     ledger.stopped = record["stop"]
     ledger.warnings = record["warnings"]
     ledger.operator_actions = record["operator_actions"]
+    mark = ledger.unknown if persist else partial(Ledger.unknown, ledger)
     for ticket, row in ledger.tickets.items():
         if row["state"] == "reserved":
             # Loaded only between runs, so an open reservation belongs to a run that ended early.
-            ledger.unknown(ticket, "unreconciled_after_run_end")
+            mark(ticket, "unreconciled_after_run_end")
     return ledger
 
 
@@ -281,7 +291,8 @@ def code_identity(tag: str) -> dict:
         # A missing tag prints nothing and exits non-zero; it is reported as None.
         "tag_commit": git("rev-parse", "--verify", "--quiet", tag + "^{commit}", check=False)
         or None,
-        "dirty": bool(git("status", "--porcelain")),
+        # No optional locks: preflight must not rewrite the Git index either.
+        "dirty": bool(git("--no-optional-locks", "status", "--porcelain")),
     }
 
 
@@ -361,45 +372,326 @@ def provider_replies(earlier: dict, tickets: list[str]) -> dict:
     }
 
 
-def retry_record(previous: list[Path], ledger, zero_dispatch: bool, auth: bool) -> dict | None:
-    """The single permitted retry, or None for a first attempt. Never automatic."""
-    if zero_dispatch and auth:
+def attempt_record(earlier: dict, ledger) -> dict:
+    """What an earlier attempt's saved replies show, without changing its records."""
+    tickets = sorted(t for t, row in ledger.tickets.items() if row["run_id"] == earlier["run_id"])
+    replies = provider_replies(earlier, tickets)
+    reasons = [refusal_reason(replies.get(t), first=i == 0) for i, t in enumerate(tickets)]
+    outcome = LOCAL / "runs" / earlier["run_id"] / "outcome.json"
+    recorded = read_json(outcome)["status"] if outcome.exists() else None
+    record = {
+        "attempt": earlier["attempt"],
+        "run_id": earlier["run_id"],
+        "dispatches": len(tickets),
+        "replies": [
+            {"ticket": t, "http_status": (replies.get(t) or {}).get("http_status")} for t in tickets
+        ],
+        # The earlier records are kept as written; status and reason state the reading now.
+        "recorded_status": recorded,
+        "status": recorded,
+        "reason": None,
+    }
+    if not tickets:
+        record["reason"] = ZERO_DISPATCH
+    elif all(reason in RETRYABLE_REFUSALS for reason in reasons):
+        record.update(status="infrastructure_blocked", reason=reasons[-1])
+    return record
+
+
+def retry_ground(record: dict) -> str | None:
+    if record["reason"] == ZERO_DISPATCH:
+        return ZERO_DISPATCH
+    return PRE_MODEL_REFUSAL if record["reason"] in RETRYABLE_REFUSALS else None
+
+
+def retry_record(
+    previous: list[Path], ledger, zero_dispatch: bool, pre_model_refusal: bool
+) -> dict | None:
+    """A permitted retry (at most 3 attempts per run), or None for a first attempt.
+
+    Every earlier attempt must have had no dispatch or only pre-model refusals. Never automatic.
+    """
+    if zero_dispatch and pre_model_refusal:
         raise ValueError("Choose one retry reason")
     if not previous:
-        if zero_dispatch or auth:
+        if zero_dispatch or pre_model_refusal:
             raise ValueError("There is no earlier attempt to retry")
         return None
-    if not (zero_dispatch or auth):
+    if not (zero_dispatch or pre_model_refusal):
         raise PermissionError("This run was already attempted; there is no automatic retry")
-    if len(previous) > 1:
-        raise PermissionError("The single retry has already been used")
-    earlier = read_json(previous[0])
-    tickets = sorted(t for t, row in ledger.tickets.items() if row["run_id"] == earlier["run_id"])
-    if zero_dispatch:
-        if tickets:
-            raise PermissionError("This run dispatched to the provider; it is never retried")
-        return {
-            "retry_of": earlier["run_id"],
-            "reason": "zero_provider_dispatches",
-            "dispatches": 0,
-        }
-    replies = provider_replies(earlier, tickets)
-    if not tickets or not all(auth_rejected(replies.get(t)) for t in tickets):
+    if len(previous) >= MAX_ATTEMPTS:
+        raise PermissionError(f"This run has used all {MAX_ATTEMPTS} attempts")
+    history = [attempt_record(read_json(path), ledger) for path in previous]
+    for record in history:
+        if retry_ground(record) is None:
+            raise PermissionError(
+                f"Attempt {record['attempt']} had a reply that was not a retryable refusal "
+                "before model work; a run that may have had model work is never retried"
+            )
+    wanted = ZERO_DISPATCH if zero_dispatch else PRE_MODEL_REFUSAL
+    latest = retry_ground(history[-1])
+    if latest != wanted:
         raise PermissionError(
-            "Not every dispatch of this run was an authentication rejection without usage; "
-            "a run that may have had model work is never retried"
+            f"The latest attempt ended as {latest}; use the matching retry option"
         )
-    outcome = LOCAL / "runs" / earlier["run_id"] / "outcome.json"
     return {
-        "retry_of": earlier["run_id"],
-        "reason": "auth_rejected",
-        "dispatches": len(tickets),
-        "rejections": [{"ticket": t, "http_status": replies[t]["http_status"]} for t in tickets],
-        # The earlier records are kept as written; this record documents the correction.
-        "earlier_recorded_status": read_json(outcome)["status"] if outcome.exists() else None,
-        "corrected_status": "infrastructure_blocked",
-        "corrected_reason": "auth_rejected",
+        "retry_of": history[-1]["run_id"],
+        "reason": wanted,
+        "attempt": len(previous) + 1,
+        "dispatches": history[-1]["dispatches"],
+        "earlier_attempts": history,
     }
+
+
+def locate(domain: str, task_id: str, condition: str, cfg: dict) -> dict:
+    """The run's place in the fixed order; refused if its stage is not approved."""
+    entry = next(
+        (
+            r
+            for r in run_order()
+            if (r["domain"], r["task_id"], r["condition"]) == (domain, task_id, condition)
+        ),
+        None,
+    )
+    if entry is None:
+        raise ValueError("This run is not in the fixed sampled order")
+    if entry["stage"] > cfg["approved_max_stage"]:
+        raise PermissionError(f"Stage {entry['stage']} is not approved")
+    return entry
+
+
+def require_code(tag: str, identity) -> dict:
+    code = identity(tag)
+    if code["dirty"] or code["tag_commit"] is None or code["head"] != code["tag_commit"]:
+        raise PermissionError(f"HEAD must be the clean commit tagged {tag}")
+    return code
+
+
+def require_sequence(position: int, live_dir: Path) -> None:
+    order = run_order()
+    if any(not attempts(live_dir, r["position"]) for r in order[: position - 1]):
+        raise PermissionError("Earlier runs in the fixed order have not been attempted")
+    if any(attempts(live_dir, r["position"]) for r in order[position:]):
+        raise PermissionError("A later run has started; earlier runs are never repeated")
+
+
+def require_reviews(position: int, live_dir: Path, cfg: dict) -> None:
+    for checkpoint in cfg["review_after_runs"]:
+        if checkpoint < position and not review_path(live_dir, checkpoint).exists():
+            raise PermissionError(f"The owner review after run {checkpoint} is not recorded")
+
+
+def require_open(ledger) -> None:
+    if ledger.stopped:
+        raise PermissionError(
+            f"Campaign ledger stopped ({ledger.stopped}); usage unknown for "
+            f"{blocking_unknown(ledger) or 'no run ticket'}; see 'If a run stops the campaign'"
+        )
+
+
+def run_models(domain: str, condition: str, cfg: dict) -> list[str]:
+    models = cfg["models"][domain]
+    return list(
+        dict.fromkeys([models["root"]] + ([models["helper"]] if condition == "rlm" else []))
+    )
+
+
+def output_cap(condition: str, cfg: dict) -> int:
+    return cfg["proposed_limits"][
+        "plain_output_tokens" if condition == "plain" else "output_tokens"
+    ]
+
+
+def per_million(value) -> Decimal | None:
+    try:
+        rate = Decimal(str(value)) * 1000000
+    except InvalidOperation:
+        return None
+    return rate if rate.is_finite() else None
+
+
+def endpoint_failures(endpoint: dict, model: str, cap: int, cfg: dict) -> list[str]:
+    """The approved conditions one listed endpoint fails; empty if it can serve the run."""
+    pricing = endpoint.get("pricing") or {}
+    prices = (per_million(pricing.get("prompt")), per_million(pricing.get("completion")))
+    parameters = set(endpoint.get("supported_parameters") or [])
+    most, prompt = endpoint.get("max_completion_tokens"), endpoint.get("max_prompt_tokens")
+    conditions = {
+        "snapshot": str(endpoint.get("name", "")).endswith(cfg["served_snapshots"][model]),
+        "status": endpoint.get("status") == 0,
+        "parameters": {"seed", "reasoning_effort"} <= parameters
+        and bool(parameters & TOKEN_PARAMETERS),
+        "completion_limit": type(most) is int and most >= cap,
+        "prompt_limit": prompt is None or (type(prompt) is int and prompt >= INPUT_BOUND),
+        "price": all(p is not None and p <= r for p, r in zip(prices, RATES[model], strict=True)),
+        "tier": endpoint.get("service_tier") in STANDARD_TIERS,
+    }
+    return [name for name, passed in conditions.items() if not passed]
+
+
+def routing_check(transport, models: list[str], cap: int, cfg: dict) -> list[dict]:
+    """Free public endpoint listings: each model must have an approved endpoint. No key."""
+    summaries = []
+    for model in models:
+        raw = transport.model_endpoints(model)
+        allowed = cfg["provider_only"][model]
+        checked = [
+            (endpoint, endpoint_failures(endpoint, model, cap, cfg))
+            for endpoint in json.loads(raw)["data"]["endpoints"]
+            if str(endpoint.get("tag", "")).split("/")[0] in allowed
+        ]
+        passing = [endpoint for endpoint, failed in checked if not failed]
+        if not passing:
+            found = "; ".join(f"{e.get('tag')} fails {', '.join(f)}" for e, f in checked)
+            raise PermissionError(
+                f"Routing check failed for {model} (allowed: {', '.join(allowed)}): "
+                f"{found or 'no endpoint from an allowed provider is listed'}"
+            )
+        chosen = passing[0]
+        summaries.append(
+            {
+                "model": model,
+                "endpoint": chosen["name"],
+                "tag": chosen["tag"],
+                "pricing_per_token": {k: chosen["pricing"][k] for k in ("prompt", "completion")},
+                "max_completion_tokens": chosen["max_completion_tokens"],
+                "max_prompt_tokens": chosen.get("max_prompt_tokens"),
+                "output_cap": cap,
+                "checked_utc": now(),
+                "reply_sha256": sha(raw),
+            }
+        )
+    return summaries
+
+
+def require_key(transport, key_source: str) -> dict:
+    """The free key check; refuses before any lock or reservation."""
+    key_check = {"endpoint": "/api/v1/key", "http_status": transport.check_key()}
+    key_check["checked_utc"] = now()
+    if key_check["http_status"] in AUTH_STATUSES:
+        fix = "check the key file" if key_source == "file" else "paste again"
+        raise PermissionError(
+            f"OpenRouter rejected the key (HTTP {key_check['http_status']}): "
+            f"key not recognised - {fix}. No run lock or reservation was made."
+        )
+    if key_check["http_status"] != 200:
+        raise PermissionError(
+            f"The key check returned HTTP {key_check['http_status']}. "
+            "No run lock or reservation was made."
+        )
+    return key_check
+
+
+def entered_credits(read_balance) -> dict:
+    return {
+        "source": "operator_verified_balance",
+        "verified_utc": now(),  # Time of entry, as approved.
+        "available_usd": str(Decimal(read_balance().strip())),
+    }
+
+
+def preflight(
+    domain: str,
+    task_id: str,
+    condition: str,
+    *,
+    read_key=read_key,
+    read_balance=read_balance,
+    retry_zero_dispatch: bool = False,
+    retry_pre_model_refusal: bool = False,
+    transport_factory=OpenRouterHTTP,
+    identity=code_identity,
+    live_dir: Path = LIVE,
+    show=print,
+) -> bool:
+    """Every refusal check of 'run', without starting it: no lock, no ticket, no file written."""
+    cfg = config()
+    key = ""
+    transport = transport_factory(lambda: key)
+    report = []
+
+    def check(name, step, *needs):
+        if any(need is None for need in needs):
+            report.append(False)
+            show(f"SKIP  {name}: needs an earlier check to pass")
+            return None
+        try:
+            value = step()
+        except Exception as exc:  # Reported, then the next check runs.
+            report.append(False)
+            show(f"FAIL  {name}: {exc}")
+            return None
+        report.append(True)
+        show(f"PASS  {name}")
+        return True if value is None else value
+
+    try:
+        gates = check("Gates (live_enabled, approved spending)", transport.authorize)
+        entry = check("Order and stage", lambda: locate(domain, task_id, condition, cfg), gates)
+        check("HEAD is the stage tag", lambda: require_code(cfg["stage_tag"], identity), gates)
+        check("Run sequence", lambda: require_sequence(entry["position"], live_dir), entry)
+        check("Owner reviews", lambda: require_reviews(entry["position"], live_dir, cfg), entry)
+
+        def no_active_run():
+            if (live_dir / "active.lock").exists():
+                raise FileExistsError("active.lock exists: a run is active, or a launcher crashed")
+
+        def ledger_view():
+            if not (live_dir / "ledger.json").exists():
+                raise FileNotFoundError("Run init-ledger first")
+            return load_ledger(live_dir, cfg, persist=False)
+
+        check("No active run", no_active_run)
+        ledger = check("Campaign ledger", ledger_view)
+        check("Campaign not stopped", lambda: require_open(ledger), ledger)
+        check(
+            "Attempt and retry",
+            lambda: retry_record(
+                attempts(live_dir, entry["position"]),
+                ledger,
+                retry_zero_dispatch,
+                retry_pre_model_refusal,
+            ),
+            entry,
+            ledger,
+        )
+        check(
+            "Routing",
+            lambda: routing_check(
+                transport,
+                run_models(domain, condition, cfg),
+                output_cap(condition, cfg),
+                cfg,
+            ),
+            gates,
+        )
+
+        def key_recognised():
+            nonlocal key
+            key, source = obtain_key(read_key)
+            validate_entry(key)
+            require_key(transport, source)
+
+        recognised = check("Key", key_recognised, gates)
+        check(
+            "Funding",
+            lambda: require_run_funding(
+                transport,
+                ledger,
+                cfg["proposed_limits"]["plain_run_usd" if condition == "plain" else "run_usd"][
+                    domain
+                ],
+                entered_credits(read_balance),
+            ),
+            recognised,
+            ledger,
+        )
+    finally:
+        transport.key_supplier = lambda: ""
+        key = ""
+    passed = all(report)
+    show("Preflight " + ("passed" if passed else "FAILED") + "; nothing was written.")
+    return passed
 
 
 def run_one(
@@ -410,7 +702,7 @@ def run_one(
     read_key=read_key,
     read_balance=read_balance,
     retry_zero_dispatch: bool = False,
-    retry_auth_rejected: bool = False,
+    retry_pre_model_refusal: bool = False,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -419,59 +711,44 @@ def run_one(
 ) -> dict:
     OpenRouterHTTP(None).authorize()  # Closed gates refuse before any prompt, lock or record.
     cfg = config()
-    order = run_order()
-    entry = next(
-        (
-            r
-            for r in order
-            if (r["domain"], r["task_id"], r["condition"]) == (domain, task_id, condition)
-        ),
-        None,
-    )
-    if entry is None:
-        raise ValueError("This run is not in the fixed sampled order")
+    entry = locate(domain, task_id, condition, cfg)
     position = entry["position"]
-    if entry["stage"] > cfg["approved_max_stage"]:
-        raise PermissionError(f"Stage {entry['stage']} is not approved")
     tag = cfg["stage_tag"]
-    code = identity(tag)
-    if code["dirty"] or code["tag_commit"] is None or code["head"] != code["tag_commit"]:
-        raise PermissionError(f"HEAD must be the clean commit tagged {tag}")
-    if any(not attempts(live_dir, r["position"]) for r in order[: position - 1]):
-        raise PermissionError("Earlier runs in the fixed order have not been attempted")
-    if any(attempts(live_dir, r["position"]) for r in order[position:]):
-        raise PermissionError("A later run has started; earlier runs are never repeated")
-    for checkpoint in cfg["review_after_runs"]:
-        if checkpoint < position and not review_path(live_dir, checkpoint).exists():
-            raise PermissionError(f"The owner review after run {checkpoint} is not recorded")
+    code = require_code(tag, identity)
+    require_sequence(position, live_dir)
+    require_reviews(position, live_dir, cfg)
     if not (live_dir / "ledger.json").exists():
         raise FileNotFoundError("Run init-ledger first")
     task = load_task(domain, task_id)
     proposed = cfg["proposed_limits"]
     cap = proposed["plain_run_usd" if condition == "plain" else "run_usd"][domain]
+    key = ""
+    # The supplier reads key when called, so the key prompt can come after the routing check.
+    transport = transport_factory(lambda: key)
+    routing = routing_check(
+        transport, run_models(domain, condition, cfg), output_cap(condition, cfg), cfg
+    )  # Before any lock, ledger change or key prompt.
     active = live_dir / "active.lock"
     if active.exists():
         raise FileExistsError("active.lock exists: a run is active, or a launcher crashed")
     create_exclusive(active, {"position": position, "started_utc": now()})
-    key = ""
-    transport = None
     try:
         ledger = load_ledger(live_dir, cfg)
-        if ledger.stopped:
-            raise PermissionError(
-                f"Campaign ledger stopped ({ledger.stopped}); usage unknown for "
-                f"{blocking_unknown(ledger) or 'no run ticket'}; see 'If a run stops the campaign'"
-            )
+        require_open(ledger)
         retry = retry_record(
-            attempts(live_dir, position), ledger, retry_zero_dispatch, retry_auth_rejected
+            attempts(live_dir, position), ledger, retry_zero_dispatch, retry_pre_model_refusal
         )
-        attempt = 1 if retry is None else 2
+        attempt = 1 if retry is None else retry["attempt"]
         console = Console()
         name = label({**entry, "attempt": attempt})
         console.say(f"RootCheck focused benchmark: live run {name}")
         console.say(
             f"Checks passed: {domain} {task_id} {condition}, stage {entry['stage']}, "
             f"attempt {attempt}; HEAD {code['head']} is {tag}"
+        )
+        console.say(
+            "Routing check passed (free endpoint listing, no key): "
+            + "; ".join(f"{r['model']} -> {r['endpoint']}" for r in routing)
         )
         console.say(f"Campaign ledger loaded: exposure {ledger.exposure()} USD")
         key, key_source = obtain_key(read_key)
@@ -481,26 +758,9 @@ def run_one(
             + ("read from the key file" if key_source == "file" else "entered")
             + " (hidden; held in memory only)"
         )
-        transport = transport_factory(lambda: key)
-        key_check = {"endpoint": "/api/v1/key", "http_status": transport.check_key()}
-        key_check["checked_utc"] = now()
-        if key_check["http_status"] in AUTH_STATUSES:
-            fix = "check the key file" if key_source == "file" else "paste again"
-            raise PermissionError(
-                f"OpenRouter rejected the key (HTTP {key_check['http_status']}): "
-                f"key not recognised - {fix}. No run lock or reservation was made."
-            )
-        if key_check["http_status"] != 200:
-            raise PermissionError(
-                f"The key check returned HTTP {key_check['http_status']}. "
-                "No run lock or reservation was made."
-            )
+        key_check = require_key(transport, key_source)
         console.say("OpenRouter recognised the key (GET /api/v1/key: free, no model call)")
-        credits = {
-            "source": "operator_verified_balance",
-            "verified_utc": now(),  # Time of entry, as approved.
-            "available_usd": str(Decimal(read_balance().strip())),
-        }
+        credits = entered_credits(read_balance)
         console.say(f"Available credits entered: {credits['available_usd']} USD")
         require_run_funding(transport, ledger, cap, credits)  # Refuses before the run is locked.
         # The random suffix keeps run directories unique even within one second.
@@ -515,6 +775,7 @@ def run_one(
             "head": code["head"],
             "key_source": key_source,
             "key_check": key_check,
+            "routing_check": routing,
             "created_utc": now(),
         }
         create_exclusive(
@@ -627,13 +888,14 @@ def main(argv=None) -> int:
     commands.add_parser("init-ledger")
     review = commands.add_parser("review-ok")
     review.add_argument("position", type=int)
-    run = commands.add_parser("run")
-    run.add_argument("domain", choices=DOMAINS)
-    run.add_argument("task_id")
-    run.add_argument("condition", choices=CONDITIONS)
-    retry = run.add_mutually_exclusive_group()
-    retry.add_argument("--retry-zero-dispatch", action="store_true")
-    retry.add_argument("--retry-auth-rejected", action="store_true")
+    for name in ("run", "preflight"):
+        run = commands.add_parser(name)
+        run.add_argument("domain", choices=DOMAINS)
+        run.add_argument("task_id")
+        run.add_argument("condition", choices=CONDITIONS)
+        retry = run.add_mutually_exclusive_group()
+        retry.add_argument("--retry-zero-dispatch", action="store_true")
+        retry.add_argument("--retry-pre-model-refusal", action="store_true")
     reconcile = commands.add_parser("reconcile")
     reconcile.add_argument("ticket")
     reconcile.add_argument("--actual-usd", required=True)
@@ -662,12 +924,24 @@ def main(argv=None) -> int:
     if args.command == "review-ok":
         print(json.dumps({"review": str(record_review(args.position))}))
         return 0
+    if args.command == "preflight":
+        return (
+            0
+            if preflight(
+                args.domain,
+                args.task_id,
+                args.condition,
+                retry_zero_dispatch=args.retry_zero_dispatch,
+                retry_pre_model_refusal=args.retry_pre_model_refusal,
+            )
+            else 1
+        )
     outcome = run_one(
         args.domain,
         args.task_id,
         args.condition,
         retry_zero_dispatch=args.retry_zero_dispatch,
-        retry_auth_rejected=args.retry_auth_rejected,
+        retry_pre_model_refusal=args.retry_pre_model_refusal,
     )
     print(
         json.dumps(

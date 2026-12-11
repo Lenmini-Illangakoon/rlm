@@ -37,6 +37,22 @@ class OpenRouterHTTP:
         finally:
             connection.close()
 
+    def model_endpoints(self, model: str) -> bytes:
+        """Free public endpoint listing (GET /api/v1/models/<model>/endpoints); no key is sent."""
+        self.authorize()
+        connection = http.client.HTTPSConnection("openrouter.ai", timeout=30)
+        try:
+            connection.request("GET", f"/api/v1/models/{model}/endpoints")
+            response = connection.getresponse()
+            raw = response.read(4 * 1024 * 1024)
+            if response.status != 200:
+                raise PermissionError(
+                    f"Endpoint listing for {model} failed (HTTP {response.status})"
+                )
+            return raw
+        finally:
+            connection.close()
+
     def __call__(self, body, *, timeout=None):
         self.authorize()
         # No environment or credential-file discovery. The future approved host
@@ -81,7 +97,13 @@ class OpenRouterHTTP:
                 raise ValueError("Provider response exceeds capture limit")
             if expired.is_set():
                 raise TimeoutError("Provider request deadline exceeded")
-            result = json.loads(raw)
+            try:
+                result = json.loads(raw)
+            except ValueError:
+                # A gateway page, not a provider reply: keep the status, drop the body.
+                result = {"error": {"message": "Reply was not JSON", "bytes": len(raw)}}
+            if not isinstance(result, dict):
+                result = {"error": {"message": "Reply was not a JSON object"}}
             result["http_status"] = response.status
             # Transport headers and key are deliberately excluded from records.
             return result

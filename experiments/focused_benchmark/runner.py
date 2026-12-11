@@ -120,26 +120,111 @@ def record_run_admission(transport, ledger, run_cap, credits, directory):
 
 
 AUTH_STATUSES = (401, 403)
+# Refusals before any model work that the operator may retry (at most 3 attempts per run).
+RETRYABLE_REFUSALS = (
+    "auth_rejected",
+    "provider_unavailable",
+    "payment_required",
+    "rate_limited",
+    "provider_error",
+)
+STANDARD_TIERS = (None, "default", "standard")
 
 
-class AuthRejected(RuntimeError):
-    """The provider refused the key, so no model work was done. Host-only; never model feedback."""
+class HostBlocked(RuntimeError):
+    """A host stop recorded as infrastructure_blocked. Host-only; never model feedback."""
 
-    reason = "auth_rejected"
+    def __init__(self, reason: str, detail: str):
+        super().__init__(detail)
+        self.reason = reason
 
 
-def auth_rejected(response) -> bool:
-    """HTTP 401 or 403 with no usage and no choices: an authentication refusal, not model work."""
-    return (
-        isinstance(response, dict)
-        and response.get("http_status") in AUTH_STATUSES
-        and not response.get("usage")
-        and not response.get("choices")
-    )
+def routing_failure(error: dict) -> bool:
+    metadata = error.get("metadata") or {}
+    message = str(error.get("message", ""))
+    return bool(metadata.get("failed_routing_step")) or "No allowed providers" in message
+
+
+def refusal_reason(response, *, first: bool) -> str | None:
+    """Why a reply refused the request before any model work; None if not such a refusal.
+
+    Only replies with no usage and no choices qualify. HTTP 402, 429 and 5xx count only on a
+    run's first request; later in a run they stay resource-censoring stops.
+    """
+    if not isinstance(response, dict) or response.get("usage") or response.get("choices"):
+        return None
+    status = response.get("http_status")
+    error = response.get("error") if isinstance(response.get("error"), dict) else {}
+    if status in AUTH_STATUSES:
+        return "auth_rejected"
+    if status == 404 and routing_failure(error):
+        return "provider_unavailable"
+    if status == 400 and "content_filter" in json.dumps(error):
+        return "content_filtered"  # Content-dependent: recorded, never retried.
+    if first and status == 402:
+        return "payment_required"
+    if first and status == 429:
+        return "rate_limited"
+    if first and isinstance(status, int) and 500 <= status <= 599:
+        return "provider_error"
+    return None
+
+
+def provider_for(model: str, configuration: dict) -> dict:
+    """The routing block for one model: its allowed providers plus the shared flags."""
+    return {"only": configuration["provider_only"][model], **configuration["provider"]}
+
+
+def slug(name) -> str:
+    return str(name).lower().replace(" ", "-")
+
+
+def served_identity(response) -> dict:
+    """Who served a reply, from the fields OpenRouter returns with metadata enabled."""
+    endpoints = ((response.get("openrouter_metadata") or {}).get("endpoints") or {}).get(
+        "available"
+    ) or []
+    selected = [e for e in endpoints if e.get("selected")]
+    choices = response.get("choices") or []
+    return {
+        "provider": response.get("provider"),
+        "selected_provider": selected[0].get("provider") if len(selected) == 1 else None,
+        "snapshot": selected[0].get("model") if len(selected) == 1 else None,
+        "service_tier": response.get("service_tier"),
+        "finish_reason": choices[0].get("finish_reason") if choices else None,
+    }
+
+
+def check_identity(response, model: str, configuration: dict) -> None:
+    """Stop if a reply came from an unapproved provider, snapshot or service tier."""
+    identity = served_identity(response)
+    allowed = configuration["provider_only"][model]
+    if (
+        slug(identity["provider"]) not in allowed
+        or slug(identity["selected_provider"]) not in allowed
+        or identity["snapshot"] != configuration["served_snapshots"][model]
+        or identity["service_tier"] not in STANDARD_TIERS
+    ):
+        raise HostBlocked(
+            "provider_identity_mismatch",
+            f"Reply for {model} served by {identity['selected_provider']} "
+            f"{identity['snapshot']} (tier {identity['service_tier']}), not as approved",
+        )
+
+
+def screen_reply(response, ticket, ledger, *, first: bool, live: bool, model: str, cfg: dict):
+    """Classify a provider reply before it can reach the model or the evaluator."""
+    reason = refusal_reason(response, first=first)
+    if reason is not None:
+        ledger.unknown(ticket, reason)  # No usage: the operator confirms the cost.
+        raise HostBlocked(reason, f"Provider refused the request (HTTP {response['http_status']})")
+    ledger.reconcile(ticket, response)
+    if live:
+        check_identity(response, model, cfg)  # After reconciliation, so the cost is kept.
 
 
 def failure_status(exc: BaseException) -> str:
-    if isinstance(exc, AuthRejected):
+    if isinstance(exc, HostBlocked):
         return "infrastructure_blocked"
     if isinstance(exc, (AdmissionDenied, TimeoutError)):
         return "resource_censored"
@@ -236,7 +321,7 @@ def provider_body(request, configuration):
         "max_completion_tokens": args["max_tokens"],
         "reasoning_effort": args["reasoning_effort"],
         "seed": args["seed"],
-        "provider": configuration["provider"],
+        "provider": provider_for(model, configuration),
     }
 
 
@@ -344,12 +429,16 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             try:
                 response = dispatch(transport, body, ledger, request["run_id"])
                 emit("provider_response", ticket=ticket, response=response)
-                if auth_rejected(response):
-                    ledger.unknown(ticket, "auth_rejected")  # Cost is confirmed by the operator.
-                    raise AuthRejected(
-                        f"Provider rejected the key (HTTP {response['http_status']})"
-                    )
-                ledger.reconcile(ticket, response)
+                screen_reply(
+                    response,
+                    ticket,
+                    ledger,
+                    first=sum(r["run_id"] == request["run_id"] for r in ledger.tickets.values())
+                    == 1,
+                    live=not isinstance(transport, ScriptedProvider),
+                    model=body["model"],
+                    cfg=request["config"],
+                )
                 if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
                     raise ResourceStopped("wall_clock")
             except BaseException:
@@ -460,7 +549,7 @@ def run_plain(
         "max_completion_tokens": cfg["proposed_limits"]["plain_output_tokens"],
         "reasoning_effort": model["reasoning_effort"],
         "seed": cfg["sampling_seed"],
-        "provider": cfg["provider"],
+        "provider": provider_for(model["root"], cfg),
     }
     ledger = ledger or Ledger(
         Limits(
@@ -488,10 +577,15 @@ def run_plain(
         write_json(out / "ledger.json", ledger.snapshot())
         response = dispatch(transport, body, ledger, run_id)
         write_json(out / "response.json", response)
-        if auth_rejected(response):
-            ledger.unknown(ticket, "auth_rejected")  # Cost is confirmed by the operator.
-            raise AuthRejected(f"Provider rejected the key (HTTP {response['http_status']})")
-        ledger.reconcile(ticket, response)
+        screen_reply(
+            response,
+            ticket,
+            ledger,
+            first=True,  # A plain run sends one request.
+            live=not isinstance(transport, ScriptedProvider),
+            model=body["model"],
+            cfg=cfg,
+        )
         if ledger.clock() >= ledger.runs[run_id]["deadline"]:
             raise ResourceStopped("wall_clock")
     except BaseException as exc:

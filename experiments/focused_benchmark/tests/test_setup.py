@@ -147,12 +147,39 @@ def test_fixed_context_capacity():
     assert count < 270000 and bound <= 272000
 
 
+def test_v1_2_changes_only_the_provider_routing():
+    cfg = config()
+    assert cfg["provider"] == {"allow_fallbacks": False, "require_parameters": True}
+    assert cfg["provider_only"] == {
+        "openai/gpt-5": ["azure"],
+        "openai/gpt-5-mini": ["azure"],
+        "openai/gpt-5.2": ["openai"],
+    }
+    assert cfg["served_snapshots"] == {
+        "openai/gpt-5": "openai/gpt-5-2025-08-07",
+        "openai/gpt-5-mini": "openai/gpt-5-mini-2025-08-07",
+        "openai/gpt-5.2": "openai/gpt-5.2-20251211",
+    }
+    models = {m[k] for m in cfg["models"].values() for k in ("root", "helper")}
+    assert set(cfg["provider_only"]) == set(cfg["served_snapshots"]) == models
+    rest = {
+        k: v
+        for k, v in cfg.items()
+        if k not in {"provider", "provider_only", "served_snapshots", "stage_tag"}
+    }
+    # The same hash of v1.1's config.json without "provider" and "stage_tag": models, limits,
+    # sampling, gates and every other value are unchanged.
+    assert sha(json.dumps(rest, sort_keys=True).encode()) == (
+        "f73e8e37750b9a9c8a9372d2951affda223d8239f2da8c67adcc1f2f8f010c8f"
+    )
+
+
 def test_live_gate_and_scanner(tmp_path):
     cfg = config()
     assert cfg["live_enabled"] is True
     assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
     assert cfg["approved_max_stage"] == 1
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.1"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.2"
     assert cfg["review_after_runs"] == [1, 2, 4]
     with pytest.raises(PermissionError, match="not authorized"):
         run_isolated({}, lambda body: None)

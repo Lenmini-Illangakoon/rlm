@@ -3,7 +3,7 @@
 # Decision rules — selecting the RootCheck core contribution
 
 **Status:** approved.
-**Version:** 0.3.
+**Version:** 0.4.
 **Target contribution-selection date:** 16 December 2026.
 **Owner:** Lenmini Illangakoon.
 
@@ -146,6 +146,7 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | -------------------------- | ----------- | ------------------- |
 | Lenmini Illangakoon (v0.2) | 11 Dec 2026 | Lenmini Illangakoon |
 | Lenmini Illangakoon (v0.3) | 11 Dec 2026 | Lenmini Illangakoon |
+| Lenmini Illangakoon (v0.4) | 11 Dec 2026 | Lenmini Illangakoon |
 
 ## Change log
 
@@ -154,3 +155,4 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | 0.1     | 11 Dec 2026 | No                | First draft                                                                                                                                                                                                                                                                                                                   | —                            |
 | 0.2     | 11 Dec 2026 | No                | Added eligibility minimums; added a reassessment path and approved additional investigations; refined C5 and C6; allowed historical evidence to corroborate; allowed gold answers for analysis after the run; partial evidence from censored runs; broadened Stage 3; added an unseen-task evaluation principle; target dates | Owner review before any run  |
 | 0.3     | 11 Dec 2026 | No                | Section 7: added stage purposes table; stated that pilot trajectories are research evidence and listed what each pilot is examined for; clarified when pilot evidence counts alongside later stages                                                                                                                           | Owner request before any run |
+| 0.4     | 11 Dec 2026 | No                | Pairs root and helper models (GPT-5, GPT-5-mini, snapshot 2025-08-07) served by Azure via OpenRouter instead of OpenAI, which withdrew them from its API; GPT-5.2 unchanged (OpenAI). No other change to models, prompts, limits or tasks. Provider content-filter events are recorded and reported separately from strategy faults: a refused prompt (HTTP 400 content_filter) is infrastructure_blocked / content_filtered and is not retried; a filtered completion (finish_reason content_filter) keeps the run and is flagged in result.json and summary.md. | Provider availability; no benchmark result observed |

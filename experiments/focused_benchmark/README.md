@@ -1,12 +1,24 @@
 # Focused benchmark implementation and offline verification
 
-Status: Stage 1 approved by the owner on 2026-12-11: up to $18 of actual spending and a campaign ledger ceiling of $18. `config.json` now has `live_enabled: true`, `approved_spending_usd: "18"` and `approved_max_stage: 1`. Live runs start only through `live.py`, from the clean commit tagged with `stage_tag`, now `focused-benchmark-pilot-v1.1`. The technical configuration and per-run ceilings approved on 2026-12-10 are unchanged.
+Status: Stage 1 approved by the owner on 2026-12-11: up to $18 of actual spending and a campaign ledger ceiling of $18. `config.json` now has `live_enabled: true`, `approved_spending_usd: "18"` and `approved_max_stage: 1`. Live runs start only through `live.py`, from the clean commit tagged with `stage_tag`, now `focused-benchmark-pilot-v1.2`. Apart from the provider amendment below, the technical configuration and per-run ceilings approved on 2026-12-10 are unchanged.
 
-Run 1 (Pairs `7`, plain) was attempted on 2026-12-11 from `focused-benchmark-pilot-v1`. OpenRouter rejected it with HTTP 401 ("User not found") because the key was pasted wrongly; no model work was done. Its records are kept as written: `resource_censored`, reason `missing_usage_or_cost`. That was a misclassification, corrected in `focused-benchmark-pilot-v1.1` (see "Authentication rejections"). The correction is recorded in the retry's own records, never by rewriting run 1's.
+Run 1 (Pairs `7`, plain) has two attempts, neither with model work. Their records are kept as written; the corrections are recorded in the next attempt's own records, never by rewriting earlier ones.
+
+- **Attempt 1** (`focused-benchmark-pilot-v1`): OpenRouter answered HTTP 401 ("User not found"), because the key was pasted wrongly. It was recorded as `resource_censored` / `missing_usage_or_cost`; the correct reading is `infrastructure_blocked` / `auth_rejected`.
+- **Attempt 2** (`focused-benchmark-pilot-v1.1`): HTTP 404, "No allowed providers": OpenAI no longer serves GPT-5, and only Azure does. It was also recorded as `resource_censored` / `missing_usage_or_cost`; the correct reading is `infrastructure_blocked` / `provider_unavailable`.
+
+## Protocol amendment v1.2 (11 December 2026)
+
+- **Why.** OpenAI withdrew GPT-5 and GPT-5-mini from its API. OpenRouter now lists them only from Azure, so a request limited to OpenAI is refused (run 1, attempt 2).
+- **What changed.** The Pairs root and helper models (`openai/gpt-5` and `openai/gpt-5-mini`, snapshot 2025-08-07) are served by Azure through OpenRouter. GPT-5.2 (Mathematics and CS) stays with OpenAI's standard endpoint. `config.json` now has a per-model allow-list (`provider_only`) and the expected served snapshots (`served_snapshots`). Fallbacks stay off and required-parameter enforcement stays on. Recorded as `DECISION_RULES.md` v0.4.
+- **What did not change.** Models, snapshot names, prompts, tasks, sampling (seed, reasoning effort), token and request limits, deadlines, run caps and prices. Azure's prices equal those in `accounting.py`, so reservations are unchanged. A test proves every other configuration value is identical to v1.1.
+- **Comparability.** The model snapshot is the same; the hosting is not. Azure puts its own content filter in front of the model, and its serving stack differs, so `seed` does not give identical outputs across providers. The risk is low for scores in general but not zero for individual trajectories. Pairs results are described as "GPT-5 (2025-08-07) served by Azure via OpenRouter". Every content-filter event is recorded and reported separately from strategy faults. No benchmark result had been observed before this change.
+- **Deadline.** Microsoft retires Azure gpt-5 (2025-08-07) on 9 February 2027; requests then return `410 Gone`. All Pairs runs (positions 1, 2, 7, 8, 13, 14, 19, 20, 25, 26) must finish before then. Azure gpt-5-mini retires on 13 July 2027.
+- **Checks added.** A free routing check before the key prompt, a read-only `preflight` command, a per-reply served-identity check, content-filter handling, and up to 3 attempts per run after refusals before any model work. See "Live runs".
 
 ## Implementation and files
 
-All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes are in commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`. The authentication fixes go in the commit to be tagged `focused-benchmark-pilot-v1.1`.
+All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes are in commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`. The authentication fixes are in commit `b814d5e`, tagged `focused-benchmark-pilot-v1.1`. The v1.2 amendment goes in the commit to be tagged `focused-benchmark-pilot-v1.2`.
 
 | Added files | Purpose |
 |---|---|
@@ -71,7 +83,7 @@ The released easy CS population is HM-only, so these tasks do not establish cove
 
 Use native depth 2 and 30 iterations per RLM node, sequential benchmark execution, recursive concurrency 1 and host dispatch concurrency 1. Genuine recursive children retain native root-model selection; default plain helpers and depth-limit fallbacks use native other-backend routing. Explicit allowed model selection follows native behavior. No prompt replacement, compaction, persistence, streaming, speculative execution or orchestrator.
 
-RLM request completion ceiling: 32,768 tokens, including reasoning. Plain baseline: one direct full-task request with the same root model/effort, no RLM system prompt/tools, and 125,000 completion tokens. Seed is 20261210; temperature/top-p are omitted. Provider routing requires OpenAI only, no fallbacks, required-parameter enforcement. Seed support is not a determinism guarantee.
+RLM request completion ceiling: 32,768 tokens, including reasoning. Plain baseline: one direct full-task request with the same root model/effort, no RLM system prompt/tools, and 125,000 completion tokens. Seed is 20261210; temperature/top-p are omitted. Provider routing is set per model by the host (`provider_only`): Azure for GPT-5 and GPT-5-mini, OpenAI for GPT-5.2; no fallbacks; required-parameter enforcement. The worker cannot choose the provider, and requests never set a service tier. Seed support is not a determinism guarantee.
 
 Per run: 64 requests, 1,000,000 total tokens, prompt estimate ceiling 270,000. Financial reservations use a conservative UTF-8 bound capped at 272,000 accepted input tokens, full output exposure, provisional uncached prices and 5% margin. Reasoning tokens are a completion-token subset; zero provider cost is valid. Unknown cost/usage retains reservations and halts further dispatch. Both spent and outstanding reservations count against shared campaign exposure; stricter per-domain ceilings still apply to a shared ledger. Censored/infrastructure failures retain the observed prefix and are not converted to incorrect task scores.
 
@@ -111,12 +123,13 @@ Before any future live run, full-run admission requires explicit actual spending
 
 ## Live runs (Stage 1 approved)
 
-Live runs start only from the clean commit tagged `stage_tag` (`focused-benchmark-pilot-v1.1`), which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
+Live runs start only from the clean commit tagged `stage_tag` (`focused-benchmark-pilot-v1.2`), which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
 
 ```powershell
 $live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.live import main; raise SystemExit(main())"
 .\.venv\Scripts\python.exe -I -B -c $live order            # all 30 runs, approval and attempt state
 .\.venv\Scripts\python.exe -I -B -c $live init-ledger      # once only
+.\.venv\Scripts\python.exe -I -B -c $live preflight pairs 7 plain   # every check, nothing written
 .\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain
 .\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2 and 4
 .\.venv\Scripts\python.exe -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
@@ -127,19 +140,53 @@ The last two are the operator's recovery path; see "If a run stops the campaign"
 
 Each `run` call:
 
-1. Checks the gates, that the run is in the fixed order and an approved stage, that HEAD is the clean tagged commit, that every earlier run was attempted and no later one started, and that the owner reviews due so far are recorded. Any failure stops before a prompt or lock.
+1. Checks the gates, that the run is in the fixed order and an approved stage, that HEAD is the clean tagged commit, that every earlier run was attempted and no later one started, and that the owner reviews due so far are recorded. Then it runs the **routing check** (below). Any failure stops before a prompt or lock.
 2. Holds `.local/live/active.lock`, so only one run proceeds at a time. A lock left by a crash blocks further runs until the owner moves it aside with `recover-stale-lock`.
 3. Loads the campaign ledger. A stopped ledger (unknown usage) refuses every run, naming the tickets at fault, until the operator reconciles them.
 4. Gets the OpenRouter key: from the key file named by `ROOTCHECK_KEY_FILE`, if that is set (see "Key file" below), otherwise from the hidden prompt. The key is held in memory only, never written, printed or logged. `outcome.json` records only `key_source` (`file` or `prompt`). It checks the key at once with OpenRouter's free key-information request (`GET /api/v1/key`: no model call, no cost; only the HTTP status is kept, in the run lock). On HTTP 401 or 403 it stops with "key not recognised - paste again"; on any other status except 200 it also stops. Either way, no run lock or ledger reservation is made. It then asks for the available credit balance just read from the OpenRouter dashboard. The balance is recorded as `operator_verified_balance`, timed at entry. Admission requires it to be at most 300 s old and to cover the full run cap plus outstanding reservations.
-5. Creates the run's once-only lock in `.local/live/locks/`, then runs the existing RLM or plain path with the domain deadline (Pairs 1,800 s; Mathematics and CS 3,600 s).
+5. Creates the run's once-only lock in `.local/live/locks/`, then runs the existing RLM or plain path with the domain deadline (Pairs 1,800 s; Mathematics and CS 3,600 s). Every provider reply is screened by the host before it can reach the model or the evaluator (see "Provider replies").
 6. Scores the answer in the separate restricted evaluator and writes `outcome.json`.
 7. Scans for the key and builds the evidence pack (below).
+
+**Routing check.** For every model the run uses (plain: the root model; RLM: root and helper), the launcher reads OpenRouter's free public endpoint listing (`GET /api/v1/models/<model>/endpoints`, no key sent). This happens before the key prompt, any lock or any ledger change. An endpoint from an allowed provider (`provider_only`, matched on the base of its `tag`) must meet all of these:
+
+- its name ends with the pinned snapshot (`served_snapshots`);
+- `status` is 0;
+- it supports `seed`, `reasoning_effort`, and `max_completion_tokens` or `max_tokens` (OpenRouter accepts either name);
+- its maximum completion is at least the run's cap (plain 125,000; RLM 32,768);
+- its maximum prompt is unstated or at least 272,000;
+- its prices are no higher than those in `accounting.py`;
+- its service tier is standard (not flex or priority).
+
+If none does, the run stops with a message naming the model and each failed condition. A summary (endpoint, tag, prices, limits, UTC time and the SHA-256 of the listing) goes in the run lock as `routing_check`. The check cannot see account settings such as privacy or provider lists, so a refusal at the first request is still possible; see "Provider replies".
+
+**Preflight.** `preflight DOMAIN TASK CONDITION` (with the same retry options as `run`) performs every refusal check of `run` without starting it. It prints `PASS`, `FAIL` or `SKIP` for each: gates; order and stage; HEAD; run sequence; owner reviews; no `active.lock`; the campaign ledger, read without writing; whether the campaign is stopped; attempt and retry eligibility; routing; key (source, format and the free key check); funding (asks for the balance). It takes no lock, makes no ticket and writes no file. An open reservation is marked unknown in memory only, as `run` would mark it.
+
+**Provider replies.** The host classifies each reply before it is used:
+
+| Reply | Recorded as | Retry |
+|---|---|---|
+| HTTP 401 or 403, no usage and no choices | `infrastructure_blocked` / `auth_rejected` | `--retry-pre-model-refusal` |
+| HTTP 404 with a routing failure (`failed_routing_step`, or "No allowed providers"), no usage and no choices | `infrastructure_blocked` / `provider_unavailable` | `--retry-pre-model-refusal` |
+| HTTP 402, 429 or 5xx on the run's **first** request, no usage and no choices | `infrastructure_blocked` / `payment_required`, `rate_limited` or `provider_error` | `--retry-pre-model-refusal` |
+| HTTP 402, 429 or 5xx later in a run | `resource_censored` / `missing_usage_or_cost` | never |
+| HTTP 400 `content_filter` (Azure refused the prompt), no usage and no choices | `infrastructure_blocked` / `content_filtered`; flagged in `result.json` and `summary.md` | never: the content would be refused again |
+| HTTP 200 with `finish_reason: content_filter` (Azure filtered the completion) | the run continues as native behaviour; flagged in `result.json` and `summary.md` | not applicable |
+| A reply served by a provider outside `provider_only`, another snapshot, a tier other than standard or default, or without routing metadata | `infrastructure_blocked` / `provider_identity_mismatch`; the cost is reconciled as usual and the reply is not delivered to the model or evaluated | never |
+
+A refusal before model work leaves its ticket `usage_unknown` and stops the campaign, because only the operator can confirm the cost. To continue:
+
+1. Check the OpenRouter Activity page for that request.
+2. Record the cost, `0` if nothing was charged: `reconcile request-00003 --actual-usd 0 --note "Activity page: not charged"`.
+3. Optionally run `preflight` with the retry option, then rerun the same run with `--retry-pre-model-refusal`, for example `run pairs 7 plain --retry-pre-model-refusal`.
+
+Content-filter events are a provider safety filter, not a strategy fault, and are reported separately. A provider identity mismatch stops that run only; the campaign is not stopped, because the cost is known. The next run's routing check and first reply are checked again.
 
 **Key file (optional).** To avoid pasting the key, keep it in a file outside this repository and name that file in `ROOTCHECK_KEY_FILE` for the current console only:
 
 ```powershell
 $env:ROOTCHECK_KEY_FILE = "D:\iit\4th Year\FYP\secrets\openrouter-key.txt"   # outside the repo
-.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain --retry-auth-rejected
+.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain --retry-pre-model-refusal
 Remove-Item Env:ROOTCHECK_KEY_FILE                                              # when finished
 ```
 
@@ -151,22 +198,18 @@ Remove-Item Env:ROOTCHECK_KEY_FILE                                              
 
 **Ledger.** `.local/live/ledger.json` is the one shared campaign ledger; its ceiling follows `approved_spending_usd`. `init-ledger` carries the unresolved $0.016128 connectivity reservation from `.local/connectivity-20261210/ledger.json` as an outstanding reservation; it is never released automatically. The ledger is saved after every change, so a reservation is on disk before each provider dispatch. An open reservation found on loading (a run that ended without reconciling) is marked unknown and stops the campaign.
 
-**Retries.** There is no automatic retry. A run may be retried once, and only if no later run has started, on one of two grounds the operator names:
+**Retries.** There is no automatic retry. A run has at most **3 attempts** in total, and is retried only if no later run has started, on one of two grounds the operator names for the latest attempt:
 
-- `--retry-zero-dispatch`: the first attempt made zero provider dispatches (no ledger reservation for it). Recorded as reason `zero_provider_dispatches`.
-- `--retry-auth-rejected`: every dispatch of the first attempt was rejected with HTTP 401 or 403 and returned no usage and no answer. This is judged from the saved replies (`response.json`, or `provider_response` lines in `host.jsonl`), so it also works for run 1, recorded before the fix. Recorded as reason `auth_rejected`, with the rejected tickets and statuses, the earlier attempt's recorded status and the corrected status (`infrastructure_blocked`, reason `auth_rejected`).
+- `--retry-zero-dispatch`: the latest attempt made zero provider dispatches (no ledger reservation for it).
+- `--retry-pre-model-refusal`: every reply of the latest attempt was a retryable refusal before model work (the rows marked `--retry-pre-model-refusal` under "Provider replies").
 
-A run that got a model response, or any reply with usage, is never retried. The single retry cannot be used twice. The retry's lock, outcome and evidence pack record `retry_of`, the reason and the number of dispatches.
+Every earlier attempt must also have been one of these two. This is judged from the saved replies (`response.json`, or `provider_response` lines in `host.jsonl`), not from the recorded status, so it also works for run 1's attempts, recorded before v1.1 and v1.2. A run with any reply that had usage or choices, or a content-filter refusal, is never retried.
 
-**Authentication rejections.** A provider reply with HTTP 401 or 403 and no usage means the key was refused and no model work was done. The run stops at once as `infrastructure_blocked`, reason `auth_rejected`, not `resource_censored`. Its ticket stays `usage_unknown` and the campaign stops, because only the operator can confirm the cost. To continue:
+The retry's lock, outcome and evidence pack record `retry_of`, the reason (`zero_provider_dispatches` or `pre_model_refusal`), the attempt number, the number of dispatches and `earlier_attempts`. For each earlier attempt that list gives the run ID, dispatches, each reply's ticket and HTTP status, the status recorded at the time and the status and reason as read now. For run 1, attempt 3 will record attempt 1 as `resource_censored`, read now as `infrastructure_blocked` / `auth_rejected`, and attempt 2 as `resource_censored`, read now as `infrastructure_blocked` / `provider_unavailable`.
 
-1. Check the OpenRouter Activity page for that request.
-2. Record the cost, `0` if nothing was charged: `reconcile request-00002 --actual-usd 0 --note "Activity page: not charged"`.
-3. Rerun the same run with `--retry-auth-rejected`, for example `run pairs 7 plain --retry-auth-rejected`.
+**Records.** Run folders are `.local/runs/live-<position>-<domain>-<task>-<condition>-a<attempt>-<UTC time>-<random>`. `outcome.json` records the run identity, status (`completed`, `resource_censored`, `infrastructure_failed`, `infrastructure_blocked` (a refusal before model work, a content-filtered prompt or a provider identity mismatch; the reason is in `failure.json`), `operationally_blocked` or `rlm_operational_failure`), the evaluation without the raw answer (kept in `independent-evaluation.json`), `content_missing` for plain runs, ledger exposure, credit evidence and `leak_scan`. An empty plain answer is scored as `""` with `content_missing: true`; the raw response stays in `response.json`. After each run, the run folder and `.local/live/` are scanned for the key. `leak_scan` records only `leak_found` (true or false), never the key, a hash of it or the matching text.
 
-**Records.** Run folders are `.local/runs/live-<position>-<domain>-<task>-<condition>-a<attempt>-<UTC time>-<random>`. `outcome.json` records the run identity, status (`completed`, `resource_censored`, `infrastructure_failed`, `infrastructure_blocked` (authentication rejected), `operationally_blocked` or `rlm_operational_failure`), the evaluation without the raw answer (kept in `independent-evaluation.json`), `content_missing` for plain runs, ledger exposure, credit evidence and `leak_scan`. An empty plain answer is scored as `""` with `content_missing: true`; the raw response stays in `response.json`. After each run, the run folder and `.local/live/` are scanned for the key. `leak_scan` records only `leak_found` (true or false), never the key, a hash of it or the matching text.
-
-**Evidence pack.** After each run has finished (never during it), the launcher builds `.local/evidence/<label>/`, for example `R01-S1-PAIRS-7-PLAIN` (`R` position, `S` stage; a retry adds `-A2`). It reads saved records only, writes a new folder that is never overwritten, and is then scanned for the key as well. A key found only in the pack stops with an error and records the leak in `outcome.json`.
+**Evidence pack.** After each run has finished (never during it), the launcher builds `.local/evidence/<label>/`, for example `R01-S1-PAIRS-7-PLAIN` (`R` position, `S` stage; a retry adds `-A2` or `-A3`). It reads saved records only, writes a new folder that is never overwritten, and is then scanned for the key as well. A key found only in the pack stops with an error and records the leak in `outcome.json`.
 
 | Pack file | Built from |
 |---|---|
@@ -175,9 +218,9 @@ A run that got a model response, or any reply with usage, is never retried. The 
 | `output.txt` | Plain: the message content in `response.json`. RLM: the final answer in the worker `result.json`. Empty if there is none |
 | `trace.jsonl` | RLM: `worker.jsonl` events, then `host.jsonl` events. Plain: `request.json` and `response.json`. Each line is tagged with its source; the two sequences are not interleaved |
 | `trace.pretty.json` | The same events, indented, plus the native RLM trajectory from the worker `result.json` |
-| `result.json` | Status from `outcome.json`; score from `independent-evaluation.json`; cost and requests from the campaign ledger tickets for the run; tokens and provider-reported cost from the saved provider responses; time from the run lock and `outcome.json`; censoring from `failure.json`; models, cap and deadline from `config.json` |
+| `result.json` | Status from `outcome.json`; score from `independent-evaluation.json`; cost and requests from the campaign ledger tickets for the run; tokens and provider-reported cost from the saved provider responses; time from the run lock and `outcome.json`; censoring from `failure.json`; models, cap and deadline from `config.json`; `served` (providers, snapshots, service tiers, finish-reason counts and the content-filter flag) from the saved provider replies |
 | `evaluation.json` | `independent-evaluation.json` (gold-based scoring after the run), or `not_evaluated` with the reason |
-| `summary.md` | The facts in `result.json`, then empty owner sections: Root strategy; Key decisions and observations; Faults (Confirmed, Suspected, Indeterminate); Result; Interpretation; Conclusion; Open questions |
+| `summary.md` | The facts in `result.json`, including "Served by" and "Content filter" (a flag notes it is a provider safety filter, not a strategy fault), then empty owner sections: Root strategy; Key decisions and observations; Faults (Confirmed, Suspected, Indeterminate); Result; Interpretation; Conclusion; Open questions |
 | `rlm_visualizer.jsonl` | RLM runs that returned only: the native trajectory from the worker `result.json`, written as `RLMLogger(log_dir=...)` writes it (one `metadata` line, then one `iteration` line per root iteration). The in-memory logger keeps no metadata time, so the first iteration's time stands in; the visualizer does not read it. Absent for plain runs and for RLM runs stopped before returning (their partial trace is in `trace.jsonl`) |
 | `SHA256SUMS.txt` | SHA-256 of every other pack file |
 
@@ -190,7 +233,7 @@ Run the visualizer from a separate copy outside this worktree, so nothing here c
 ```powershell
 $tools = "D:\iit\4th Year\FYP\tools"
 New-Item -ItemType Directory -Force $tools | Out-Null
-git archive --format=zip -o "$tools\rlm-visualizer.zip" focused-benchmark-pilot-v1.1 visualizer
+git archive --format=zip -o "$tools\rlm-visualizer.zip" focused-benchmark-pilot-v1.2 visualizer
 Expand-Archive "$tools\rlm-visualizer.zip" "$tools\rlm-visualizer"
 Set-Location "$tools\rlm-visualizer\visualizer"
 npm ci
@@ -253,7 +296,7 @@ The campaign stops when the ledger cannot confirm what a request cost. This happ
 3. **Find the actual cost.** Open the OpenRouter Activity page. Match each unknown ticket to its request using the run folder in `.local/runs/`. In `host.jsonl` (RLM runs), the `dispatch` line names the ticket and model, in order, and a `provider_response` line, if there is one, carries the generation `id` that the Activity page shows. Plain runs have one request: `request.json`, plus `response.json` if a reply arrived. The run's lock in `.local/live/locks/` gives its start time (UTC). Note the cost shown.
 4. **Record it**, one ticket at a time: `reconcile TICKET --actual-usd X --note "what you saw"`. The ledger keeps your value, the UTC time, your note and the ticket's previous state as operator-verified evidence. It sets spent to X, the reservation to 0 and the state to `reconciled_by_operator`. Use `--actual-usd 0` if the Activity page shows the request was not billed. It refuses text that is not a number, NaN, infinity, negative values, unknown tickets, tickets not in `usage_unknown`, and any attempt while `active.lock` exists.
 5. **Check that the stop cleared.** The command prints `stop_after` and the tickets still blocking. The stop clears only when no run ticket remains unknown. The carried connectivity ticket may stay unknown; it does not block. A stop for the campaign budget is never cleared this way.
-6. **Decide what happens to the run.** Reconciling does not repeat the run. A run that dispatched to the provider is never retried; its records and evidence pack stay as they are. After a crash the run has no `outcome.json` or evidence pack, only its raw records. The ledger keeps the reconciliation and every operator action in `operator_actions`. Continue with the next run in the fixed order.
+6. **Decide what happens to the run.** Reconciling does not repeat the run. A run whose replies were all refusals before model work may be retried (see "Retries"); any other run that dispatched to the provider is never retried. Its records and evidence pack stay as they are. After a crash the run has no `outcome.json` or evidence pack, only its raw records. The ledger keeps the reconciliation and every operator action in `operator_actions`. Continue with the next run in the fixed order.
 
 ## Offline evidence and protection checks
 
@@ -298,6 +341,8 @@ After the authentication fixes and the optional key file (for `focused-benchmark
 - refusal when the provider may have worked;
 - the key file: used only from outside the repository, the same pre-check, nothing recorded but `key_source`, a loud failure for a missing file.
 
+After the v1.2 amendment (for `focused-benchmark-pilot-v1.2`), the full offline suite passed: 240 tests (126 live entry point checks) in 467.28 seconds. Local evidence: `.local/verification/ff9d8a65e7a64037a1e0a80839ab05d5/`. The new checks cover the per-model routing and request bodies, the routing check against listings built from the 11 December captures, `preflight` writing nothing, the classification of every reply type above (including run 1 attempt 2's exact 404, first-request versus mid-run 402/429/5xx, and both content-filter cases), up to 3 attempts with run 1's actual history, and the served-identity check. One existing funding test built its credit evidence when the tests were collected; the longer suite reached it after the 300 s limit, so it now builds the evidence when it runs.
+
 Run manifests and the verification summary now find Python sources without walking `.local/` (the same files as before). Walking the growing `.local/staging` had delayed one test manifest by over 4 minutes, which could have pushed fresh credit evidence past its 300 s limit before admission. Lock-to-admission now takes under a second.
 
 ## Connectivity evidence preserved
@@ -314,9 +359,10 @@ Original failed/accepted responses, ledgers, handoffs, locks, endpoint catalogue
 
 Live model availability/routing and small-response accounting were verified only by the preserved connectivity calls. Benchmark-scale strategy, latency, context admission, 32,768/125,000 completion ceilings, resource adequacy, interrupted-call billing and remote timeout behavior remain unverified. Reservations are client controls, not a provider-enforced account spending limit. Unknown exposure requires reconciliation. Worker-authored traces are not trusted billing/security records. Restriction probes are evidence of the tested boundary, not proof against every Windows exploit. Mathematical parser/format uncertainty remains explicit; no paid judge or replacement evaluator is introduced.
 
-1. Done: pre-pilot commit `bd72d3d`, tagged `focused-benchmark-pilot-v1` and pushed; campaign ledger created.
-2. Owner review of the authentication fixes; commit them and tag the commit `focused-benchmark-pilot-v1.1`.
-3. Confirm run 1's cost on the OpenRouter Activity page and reconcile its ticket, then retry run 1 with `--retry-auth-rejected`.
-4. Continue Stage 1 in the fixed order, with owner review after runs 1, 2 and 4. Retain every observation and review the continuation criteria before any later stage.
+1. Done: pre-pilot commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`; authentication fixes `b814d5e`, tagged `focused-benchmark-pilot-v1.1`; both pushed; campaign ledger created; run 1 attempt 1's ticket reconciled at $0.
+2. Owner review of v1.2; initial the v0.4 row of `DECISION_RULES.md`; commit and tag `focused-benchmark-pilot-v1.2`.
+3. Confirm run 1 attempt 2's cost on the OpenRouter Activity page and reconcile `request-00003`. This clears the stop and keeps the Stage 1 worst case at $16.616128 of the $18 ceiling.
+4. Run `preflight pairs 7 plain --retry-pre-model-refusal`, then `run pairs 7 plain --retry-pre-model-refusal` (attempt 3, the last allowed).
+5. Continue Stage 1 in the fixed order, with owner review after runs 1, 2 and 4. Plan Stage 2's Pairs runs to finish before 9 February 2027. Retain every observation and review the continuation criteria before any later stage.
 
-Stop point: run 1's first attempt was rejected for authentication and did no model work. No benchmark run has completed.
+Stop point: run 1's two attempts were refused before any model work (HTTP 401, then HTTP 404). No benchmark run has completed.

@@ -25,27 +25,184 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.1"
+TAG = "focused-benchmark-pilot-v1.2"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
     "```repl\nanswer['content']='(1, 2)'\nanswer['ready']=True\n```",
 ]
+HELPER_PROGRAM = [
+    "```repl\nx=llm_query('plain')\nprint(x)\n```",
+    "helper result",
+    "```repl\nanswer['content']='(1, 2)'\nanswer['ready']=True\n```",
+]
 
 
 REJECTED = {"error": {"message": "User not found.", "code": 401}, "http_status": 401}
+# Run 1 attempt 2's reply (11 December 2026, 14:32 UTC), as saved; the request region is omitted.
+NO_ALLOWED_PROVIDERS = {
+    "error": {
+        "message": "No allowed providers are available for the selected model. Providers serving "
+        "openai/gpt-5-2025-08-07: azure, but your request's provider.only preference permits "
+        "only: openai.",
+        "code": 404,
+        "metadata": {
+            "available_providers": ["azure"],
+            "requested_providers": ["openai"],
+            "routing_funnel": [
+                {"step": "Initial Endpoints", "endpoint_count": 2},
+                {"step": "Filter by Regional Surcharge", "endpoint_count": 1},
+            ],
+            "failed_routing_step": "Filter by Allowed Providers",
+        },
+    },
+    "openrouter_metadata": {
+        "requested": "openai/gpt-5",
+        "strategy": "direct",
+        "summary": "available=2",
+        "attempt": 0,
+        "is_byok": False,
+        "endpoints": {
+            "total": 2,
+            "available": [
+                {"provider": "Azure", "model": "openai/gpt-5-2025-08-07", "selected": False},
+                {"provider": "Azure", "model": "openai/gpt-5-2025-08-07", "selected": False},
+            ],
+        },
+    },
+    "http_status": 404,
+}
+PROMPT_FILTERED = {
+    "error": {
+        "message": "The response was filtered due to the prompt triggering content management "
+        "policy.",
+        "code": 400,
+        "metadata": {"raw": {"error": {"code": "content_filter", "status": 400}}},
+    },
+    "http_status": 400,
+}
+
+
+def failed(status):
+    return {"error": {"message": f"Synthetic HTTP {status}", "code": status}, "http_status": status}
+
+
+AZURE_PARAMETERS = ("max_completion_tokens", "seed", "reasoning_effort", "tools")
+OPENAI_PARAMETERS = ("max_tokens", "seed", "reasoning_effort", "tools")
+
+
+def listed(name, tag, prompt, completion, **fields):
+    endpoint = {
+        "name": name,
+        "tag": tag,
+        "service_tier": None,
+        "pricing": {"prompt": prompt, "completion": completion},
+        "supported_parameters": list(AZURE_PARAMETERS),
+        "max_completion_tokens": 128000,
+        "max_prompt_tokens": 272000,
+        "status": 0,
+    }
+    return {**endpoint, **fields}
+
+
+# The 11 December 2026 listings (15:08 UTC captures), trimmed to the fields the check reads.
+ENDPOINTS = {
+    "openai/gpt-5": [
+        listed("Azure | openai/gpt-5-2025-08-07", "azure", "0.00000125", "0.00001"),
+    ],
+    "openai/gpt-5-mini": [
+        listed(
+            "Azure | openai/gpt-5-mini-2025-08-07",
+            "azure",
+            "0.00000025",
+            "0.000002",
+            max_completion_tokens=360000,
+            max_prompt_tokens=None,
+        ),
+    ],
+    "openai/gpt-5.2": [
+        listed(
+            "OpenAI | openai/gpt-5.2-20251211",
+            "openai/flex",
+            "0.000000875",
+            "0.000007",
+            service_tier="flex",
+            supported_parameters=list(OPENAI_PARAMETERS),
+        ),
+        listed("Azure | openai/gpt-5.2-20251211", "azure", "0.00000175", "0.000014"),
+        listed(
+            "OpenAI | openai/gpt-5.2-20251211",
+            "openai",
+            "0.00000175",
+            "0.000014",
+            supported_parameters=list(OPENAI_PARAMETERS),
+        ),
+        listed(
+            "OpenAI | openai/gpt-5.2-20251211",
+            "openai/fast",
+            "0.0000035",
+            "0.000028",
+            service_tier="priority",
+            supported_parameters=list(OPENAI_PARAMETERS),
+        ),
+    ],
+}
+DISPLAY = {"azure": "Azure", "openai": "OpenAI"}
+
+
+def identified(
+    reply, body, *, provider=None, snapshot=None, tier="default", finish=None, bare=False
+):
+    """A scripted reply with the identity fields OpenRouter returns with metadata enabled."""
+    provider = provider or DISPLAY[body["provider"]["only"][0]]
+    reply = {
+        **reply,
+        "provider": provider,
+        "service_tier": tier,
+        "openrouter_metadata": {
+            "requested": body["model"],
+            "endpoints": {
+                "available": [
+                    {
+                        "provider": provider,
+                        "model": snapshot or config()["served_snapshots"][body["model"]],
+                        "selected": True,
+                    }
+                ]
+            },
+        },
+    }
+    if bare:  # No routing metadata at all.
+        del reply["openrouter_metadata"]
+    if finish is not None:
+        reply["choices"][0]["finish_reason"] = finish
+    return reply
 
 
 class ScriptedLive(OpenRouterHTTP):
     """The real gate and key-supplier path with scripted completions; never opens a socket."""
 
-    def __init__(self, key_supplier, texts, *, key_status=200, reply=None):
+    def __init__(
+        self,
+        key_supplier,
+        texts,
+        *,
+        key_status=200,
+        reply=None,
+        replies=(),
+        served=None,
+        endpoints=None,
+    ):
         super().__init__(key_supplier)
         self.scripted = ScriptedProvider(texts)
         self.key_status = key_status
         self.reply = reply  # A fixed provider reply, such as an authentication rejection.
+        self.replies = list(replies)  # Per dispatch: a fixed reply, or None for a scripted one.
+        self.served = served or {}  # Identity overrides per model, such as another provider.
+        self.endpoints = ENDPOINTS if endpoints is None else endpoints
         self.key_checks = 0
         self.dispatches = 0
+        self.listings = []
 
     def check_key(self):
         self.authorize()
@@ -53,11 +210,19 @@ class ScriptedLive(OpenRouterHTTP):
         self.key_checks += 1
         return self.key_status
 
+    def model_endpoints(self, model):
+        self.authorize()
+        self.listings.append(model)
+        return json.dumps({"data": {"id": model, "endpoints": self.endpoints[model]}}).encode()
+
     def __call__(self, body, *, timeout=None):
         self.authorize()
         assert self.key_supplier() == KEY
         self.dispatches += 1
-        return dict(self.reply) if self.reply is not None else self.scripted(body)
+        fixed = self.replies.pop(0) if self.replies else self.reply
+        if fixed is not None:
+            return dict(fixed)
+        return identified(self.scripted(body), body, **self.served.get(body["model"], {}))
 
 
 def clean(tag):
@@ -107,13 +272,26 @@ def run(
     transports=None,
     key_status=200,
     reply=None,
+    replies=(),
+    served=None,
+    endpoints=None,
     **overrides,
 ):
     entry = live.run_order()[position - 1]
     made = [] if transports is None else transports
 
     def factory(supplier):
-        made.append(ScriptedLive(supplier, list(texts), key_status=key_status, reply=reply))
+        made.append(
+            ScriptedLive(
+                supplier,
+                list(texts),
+                key_status=key_status,
+                reply=reply,
+                replies=replies,
+                served=served,
+                endpoints=endpoints,
+            )
+        )
         return made[-1]
 
     options = {
@@ -346,8 +524,27 @@ def test_plain_live_path_end_to_end(live_dir):
     assert len(mine) == 1 and mine[0]["state"] == "reconciled" and Decimal(mine[0]["spent"]) > 0
     assert record["tickets"]["carried-request-00001"]["state"] == "usage_unknown"
     assert locks(live_dir) == ["01-pairs-7-plain-a1.json"]
-    key_check = read_json(live_dir / "locks" / "01-pairs-7-plain-a1.json")["key_check"]
+    lock = read_json(live_dir / "locks" / "01-pairs-7-plain-a1.json")
+    key_check = lock["key_check"]
     assert key_check["endpoint"] == "/api/v1/key" and key_check["http_status"] == 200
+    (routing,) = lock["routing_check"]
+    assert (routing["model"], routing["tag"], routing["output_cap"]) == (
+        "openai/gpt-5",
+        "azure",
+        125000,
+    )
+    assert routing["endpoint"] == "Azure | openai/gpt-5-2025-08-07"
+    assert routing["reply_sha256"] == sha(
+        json.dumps(
+            {"data": {"id": "openai/gpt-5", "endpoints": ENDPOINTS["openai/gpt-5"]}}
+        ).encode()
+    )
+    assert transports[0].listings == ["openai/gpt-5"]
+    assert read_json(out / "request.json")["provider"] == {
+        "only": ["azure"],
+        "allow_fallbacks": False,
+        "require_parameters": True,
+    }
     assert outcome["key_source"] == "prompt"
     assert read_json(out / "outcome.json")["key_source"] == "prompt"
     assert transports[0].key_checks == 1 and transports[0].dispatches == 1
@@ -369,6 +566,16 @@ def test_plain_live_path_end_to_end(live_dir):
     )
     assert result["models"]["helper"] is None and result["time"]["deadline_seconds"] == 1800
     assert result["censoring"]["censored"] is False and result["score"] is not None
+    served = result["served"]
+    assert (served["providers"], served["snapshots"], served["service_tiers"]) == (
+        ["Azure"],
+        ["openai/gpt-5-2025-08-07"],
+        ["default"],
+    )
+    assert served["finish_reasons"] == {"stop": 1} and served["content_filter"]["flag"] is False
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert "| Served by | Azure; snapshot openai/gpt-5-2025-08-07; tier default |" in summary
+    assert "| Content filter | none |" in summary
 
 
 def test_rlm_live_path_uses_domain_deadline(live_dir):
@@ -430,13 +637,31 @@ def test_single_retry_only_after_zero_dispatches(live_dir, scores, monkeypatch):
     monkeypatch.setattr(live, "run_plain", runner.run_plain)
     with pytest.raises(PermissionError, match="no automatic retry"):
         run(live_dir, 1, read_key=forbidden)
+    with pytest.raises(PermissionError, match="matching retry option"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
     second = run(live_dir, 1, retry_zero_dispatch=True)
-    retry = {"retry_of": first["run_id"], "reason": "zero_provider_dispatches", "dispatches": 0}
+    retry = {
+        "retry_of": first["run_id"],
+        "reason": "zero_provider_dispatches",
+        "attempt": 2,
+        "dispatches": 0,
+        "earlier_attempts": [
+            {
+                "attempt": 1,
+                "run_id": first["run_id"],
+                "dispatches": 0,
+                "replies": [],
+                "recorded_status": "operationally_blocked",
+                "status": "operationally_blocked",
+                "reason": "zero_provider_dispatches",
+            }
+        ],
+    }
     assert second["status"] == "completed" and second["attempt"] == 2 and second["retry"] == retry
     assert read_json(live_dir / "locks" / "01-pairs-7-plain-a2.json")["retry"] == retry
     _, result = check_pack(second, "R01-S1-PAIRS-7-PLAIN-A2")
     assert result["retry"] == retry
-    with pytest.raises(PermissionError, match="already been used"):
+    with pytest.raises(PermissionError, match="Attempt 2 .* never retried"):
         run(live_dir, 1, retry_zero_dispatch=True, read_key=forbidden)
 
 
@@ -693,21 +918,263 @@ def test_visualizer_file_matches_the_official_logger(tmp_path):
     assert "content.trim().split('\\n')" in source and "parsed.type === 'metadata'" in source
 
 
+WORKED = {"usage": {"prompt_tokens": 1, "completion_tokens": 0, "cost": 0}}
+
+
 @pytest.mark.parametrize(
-    "reply,expected",
+    "reply,first,later",
     [
-        (REJECTED, True),
-        ({"error": {"code": 403}, "http_status": 403}, True),
-        ({**REJECTED, "usage": {"prompt_tokens": 1, "completion_tokens": 0, "cost": 0}}, False),
-        ({**REJECTED, "choices": [{"message": {"content": "x"}}]}, False),
-        ({"error": {"code": 402}, "http_status": 402}, False),
-        ({"error": {"code": 429}, "http_status": 429}, False),
-        ({"choices": [], "http_status": 200}, False),
-        (None, False),
+        (REJECTED, "auth_rejected", "auth_rejected"),
+        (failed(403), "auth_rejected", "auth_rejected"),
+        (NO_ALLOWED_PROVIDERS, "provider_unavailable", "provider_unavailable"),
+        (
+            {"error": {"message": "No allowed providers are available"}, "http_status": 404},
+            "provider_unavailable",
+            "provider_unavailable",
+        ),
+        (failed(404), None, None),  # A 404 that is not a routing failure.
+        (PROMPT_FILTERED, "content_filtered", "content_filtered"),
+        (failed(400), None, None),
+        (failed(402), "payment_required", None),  # Mid-run: stays resource_censored.
+        (failed(429), "rate_limited", None),
+        (failed(500), "provider_error", None),
+        (failed(502), "provider_error", None),
+        (failed(503), "provider_error", None),
+        ({**REJECTED, **WORKED}, None, None),
+        ({**NO_ALLOWED_PROVIDERS, **WORKED}, None, None),
+        ({**PROMPT_FILTERED, **WORKED}, None, None),
+        ({**failed(429), **WORKED}, None, None),
+        ({**REJECTED, "choices": [{"message": {"content": "x"}}]}, None, None),
+        ({**failed(503), "choices": [{"message": {"content": "x"}}]}, None, None),
+        ({"choices": [], "http_status": 200}, None, None),
+        (None, None, None),
     ],
 )
-def test_only_401_or_403_without_usage_is_an_auth_rejection(reply, expected):
-    assert runner.auth_rejected(reply) is expected
+def test_pre_model_refusal_classification(reply, first, later):
+    assert runner.refusal_reason(reply, first=True) == first
+    assert runner.refusal_reason(reply, first=False) == later
+
+
+def test_only_content_filter_refusals_are_never_retried():
+    assert set(runner.RETRYABLE_REFUSALS) == {
+        "auth_rejected",
+        "provider_unavailable",
+        "payment_required",
+        "rate_limited",
+        "provider_error",
+    }
+    assert "content_filtered" not in runner.RETRYABLE_REFUSALS
+
+
+def worker_request(model):
+    return {
+        "request_id": "a" * 32,
+        "model": model,
+        "prompt": "p",
+        "sampling_args": {"max_tokens": 32768, "reasoning_effort": "high", "seed": 20261210},
+        "node": "n",
+        "action": "a",
+        "slot": 0,
+    }
+
+
+@pytest.mark.parametrize(
+    "model,only",
+    [("openai/gpt-5", "azure"), ("openai/gpt-5-mini", "azure"), ("openai/gpt-5.2", "openai")],
+)
+def test_request_body_routes_each_model_to_its_provider(model, only):
+    body = runner.provider_body(worker_request(model), config())
+    assert body["provider"] == {
+        "only": [only],
+        "allow_fallbacks": False,
+        "require_parameters": True,
+    }
+    assert set(body) == {
+        "model",
+        "messages",
+        "max_completion_tokens",
+        "reasoning_effort",
+        "seed",
+        "provider",
+    }  # Never a service_tier.
+    with pytest.raises(ValueError, match="Unexpected worker request"):
+        runner.provider_body({**worker_request(model), "provider": {"only": ["x"]}}, config())
+
+
+def test_rlm_root_and_helper_requests_go_to_azure(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    transports = []
+    outcome = run(live_dir, 2, texts=HELPER_PROGRAM, transports=transports)
+    assert outcome["status"] == "completed"
+    out = LOCAL / "runs" / outcome["run_id"]
+    bodies = [e["body"] for e in evidence.jsonl(out / "host.jsonl") if e["kind"] == "dispatch"]
+    assert [b["model"] for b in bodies] == ["openai/gpt-5", "openai/gpt-5-mini", "openai/gpt-5"]
+    assert all(b["provider"]["only"] == ["azure"] and "service_tier" not in b for b in bodies)
+    assert transports[0].listings == ["openai/gpt-5", "openai/gpt-5-mini"]
+    routing = read_json(live_dir / "locks" / "02-pairs-7-rlm-a1.json")["routing_check"]
+    assert [(r["model"], r["output_cap"]) for r in routing] == [
+        ("openai/gpt-5", 32768),
+        ("openai/gpt-5-mini", 32768),
+    ]
+    _, result = check_pack(outcome, "R02-S1-PAIRS-7-RLM", visualizer=True)
+    assert result["served"]["snapshots"] == [
+        "openai/gpt-5-2025-08-07",
+        "openai/gpt-5-mini-2025-08-07",
+    ]
+
+
+@pytest.mark.parametrize(
+    "model,cap,tag",
+    [
+        ("openai/gpt-5", 125000, "azure"),
+        ("openai/gpt-5-mini", 32768, "azure"),
+        (
+            "openai/gpt-5.2",
+            125000,
+            "openai",
+        ),  # Standard, not the cheaper flex endpoint listed first.
+    ],
+)
+def test_routing_check_passes_on_the_captured_listings(model, cap, tag):
+    transport = ScriptedLive(lambda: "", [])
+    (summary,) = live.routing_check(transport, [model], cap, config())
+    assert summary["tag"] == tag and summary["endpoint"].endswith(
+        config()["served_snapshots"][model]
+    )
+    assert summary["pricing_per_token"] == next(
+        e["pricing"] for e in ENDPOINTS[model] if e["tag"] == tag
+    )
+
+
+GPT5 = ENDPOINTS["openai/gpt-5"][0]
+
+
+@pytest.mark.parametrize(
+    "model,listing,match",
+    [
+        ("openai/gpt-5", [], "no endpoint from an allowed provider"),
+        ("openai/gpt-5", [{**GPT5, "tag": "openai"}], "no endpoint from an allowed provider"),
+        ("openai/gpt-5", [{**GPT5, "name": "Azure | openai/gpt-5-2027-02-10"}], "snapshot"),
+        ("openai/gpt-5", [{**GPT5, "status": -2}], "status"),
+        ("openai/gpt-5", [{**GPT5, "supported_parameters": ["seed", "max_tokens"]}], "parameters"),
+        ("openai/gpt-5", [{**GPT5, "supported_parameters": ["seed", "reasoning_effort"]}], "param"),
+        ("openai/gpt-5", [{**GPT5, "max_completion_tokens": 100000}], "completion_limit"),
+        ("openai/gpt-5", [{**GPT5, "max_completion_tokens": None}], "completion_limit"),
+        ("openai/gpt-5", [{**GPT5, "max_prompt_tokens": 128000}], "prompt_limit"),
+        (
+            "openai/gpt-5",
+            [{**GPT5, "pricing": {"prompt": "0.0000025", "completion": "0.00001"}}],
+            "price",
+        ),
+        ("openai/gpt-5", [{**GPT5, "pricing": {"prompt": "0.00000125"}}], "price"),
+        ("openai/gpt-5", [{**GPT5, "service_tier": "flex"}], "tier"),
+        ("openai/gpt-5.2", [ENDPOINTS["openai/gpt-5.2"][i] for i in (0, 3)], "tier"),  # Flex, fast.
+    ],
+)
+def test_routing_check_refuses_before_key_lock_or_ledger(live_dir, model, listing, match):
+    endpoints = {**ENDPOINTS, model: listing}
+    with pytest.raises(PermissionError, match=f"Routing check failed for {model}.*{match}"):
+        live.routing_check(
+            ScriptedLive(lambda: "", [], endpoints=endpoints), [model], 125000, config()
+        )
+    if model == "openai/gpt-5":
+        before = (live_dir / "ledger.json").read_bytes()
+        transports = []
+        with pytest.raises(PermissionError, match="Routing check failed"):
+            run(
+                live_dir,
+                1,
+                endpoints=endpoints,
+                transports=transports,
+                read_key=forbidden,
+                read_balance=forbidden,
+            )
+        assert transports[0].key_checks == 0 and transports[0].dispatches == 0
+        assert not locks(live_dir) and not (live_dir / "active.lock").exists()
+        assert (live_dir / "ledger.json").read_bytes() == before
+
+
+def test_model_endpoints_is_one_public_get_without_the_key(monkeypatch):
+    calls = []
+
+    class Reply:
+        def __init__(self, status):
+            self.status = status
+
+        def read(self, limit):
+            return b'{"data": {"endpoints": []}}'
+
+    class Connection:
+        status = 200
+
+        def __init__(self, host, timeout):
+            calls.append(("open", host))
+
+        def request(self, method, path, body=None, headers=None):
+            calls.append((method, path, body, headers))
+
+        def getresponse(self):
+            return Reply(Connection.status)
+
+        def close(self):
+            calls.append(("close",))
+
+    monkeypatch.setattr(provider_transport.http.client, "HTTPSConnection", Connection)
+    assert OpenRouterHTTP(forbidden).model_endpoints("openai/gpt-5") == (
+        b'{"data": {"endpoints": []}}'
+    )
+    assert calls == [
+        ("open", "openrouter.ai"),
+        ("GET", "/api/v1/models/openai/gpt-5/endpoints", None, None),  # No Authorization.
+        ("close",),
+    ]
+    Connection.status = 503
+    with pytest.raises(PermissionError, match="HTTP 503"):
+        OpenRouterHTTP(forbidden).model_endpoints("openai/gpt-5")
+
+
+def test_model_endpoints_refuses_with_closed_gates(closed_config):
+    with pytest.raises(PermissionError, match="not been approved"):
+        OpenRouterHTTP(forbidden).model_endpoints("openai/gpt-5")
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        (b"<html>Bad gateway</html>", {"message": "Reply was not JSON", "bytes": 24}),
+        (b"[1, 2]", {"message": "Reply was not a JSON object"}),
+    ],
+)
+def test_non_json_reply_keeps_only_its_status(monkeypatch, raw, expected):
+    class Reply:
+        status = 502
+
+        def read(self, limit):
+            return raw
+
+    class Connection:
+        sock = None
+
+        def __init__(self, host, timeout):
+            pass
+
+        def connect(self):
+            pass
+
+        def request(self, method, path, body=None, headers=None):
+            pass
+
+        def getresponse(self):
+            return Reply()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(provider_transport.http.client, "HTTPSConnection", Connection)
+    reply = OpenRouterHTTP(lambda: KEY)({"model": "openai/gpt-5"}, timeout=5)
+    assert reply == {"error": expected, "http_status": 502}
+    assert runner.refusal_reason(reply, first=True) == "provider_error"
 
 
 def test_key_check_is_one_free_get_and_no_model_call(monkeypatch):
@@ -763,27 +1230,6 @@ def tickets_of(live_dir, run_id):
     return {t: row for t, row in record["tickets"].items() if row["run_id"] == run_id}
 
 
-def test_auth_rejected_plain_run_is_infrastructure_blocked(live_dir):
-    outcome = run(live_dir, 1, reply=REJECTED)
-    out = LOCAL / "runs" / outcome["run_id"]
-    assert outcome["status"] == "infrastructure_blocked" and outcome["evaluation"] is None
-    failure = read_json(out / "failure.json")
-    assert (failure["status"], failure["reason"]) == ("infrastructure_blocked", "auth_rejected")
-    assert read_json(out / "response.json") == REJECTED
-    assert read_json(live_dir / "ledger.json")["stop"] == "auth_rejected"
-    # The cost stays unknown until the operator confirms it on the Activity page.
-    assert [row["state"] for row in tickets_of(live_dir, outcome["run_id"]).values()] == [
-        "usage_unknown"
-    ]
-    _, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
-    assert result["censoring"] == {
-        "censored": False,
-        "category": "infrastructure_blocked",
-        "reason": "auth_rejected",
-        "resources": {},
-    }
-
-
 def test_auth_rejected_rlm_run_is_infrastructure_blocked(live_dir):
     fake_attempt(live_dir, 1)
     live.record_review(1, live_dir)
@@ -803,68 +1249,393 @@ def folder_hashes(directory):
     return {p: sha(p.read_bytes()) for p in directory.rglob("*") if p.is_file()}
 
 
-def retry_after_auth_rejection(live_dir, first, earlier_status):
-    """Operator confirms no charge, then the single auth_rejected retry; returns the retry."""
-    earlier = LOCAL / "runs" / first["run_id"]
-    (ticket,) = tickets_of(live_dir, first["run_id"])
-    with pytest.raises(PermissionError, match="stopped"):
-        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
+def reconcile_at_zero(live_dir, outcome):
+    """The operator confirms on the Activity page that the refused request was not charged."""
+    (ticket,) = tickets_of(live_dir, outcome["run_id"])
     live.operator_reconcile(ticket, "0", "Activity page: not charged", live_dir)
+    return ticket
+
+
+def earlier(outcome, ticket, status, recorded, reason):
+    return {
+        "attempt": outcome["attempt"],
+        "run_id": outcome["run_id"],
+        "dispatches": 1,
+        "replies": [{"ticket": ticket, "http_status": status}],
+        "recorded_status": recorded,
+        "status": "infrastructure_blocked",
+        "reason": reason,
+    }
+
+
+@pytest.mark.parametrize(
+    "reply,reason",
+    [
+        (REJECTED, "auth_rejected"),
+        (failed(403), "auth_rejected"),
+        (NO_ALLOWED_PROVIDERS, "provider_unavailable"),
+        (failed(402), "payment_required"),
+        (failed(429), "rate_limited"),
+        (failed(503), "provider_error"),
+    ],
+)
+def test_pre_model_refusal_is_blocked_and_retried(live_dir, scores, reply, reason):
+    first = run(live_dir, 1, reply=reply)
+    out = LOCAL / "runs" / first["run_id"]
+    assert first["status"] == "infrastructure_blocked" and first["evaluation"] is None
+    failure = read_json(out / "failure.json")
+    assert (failure["status"], failure["reason"]) == ("infrastructure_blocked", reason)
+    assert read_json(out / "response.json") == reply
+    assert read_json(live_dir / "ledger.json")["stop"] == reason
+    # The cost stays unknown until the operator confirms it on the Activity page.
+    assert [row["state"] for row in tickets_of(live_dir, first["run_id"]).values()] == [
+        "usage_unknown"
+    ]
+    _, result = check_pack(first, "R01-S1-PAIRS-7-PLAIN")
+    assert result["censoring"] == {
+        "censored": False,
+        "category": "infrastructure_blocked",
+        "reason": reason,
+        "resources": {},
+    }
+    assert (
+        result["served"]["providers"] == [] and result["served"]["content_filter"]["flag"] is False
+    )
+    with pytest.raises(PermissionError, match="stopped"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
+    ticket = reconcile_at_zero(live_dir, first)
     with pytest.raises(PermissionError, match="no automatic retry"):
         run(live_dir, 1, read_key=forbidden)
-    with pytest.raises(PermissionError, match="never retried"):
+    with pytest.raises(PermissionError, match="matching retry option"):
         run(live_dir, 1, retry_zero_dispatch=True, read_key=forbidden)
-    before = folder_hashes(earlier)
-    second = run(live_dir, 1, retry_auth_rejected=True)
+    before = folder_hashes(out)
+    second = run(live_dir, 1, retry_pre_model_refusal=True)
     expected = {
         "retry_of": first["run_id"],
-        "reason": "auth_rejected",
+        "reason": "pre_model_refusal",
+        "attempt": 2,
         "dispatches": 1,
-        "rejections": [{"ticket": ticket, "http_status": 401}],
-        "earlier_recorded_status": earlier_status,
-        "corrected_status": "infrastructure_blocked",
-        "corrected_reason": "auth_rejected",
+        "earlier_attempts": [
+            earlier(first, ticket, reply["http_status"], "infrastructure_blocked", reason)
+        ],
     }
     assert second["status"] == "completed" and second["attempt"] == 2
     assert second["retry"] == expected
     assert read_json(live_dir / "locks" / "01-pairs-7-plain-a2.json")["retry"] == expected
     pack, result = check_pack(second, "R01-S1-PAIRS-7-PLAIN-A2")
     assert result["retry"] == expected
-    assert "reason auth_rejected" in (pack / "summary.md").read_text(encoding="utf-8")
-    assert folder_hashes(earlier) == before  # The earlier records are never rewritten.
-    with pytest.raises(PermissionError, match="already been used"):
-        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
-    return second
+    assert "2 (retry of" in (pack / "summary.md").read_text(encoding="utf-8")
+    assert folder_hashes(out) == before  # The earlier records are never rewritten.
+    with pytest.raises(PermissionError, match="Attempt 2 .* never retried"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
 
 
-def test_single_retry_after_auth_rejection(live_dir, scores):
+def test_run_1_history_gives_attempt_3_both_corrections(live_dir, scores, monkeypatch):
+    """Attempts 1 (401) and 2 (404) recorded the v1.0 and v1.1 way, as run 1 actually was."""
+    original = runner.refusal_reason
+    # Neither reply was classified when it was recorded: both became resource_censored.
+    monkeypatch.setattr(runner, "refusal_reason", lambda response, first: None)
     first = run(live_dir, 1, reply=REJECTED)
-    retry_after_auth_rejection(live_dir, first, "infrastructure_blocked")
+    one = reconcile_at_zero(live_dir, first)
+    second = run(live_dir, 1, reply=NO_ALLOWED_PROVIDERS, retry_pre_model_refusal=True)
+    two = reconcile_at_zero(live_dir, second)
+    for outcome in (first, second):
+        failure = read_json(LOCAL / "runs" / outcome["run_id"] / "failure.json")
+        assert outcome["status"] == "resource_censored"
+        assert failure["reason"] == "missing_usage_or_cost"
+    monkeypatch.setattr(runner, "refusal_reason", original)
+    folders = [LOCAL / "runs" / o["run_id"] for o in (first, second)]
+    packs = [Path(o["evidence_pack"]) for o in (first, second)]
+    before = [folder_hashes(d) for d in folders + packs]
+    third = run(live_dir, 1, retry_pre_model_refusal=True)
+    expected = {
+        "retry_of": second["run_id"],
+        "reason": "pre_model_refusal",
+        "attempt": 3,
+        "dispatches": 1,
+        "earlier_attempts": [
+            earlier(first, one, 401, "resource_censored", "auth_rejected"),
+            earlier(second, two, 404, "resource_censored", "provider_unavailable"),
+        ],
+    }
+    assert third["status"] == "completed" and third["retry"] == expected
+    assert locks(live_dir) == [f"01-pairs-7-plain-a{n}.json" for n in (1, 2, 3)]
+    pack, result = check_pack(third, "R01-S1-PAIRS-7-PLAIN-A3")
+    assert result["retry"] == expected and result["attempt"] == 3
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert f"| Attempt | 3 (retry of `{second['run_id']}`; reason pre_model_refusal) |" in summary
+    assert [folder_hashes(d) for d in folders + packs] == before
+    with pytest.raises(PermissionError, match="all 3 attempts"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
 
 
-def test_auth_retry_accepts_a_run_recorded_before_the_fix(live_dir, scores, monkeypatch):
-    original = runner.auth_rejected
-    monkeypatch.setattr(runner, "auth_rejected", lambda response: False)  # As run 1 was recorded.
+def test_a_fourth_attempt_is_refused_after_three_refusals(live_dir, scores):
     first = run(live_dir, 1, reply=REJECTED)
+    reconcile_at_zero(live_dir, first)
+    second = run(live_dir, 1, reply=NO_ALLOWED_PROVIDERS, retry_pre_model_refusal=True)
+    reconcile_at_zero(live_dir, second)
+    third = run(live_dir, 1, reply=failed(503), retry_pre_model_refusal=True)
+    assert [o["status"] for o in (first, second, third)] == ["infrastructure_blocked"] * 3
+    check_pack(third, "R01-S1-PAIRS-7-PLAIN-A3")
+    reconcile_at_zero(live_dir, third)
+    with pytest.raises(PermissionError, match="all 3 attempts"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
+    assert len(locks(live_dir)) == 3
+
+
+def test_mixed_zero_dispatch_and_refusal_history(live_dir, scores, monkeypatch):
+    monkeypatch.setattr(live, "run_plain", blocked_before_dispatch)
+    assert run(live_dir, 1)["status"] == "operationally_blocked"
+    monkeypatch.setattr(live, "run_plain", runner.run_plain)
+    second = run(live_dir, 1, reply=REJECTED, retry_zero_dispatch=True)
+    two = reconcile_at_zero(live_dir, second)
+    with pytest.raises(PermissionError, match="matching retry option"):
+        run(live_dir, 1, retry_zero_dispatch=True, read_key=forbidden)
+    third = run(live_dir, 1, retry_pre_model_refusal=True)
+    assert third["status"] == "completed"
+    assert [e["reason"] for e in third["retry"]["earlier_attempts"]] == [
+        "zero_provider_dispatches",
+        "auth_rejected",
+    ]
+    assert third["retry"]["earlier_attempts"][1] == earlier(
+        second, two, 401, "infrastructure_blocked", "auth_rejected"
+    )
+
+
+def test_prompt_content_filter_is_blocked_flagged_and_never_retried(live_dir, scores):
+    first = run(live_dir, 1, reply=PROMPT_FILTERED)
     failure = read_json(LOCAL / "runs" / first["run_id"] / "failure.json")
-    assert first["status"] == "resource_censored"
+    assert first["status"] == "infrastructure_blocked"
+    assert failure["reason"] == "content_filtered"
+    pack, result = check_pack(first, "R01-S1-PAIRS-7-PLAIN")
+    assert result["censoring"]["censored"] is False
+    assert result["censoring"]["reason"] == "content_filtered"
+    assert result["served"]["content_filter"] == {
+        "flag": True,
+        "completions_filtered": 0,
+        "prompt_refused": True,
+    }
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert "| Content filter | FLAGGED: 0 completion(s)" in summary
+    assert "prompt refused: True. A provider safety filter, not a strategy fault |" in summary
+    reconcile_at_zero(live_dir, first)
+    with pytest.raises(PermissionError, match="Attempt 1 .* never retried"):
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
+    assert locks(live_dir) == ["01-pairs-7-plain-a1.json"]
+
+
+def test_filtered_completion_is_kept_and_flagged(live_dir, scores):
+    outcome = run(live_dir, 1, texts=[""], served={"openai/gpt-5": {"finish": "content_filter"}})
+    assert outcome["status"] == "completed" and outcome["content_missing"] is True
+    assert scores == [""]  # Scored as the empty answer it is.
+    pack, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
+    assert result["served"]["finish_reasons"] == {"content_filter": 1}
+    assert result["served"]["content_filter"] == {
+        "flag": True,
+        "completions_filtered": 1,
+        "prompt_refused": False,
+    }
+    assert result["censoring"]["censored"] is False
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert "| Content filter | FLAGGED: 1 completion(s) ended with finish_reason" in summary
+
+
+@pytest.mark.parametrize("status", [402, 429, 503])
+def test_mid_run_refusal_stays_censored_and_is_never_retried(live_dir, scores, status):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    outcome = run(live_dir, 2, texts=RLM_PROGRAM, replies=[None, failed(status)])
+    out = LOCAL / "runs" / outcome["run_id"]
+    failure = read_json(out / "failure.json")
+    assert outcome["status"] == "resource_censored"
     assert failure["reason"] == "missing_usage_or_cost"
-    monkeypatch.setattr(runner, "auth_rejected", original)
-    retry_after_auth_rejection(live_dir, first, "resource_censored")
+    states = [r["state"] for r in tickets_of(live_dir, outcome["run_id"]).values()]
+    assert states == ["reconciled", "usage_unknown"]
+    _, result = check_pack(outcome, "R02-S1-PAIRS-7-RLM")
+    assert result["censoring"]["censored"] is True
+    (ticket,) = [
+        t for t, r in tickets_of(live_dir, outcome["run_id"]).items() if r["state"] != "reconciled"
+    ]
+    live.operator_reconcile(ticket, "0", None, live_dir)
+    with pytest.raises(PermissionError, match="never retried"):
+        run(live_dir, 2, retry_pre_model_refusal=True, read_key=forbidden)
+
+
+def test_rlm_first_request_refusal_is_blocked_and_retried(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    transports = []
+    first = run(live_dir, 2, reply=failed(429), transports=transports)
+    out = LOCAL / "runs" / first["run_id"]
+    assert first["status"] == "infrastructure_blocked"
+    assert read_json(out / "failure.json")["reason"] == "rate_limited"
+    assert transports[0].dispatches == 1  # Nothing further is sent after the refusal.
+    kinds = [e["kind"] for e in evidence.jsonl(out / "host.jsonl")]
+    assert kinds == ["dispatch", "provider_response"]  # Never delivered to the worker.
+    ticket = reconcile_at_zero(live_dir, first)
+    second = run(live_dir, 2, texts=RLM_PROGRAM, retry_pre_model_refusal=True)
+    assert second["status"] == "completed"
+    assert second["retry"]["earlier_attempts"] == [
+        earlier(first, ticket, 429, "infrastructure_blocked", "rate_limited")
+    ]
+    check_pack(second, "R02-S1-PAIRS-7-RLM-A2", visualizer=True)
+
+
+@pytest.mark.parametrize(
+    "served",
+    [
+        {"provider": "OpenAI"},
+        {"snapshot": "openai/gpt-5-2027-02-10"},
+        {"tier": "priority"},
+        {"tier": "flex"},
+        {"bare": True},
+    ],
+)
+def test_reply_from_an_unapproved_endpoint_stops_the_run(live_dir, scores, served):
+    outcome = run(live_dir, 1, served={"openai/gpt-5": served})
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "infrastructure_blocked" and outcome["evaluation"] is None
+    assert scores == []  # The reply never reaches the evaluator.
+    failure = read_json(out / "failure.json")
+    assert failure["reason"] == "provider_identity_mismatch"
+    # The reply is kept and its cost reconciled as usual.
+    assert [r["state"] for r in tickets_of(live_dir, outcome["run_id"]).values()] == ["reconciled"]
+    assert read_json(out / "response.json")["usage"]["cost"]
+    _, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
+    assert result["censoring"]["category"] == "infrastructure_blocked"
+
+
+def test_rlm_helper_reply_from_another_snapshot_is_not_delivered(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    outcome = run(
+        live_dir,
+        2,
+        texts=HELPER_PROGRAM,
+        served={"openai/gpt-5-mini": {"snapshot": "openai/gpt-5-mini-2027-07-14"}},
+    )
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "infrastructure_blocked"
+    assert read_json(out / "failure.json")["reason"] == "provider_identity_mismatch"
+    events = evidence.jsonl(out / "host.jsonl")
+    assert [e["kind"] for e in events].count("delivered") == 1  # Only the root's first reply.
+    assert events[-1]["kind"] == "provider_response"
+    assert events[-1]["response"]["openrouter_metadata"]["endpoints"]["available"][0]["model"] == (
+        "openai/gpt-5-mini-2027-07-14"
+    )
 
 
 @pytest.mark.parametrize(
     "reply",
     [None, {**REJECTED, "usage": {"prompt_tokens": 5, "completion_tokens": 0, "cost": 0.0001}}],
 )
-def test_auth_retry_refused_when_the_provider_may_have_worked(live_dir, scores, reply):
+def test_retry_refused_when_the_provider_may_have_worked(live_dir, scores, reply):
     first = run(live_dir, 1, reply=reply)
     assert all(r["state"] == "reconciled" for r in tickets_of(live_dir, first["run_id"]).values())
     with pytest.raises(ValueError, match="Choose one"):
-        run(live_dir, 1, retry_auth_rejected=True, retry_zero_dispatch=True, read_key=forbidden)
+        run(live_dir, 1, retry_pre_model_refusal=True, retry_zero_dispatch=True, read_key=forbidden)
     with pytest.raises(PermissionError, match="never retried"):
-        run(live_dir, 1, retry_auth_rejected=True, read_key=forbidden)
+        run(live_dir, 1, retry_pre_model_refusal=True, read_key=forbidden)
     assert locks(live_dir) == ["01-pairs-7-plain-a1.json"]
+
+
+def preflight(live_dir, position, *, transports=None, shown=None, endpoints=None, **overrides):
+    entry = live.run_order()[position - 1]
+    made = [] if transports is None else transports
+
+    def factory(supplier):
+        made.append(ScriptedLive(supplier, [], endpoints=endpoints))
+        return made[-1]
+
+    options = {
+        "read_key": lambda: KEY,
+        "read_balance": lambda: "10",
+        "transport_factory": factory,
+        "identity": clean,
+        "live_dir": live_dir,
+        "show": (shown if shown is not None else []).append,
+        **overrides,
+    }
+    return live.preflight(entry["domain"], entry["task_id"], entry["condition"], **options)
+
+
+def run_folders():
+    return {p.name: folder_hashes(p) for p in (LOCAL / "runs").iterdir()}
+
+
+def test_preflight_passes_and_writes_nothing(live_dir, scores):
+    first = run(live_dir, 1, reply=NO_ALLOWED_PROVIDERS)
+    shown, transports = [], []
+    before = (folder_hashes(live_dir), run_folders())
+    assert not preflight(live_dir, 1, shown=shown, retry_pre_model_refusal=True)
+    assert (
+        "FAIL  Campaign not stopped: Campaign ledger stopped (provider_unavailable)"
+        in "\n".join(shown)
+    )
+    assert "PASS  Attempt and retry" in shown
+    assert (folder_hashes(live_dir), run_folders()) == before
+    reconcile_at_zero(live_dir, first)
+    before = (folder_hashes(live_dir), run_folders())
+    shown = []
+    assert preflight(live_dir, 1, shown=shown, transports=transports, retry_pre_model_refusal=True)
+    assert [line.split(":")[0] for line in shown] == [
+        "PASS  Gates (live_enabled, approved spending)",
+        "PASS  Order and stage",
+        "PASS  HEAD is the stage tag",
+        "PASS  Run sequence",
+        "PASS  Owner reviews",
+        "PASS  No active run",
+        "PASS  Campaign ledger",
+        "PASS  Campaign not stopped",
+        "PASS  Attempt and retry",
+        "PASS  Routing",
+        "PASS  Key",
+        "PASS  Funding",
+        "Preflight passed; nothing was written.",
+    ]
+    assert (folder_hashes(live_dir), run_folders()) == before
+    assert transports[0].key_checks == 1 and transports[0].dispatches == 0
+    assert transports[0].listings == ["openai/gpt-5"] and transports[0].key_supplier() == ""
+    assert not (live_dir / "active.lock").exists() and KEY not in "\n".join(shown)
+
+
+def test_preflight_reports_each_failing_check_without_writing(live_dir):
+    ledger = live.load_ledger(live_dir, config())
+    ledger.start("crashed")
+    ledger.admit("crashed", "openai/gpt-5", 100, 100)  # Left reserved, as after a crash.
+    live.create_exclusive(live_dir / "active.lock", {"position": 1})
+    before = (folder_hashes(live_dir), run_folders())
+    shown = []
+    assert not preflight(
+        live_dir,
+        1,
+        shown=shown,
+        endpoints={**ENDPOINTS, "openai/gpt-5": []},
+        read_key=lambda: "Bearer x",
+        retry_zero_dispatch=True,
+    )
+    report = "\n".join(shown)
+    assert "FAIL  No active run: active.lock exists" in report
+    assert (
+        "FAIL  Campaign not stopped: Campaign ledger stopped (unreconciled_after_run_end)" in report
+    )
+    assert "FAIL  Attempt and retry: There is no earlier attempt to retry" in report
+    assert "FAIL  Routing: Routing check failed for openai/gpt-5" in report
+    assert "FAIL  Key: Malformed" in report
+    assert "SKIP  Funding" in report and report.endswith("Preflight FAILED; nothing was written.")
+    # The view marked the open reservation unknown in memory only.
+    assert (folder_hashes(live_dir), run_folders()) == before
+    assert read_json(live_dir / "ledger.json")["tickets"]["request-00002"]["state"] == "reserved"
+
+
+def test_preflight_with_closed_gates_skips_the_rest(closed_config, live_dir):
+    shown = []
+    assert not preflight(live_dir, 1, shown=shown, read_key=forbidden, read_balance=forbidden)
+    assert shown[0].startswith("FAIL  Gates") and shown[-1].endswith("FAILED; nothing was written.")
+    assert all(
+        line.startswith(("FAIL", "SKIP", "PASS  No active", "PASS  Campaign", "Pre"))
+        for line in shown
+    )
 
 
 @pytest.fixture

@@ -1,12 +1,14 @@
 """Post-run evidence pack, built only from saved records after a run has finished."""
 
 import json
+from collections import Counter
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
 from .common import LOCAL, ROOT, config, read_json, sha, write_json
 from .data import load_task
+from .runner import served_identity
 
 PACK_ROOT = LOCAL / "evidence"
 SECTIONS = (
@@ -87,6 +89,30 @@ def usage_totals(events: list) -> tuple[dict, Decimal]:
     return tokens, reported
 
 
+def served(events: list, failure: dict) -> dict:
+    """Who served the run's replies, and whether a provider content filter acted."""
+    identities = [
+        served_identity(event["response"])
+        for event in events
+        if event["kind"] == "provider_response" and isinstance(event["response"], dict)
+    ]
+    answered = [i for i in identities if i["finish_reason"] is not None]
+    finish_reasons = Counter(i["finish_reason"] for i in answered)
+    return {
+        "providers": sorted({str(i["selected_provider"] or i["provider"]) for i in answered}),
+        "snapshots": sorted({str(i["snapshot"]) for i in answered}),
+        "service_tiers": sorted({str(i["service_tier"]) for i in answered}),
+        "finish_reasons": dict(sorted(finish_reasons.items())),
+        "content_filter": {
+            "flag": bool(finish_reasons["content_filter"])
+            or failure.get("reason") == "content_filtered",
+            "completions_filtered": finish_reasons["content_filter"],
+            "prompt_refused": failure.get("reason") == "content_filtered",
+        },
+        "source": "provider replies (openrouter_metadata, service_tier, finish_reason)",
+    }
+
+
 def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
     cfg = config()
     domain, condition = outcome["domain"], outcome["condition"]
@@ -150,6 +176,7 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             "resources": failure.get("resources", {}),
         },
         "leak_found": outcome["leak_scan"]["leak_found"],
+        "served": served(events, failure),
         "models": {
             "root": cfg["models"][domain]["root"],
             "helper": cfg["models"][domain]["helper"] if condition == "rlm" else None,
@@ -167,6 +194,7 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             ),
             "time": "run lock created_utc and outcome finished_utc",
             "censoring": "failure.json",
+            "served": "provider replies (host.jsonl or response.json)",
         },
     }
 
@@ -192,6 +220,15 @@ def summary(result: dict) -> str:
     )
     retry = result["retry"]
     censored = f"censored ({censoring['reason']})" if censoring["censored"] else "not censored"
+    served = result["served"]
+    filtered = served["content_filter"]
+    content_filter = (
+        f"FLAGGED: {filtered['completions_filtered']} completion(s) ended with "
+        f"finish_reason content_filter; prompt refused: {filtered['prompt_refused']}. "
+        "A provider safety filter, not a strategy fault"
+        if filtered["flag"]
+        else "none"
+    )
     facts = [
         ("Label", result["label"]),
         ("Run ID", f"`{result['run_id']}`"),
@@ -203,7 +240,7 @@ def summary(result: dict) -> str:
             "Attempt",
             result["attempt"]
             if retry is None
-            else f"2 (retry of `{retry['retry_of']}`; reason {retry['reason']})",
+            else f"{result['attempt']} (retry of `{retry['retry_of']}`; reason {retry['reason']})",
         ),
         ("Root model", result["models"]["root"]),
         ("Helper model", result["models"]["helper"] or "not used (plain run)"),
@@ -229,6 +266,13 @@ def summary(result: dict) -> str:
         ("Provider requests", result["requests"]["provider_requests"]),
         ("Time", f"{time['elapsed_seconds']} s of {time['deadline_seconds']} s deadline"),
         ("Censoring", censored),
+        (
+            "Served by",
+            f"{', '.join(served['providers']) or 'no model reply'}; "
+            f"snapshot {', '.join(served['snapshots']) or 'none'}; "
+            f"tier {', '.join(served['service_tiers']) or 'none'}",
+        ),
+        ("Content filter", content_filter),
         ("Leak found", result["leak_found"]),
         (
             "Visualizer file",
