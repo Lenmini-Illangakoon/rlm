@@ -148,8 +148,12 @@ def test_fixed_context_capacity():
 
 
 def test_live_gate_and_scanner(tmp_path):
-    assert config()["live_enabled"] is False
-    assert config()["approved_spending_usd"] == "0"
+    cfg = config()
+    assert cfg["live_enabled"] is True
+    assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
+    assert cfg["approved_max_stage"] == 1
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1"
+    assert cfg["review_after_runs"] == [1, 2, 4]
     with pytest.raises(PermissionError, match="not authorized"):
         run_isolated({}, lambda body: None)
     secret = "synthetic-canary-only"
@@ -359,7 +363,7 @@ def test_native_serializer_is_not_called_by_snapshot():
     assert snapshot(float("nan")) == {"unobserved": "non-finite float"}
 
 
-def test_prepared_http_transport_is_closed_before_key_access():
+def test_prepared_http_transport_is_closed_before_key_access(closed_config):
     from experiments.focused_benchmark.provider_transport import OpenRouterHTTP
 
     def forbidden():
@@ -427,3 +431,24 @@ def test_selected_answers_in_separate_restricted_evaluator():
         assert all(row["score"] == 1 for row in result["response"]["result"])
     finally:
         close_stage(item)
+
+
+def test_python_sources_prune_local_and_cache(tmp_path):
+    from experiments.focused_benchmark.common import python_sources
+
+    for relative in (
+        "a.py",
+        "pkg/b.py",
+        "pkg/c.txt",
+        ".local/staging/x.py",
+        "pkg/__pycache__/d.py",
+        "pkg/.local/e.py",
+    ):
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_text("", encoding="utf-8")
+    filtered = {
+        p
+        for p in tmp_path.rglob("*.py")
+        if not {".local", "__pycache__"} & set(p.relative_to(tmp_path).parts)
+    }
+    assert set(python_sources(tmp_path)) == filtered == {tmp_path / "a.py", tmp_path / "pkg/b.py"}

@@ -9,7 +9,7 @@ import uuid
 
 
 def main() -> int:
-    from .common import LOCAL, REPO, ROOT, sha, write_json
+    from .common import LOCAL, REPO, ROOT, python_sources, sha, write_json
     from .guard import install
 
     os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
@@ -46,9 +46,7 @@ def main() -> int:
             "provider": "scripted fake only",
             "config_sha256": sha((ROOT / "config.json").read_bytes()),
             "source_hashes": {
-                p.relative_to(ROOT).as_posix(): sha(p.read_bytes())
-                for p in ROOT.rglob("*.py")
-                if ".local" not in p.parts and "__pycache__" not in p.parts
+                p.relative_to(ROOT).as_posix(): sha(p.read_bytes()) for p in python_sources(ROOT)
             },
         },
     )

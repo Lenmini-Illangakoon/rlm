@@ -1,10 +1,10 @@
 # Focused benchmark implementation and offline verification
 
-Status: technical configuration and planned per-run/pilot ceilings approved on 2026-12-10; all benchmark stages remain paused. Implementation, offline verification, limited live connectivity verification and the exact endpoint identity correction are approved for Git preservation. `config.json` retains `live_enabled: false` and `approved_spending_usd: "0"`. Approval of settings is not approval to execute or spend. No additional provider requests or credential access accompany finalization.
+Status: Stage 1 approved by the owner on 2026-12-11: up to $18 of actual spending and a campaign ledger ceiling of $18. `config.json` now has `live_enabled: true`, `approved_spending_usd: "18"` and `approved_max_stage: 1`. Live runs start only through `live.py`, from the clean commit tagged `focused-benchmark-pilot-v1`. No live benchmark run has taken place yet. The technical configuration and per-run ceilings approved on 2026-12-10 are unchanged.
 
 ## Implementation and files
 
-All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup is preserved in a later focused-branch commit; no pilot freeze tag is created.
+All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes go in the commit to be tagged `focused-benchmark-pilot-v1`.
 
 | Added files | Purpose |
 |---|---|
@@ -14,8 +14,11 @@ All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP
 | `runtime.py`, `observation.py`, `worker.py` | Native RLM execution through a credential-free transport seam; passive events and restricted entry point |
 | `isolation.py`, `temp_permissions.py`, `guard.py` | Windows AppContainer/Job boundary, allowlisted staging, scratch permissions, supplementary offline audit guard |
 | `runner.py`, `accounting.py`, `provider_transport.py` | Host broker, run manifests, plain baseline, reservations/accounting, closed host HTTP seam |
-| `config.json`, `common.py`, `REUSE.json` | Approved technical/planned financial values with closed execution gates; local paths and generic reuse provenance |
-| `verify.py`, `tests/` | Scripted fake-model, evaluator, identity, funding, accounting and actual Windows boundary checks |
+| `config.json`, `common.py`, `REUSE.json` | Approved technical values, Stage 1 gates and spending, stage tag and owner review checkpoints; local paths and generic reuse provenance |
+| `live.py` | Operator-run live entry point: fixed 30-run order, persistent campaign ledger, once-only run locks, owner review checkpoints, hidden key prompt, independent evaluation and leak scan; operator-only reconciliation and stale-lock recovery |
+| `evidence.py` | Post-run evidence pack per live run, built only from saved records |
+| `DECISION_RULES.md` | Owner-signed contribution-selection rules, committed before any focused benchmark result |
+| `verify.py`, `tests/` | Scripted fake-model, evaluator, identity, funding, accounting, live entry point and actual Windows boundary checks |
 | `connectivity.py`, `connectivity_retry.py` | Historical one-shot host-only connectivity handoffs; durable local locks prevent automatic replay |
 | `requirements.in`, `requirements.lock` | Experiment-only dependencies, constrained against the existing official installation |
 | `.gitignore`, `.gitattributes`, package `__init__.py` files, this README | Ignore private runtime artifacts, preserve exact vendored bytes and document review status |
@@ -56,7 +59,7 @@ Procedure: sort each complete eligible population lexicographically by string ID
 
 The released easy CS population is HM-only, so these tasks do not establish coverage of other CS templates. Off-sample fixture checks cover integer/list evaluator dispatch without changing the sample.
 
-## Approved technical configuration and planned financial limits; execution disabled
+## Approved technical configuration and financial limits
 
 | Domain | Root and plain model | Helper model | Reasoning | RLM / plain run ceiling | Deadline |
 |---|---|---|---|---|---|
@@ -70,7 +73,7 @@ RLM request completion ceiling: 32,768 tokens, including reasoning. Plain baseli
 
 Per run: 64 requests, 1,000,000 total tokens, prompt estimate ceiling 270,000. Financial reservations use a conservative UTF-8 bound capped at 272,000 accepted input tokens, full output exposure, provisional uncached prices and 5% margin. Reasoning tokens are a completion-token subset; zero provider cost is valid. Unknown cost/usage retains reservations and halts further dispatch. Both spent and outstanding reservations count against shared campaign exposure; stricter per-domain ceilings still apply to a shared ledger. Censored/infrastructure failures retain the observed prefix and are not converted to incorrect task scores.
 
-The per-run ceilings above and $18 planned pilot maximum are approved safeguards, not expected expenditures or spending authorization. $85 remains a provisional full-investigation ceiling, subject to review after the pilot. Funding and actual execution authorization will be provided separately in stages. A future live session must use one shared ledger whose ceiling does not exceed separately approved actual spending; prior unknown exposure must remain reserved until reconciled. There is no automatic campaign runner or crash-resume mechanism. The historical `proposed_limits` key is retained in `config.json`; approval status is documented here and clarified in the config warning without altering technical values or opening execution gates.
+The per-run ceilings above are safeguards, not expected expenditures. Stage 1 spending of up to $18 is approved; $85 remains a provisional full-investigation ceiling, subject to review after the pilot. Funding for later stages is approved separately. Live runs use one shared ledger whose ceiling never exceeds approved actual spending; prior unknown exposure stays reserved until reconciled. There is no automatic campaign runner or crash-resume mechanism. The historical `proposed_limits` key is retained in `config.json` without altering technical values.
 
 These are focused observations, not an exact replication of the paper's result tables: five tasks per population, one published Pairs length, these pinned release/evaluator versions, the approved official implementation and prompts, the approved model/routing/token settings and provisional additional host resource limits, Windows isolation and deterministic-only Mathematics evaluation define this experiment. No claim is made that these equal every paper-era model setting, private artifact or evaluation procedure.
 
@@ -84,7 +87,7 @@ The 15 predetermined distinct tasks permit at most 30 paired-condition runs. Eac
 | 2 | 3 | 18 | $49.80 |
 | 3, if needed | 5 | 30 | $83.00 |
 
-After Stage 1, review operational feasibility, infrastructure censoring and observed resource use. After Stage 2, review whether evidence adequately characterizes meaningful execution-strategy failures before deciding whether Stage 3 is needed. Record continuation/stopping rationale. Never replace, omit or reorder predetermined tasks in response to favourable or unfavourable outcomes. Preserve successful, failed, censored and operationally blocked observations. This is exploratory failure characterization, not a benchmark-wide statistical performance evaluation. No stage is authorized to execute now.
+After Stage 1, review operational feasibility, infrastructure censoring and observed resource use. After Stage 2, review whether evidence adequately characterizes meaningful execution-strategy failures before deciding whether Stage 3 is needed. Record continuation/stopping rationale. Never replace, omit or reorder predetermined tasks in response to favourable or unfavourable outcomes. Preserve successful, failed, censored and operationally blocked observations. This is exploratory failure characterization, not a benchmark-wide statistical performance evaluation. Only Stage 1 is approved now (`approved_max_stage: 1`).
 
 The original LongCoT paper-era sub-model configuration could not be fully established from available sources; using GPT-5.2 for root, helpers and recursive children is an explicit experimental condition. This remains a paper-informed investigation, not an exact reproduction of the [original RLM paper](https://arxiv.org/abs/2512.24601v3).
 
@@ -102,7 +105,128 @@ Interrupted runs receive `resource_censored` with a specific reason, available w
 
 A once-per-run host-only warning is recorded at 50% of the per-run cap using spent plus outstanding reserved exposure. The warning is in the host ledger, never the model's inputs, output or REPL namespace. It can trigger before actual billed spend reaches 50% because reservations are conservative; it does not stop the model.
 
-Before any future live run, full-run admission requires explicit actual spending authorization plus available-credit evidence checked within five minutes (`provider_balance` or `operator_verified_balance`). Verified available credits less outstanding reservations, and authorized remaining budget less spent/reserved exposure, must each cover the entire configured run cap. No partial-cap run is silently admitted. The check never discovers credentials or fetches a balance by itself. All live gates remain closed now.
+Before any future live run, full-run admission requires explicit actual spending authorization plus available-credit evidence checked within five minutes (`provider_balance` or `operator_verified_balance`). Verified available credits less outstanding reservations, and authorized remaining budget less spent/reserved exposure, must each cover the entire configured run cap. No partial-cap run is silently admitted. The check never discovers credentials or fetches a balance by itself. The live gates are open for Stage 1 only; see "Live runs" below.
+
+## Live runs (Stage 1 approved)
+
+Live runs start only from the clean commit tagged `stage_tag` (`focused-benchmark-pilot-v1`), which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
+
+```powershell
+$live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.live import main; raise SystemExit(main())"
+.\.venv\Scripts\python.exe -I -B -c $live order            # all 30 runs, approval and attempt state
+.\.venv\Scripts\python.exe -I -B -c $live init-ledger      # once only
+.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain
+.\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2 and 4
+.\.venv\Scripts\python.exe -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
+.\.venv\Scripts\python.exe -I -B -c $live recover-stale-lock   # only after a crash; asks first
+```
+
+The last two are the operator's recovery path; see "If a run stops the campaign". Neither runs automatically.
+
+Each `run` call:
+
+1. Checks the gates, that the run is in the fixed order and an approved stage, that HEAD is the clean tagged commit, that every earlier run was attempted and no later one started, and that the owner reviews due so far are recorded. Any failure stops before a prompt or lock.
+2. Holds `.local/live/active.lock`, so only one run proceeds at a time. A lock left by a crash blocks further runs until the owner moves it aside with `recover-stale-lock`.
+3. Loads the campaign ledger. A stopped ledger (unknown usage) refuses every run, naming the tickets at fault, until the operator reconciles them.
+4. Asks for the OpenRouter key (hidden; held in memory only, never written or logged), then for the available credit balance just read from the OpenRouter dashboard. The balance is recorded as `operator_verified_balance`, timed at entry. Admission requires it to be at most 300 s old and to cover the full run cap plus outstanding reservations.
+5. Creates the run's once-only lock in `.local/live/locks/`, then runs the existing RLM or plain path with the domain deadline (Pairs 1,800 s; Mathematics and CS 3,600 s).
+6. Scores the answer in the separate restricted evaluator and writes `outcome.json`.
+7. Scans for the key and builds the evidence pack (below).
+
+**Ledger.** `.local/live/ledger.json` is the one shared campaign ledger; its ceiling follows `approved_spending_usd`. `init-ledger` carries the unresolved $0.016128 connectivity reservation from `.local/connectivity-20261210/ledger.json` as an outstanding reservation; it is never released automatically. The ledger is saved after every change, so a reservation is on disk before each provider dispatch. An open reservation found on loading (a run that ended without reconciling) is marked unknown and stops the campaign.
+
+**Retries.** There is no automatic retry. A run may be retried once, with `--retry-zero-dispatch`, only if its first attempt made zero provider dispatches (no ledger reservation for that attempt) and no later run has started. The retry's lock and outcome record `retry_of`, the reason and zero dispatches. A run that dispatched is never retried.
+
+**Records.** Run folders are `.local/runs/live-<position>-<domain>-<task>-<condition>-a<attempt>-<UTC time>-<random>`. `outcome.json` records the run identity, status (`completed`, `resource_censored`, `infrastructure_failed`, `operationally_blocked` or `rlm_operational_failure`), the evaluation without the raw answer (kept in `independent-evaluation.json`), `content_missing` for plain runs, ledger exposure, credit evidence and `leak_scan`. An empty plain answer is scored as `""` with `content_missing: true`; the raw response stays in `response.json`. After each run, the run folder and `.local/live/` are scanned for the key. `leak_scan` records only `leak_found` (true or false), never the key, a hash of it or the matching text.
+
+**Evidence pack.** After each run has finished (never during it), the launcher builds `.local/evidence/<label>/`, for example `R01-S1-PAIRS-7-PLAIN` (`R` position, `S` stage; a retry adds `-A2`). It reads saved records only, writes a new folder that is never overwritten, and is then scanned for the key as well. A key found only in the pack stops with an error and records the leak in `outcome.json`.
+
+| Pack file | Built from |
+|---|---|
+| `console.txt` | The launcher's own console lines (written by `live.py`, not a shell transcript), up to sealing the pack; the key is never printed |
+| `query.txt`, `context.txt` | The public task input in `.local/inputs/`, hash-checked; no gold or labels |
+| `output.txt` | Plain: the message content in `response.json`. RLM: the final answer in the worker `result.json`. Empty if there is none |
+| `trace.jsonl` | RLM: `worker.jsonl` events, then `host.jsonl` events. Plain: `request.json` and `response.json`. Each line is tagged with its source; the two sequences are not interleaved |
+| `trace.pretty.json` | The same events, indented, plus the native RLM trajectory from the worker `result.json` |
+| `result.json` | Status from `outcome.json`; score from `independent-evaluation.json`; cost and requests from the campaign ledger tickets for the run; tokens and provider-reported cost from the saved provider responses; time from the run lock and `outcome.json`; censoring from `failure.json`; models, cap and deadline from `config.json` |
+| `evaluation.json` | `independent-evaluation.json` (gold-based scoring after the run), or `not_evaluated` with the reason |
+| `summary.md` | The facts in `result.json`, then empty owner sections: Root strategy; Key decisions and observations; Faults (Confirmed, Suspected, Indeterminate); Result; Interpretation; Conclusion; Open questions |
+| `rlm_visualizer.jsonl` | RLM runs that returned only: the native trajectory from the worker `result.json`, written as `RLMLogger(log_dir=...)` writes it (one `metadata` line, then one `iteration` line per root iteration). The in-memory logger keeps no metadata time, so the first iteration's time stands in; the visualizer does not read it. Absent for plain runs and for RLM runs stopped before returning (their partial trace is in `trace.jsonl`) |
+| `SHA256SUMS.txt` | SHA-256 of every other pack file |
+
+The visualizer file is written after the run from saved records. The run itself is unchanged: no `log_dir`, `verbose` stays `False`, and nothing in `rlm/`, `runtime.py` or `visualizer/` changed.
+
+### Viewing a trajectory in the official visualizer
+
+Run the visualizer from a separate copy outside this worktree, so nothing here changes. `git archive` only reads the tagged commit. `npm ci` downloads packages from the npm registry and needs Node.js 20.9 or later.
+
+```powershell
+$tools = "D:\iit\4th Year\FYP\tools"
+New-Item -ItemType Directory -Force $tools | Out-Null
+git archive --format=zip -o "$tools\rlm-visualizer.zip" focused-benchmark-pilot-v1 visualizer
+Expand-Archive "$tools\rlm-visualizer.zip" "$tools\rlm-visualizer"
+Set-Location "$tools\rlm-visualizer\visualizer"
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000, choose **Upload .jsonl** and pick `rlm_visualizer.jsonl` from the run's evidence pack. The browser reads the file locally. The demo list on the start page stays empty, because this copy has no logs of its own. Stop the server with Ctrl+C.
+
+### Fixed run order
+
+All 30 runs follow the sampled order: task rank, then Pairs, Mathematics, CS, with plain before RLM. Tasks are never replaced, skipped or reordered.
+
+| # | Stage | Domain | Task | Condition | Run cap | Deadline |
+|---:|---:|---|---|---|---:|---:|
+| 1 | 1 | Pairs | `7` | plain | $1.60 | 1,800 s |
+| 2 | 1 | Pairs | `7` | RLM | $2.00 | 1,800 s |
+| 3 | 1 | Mathematics | `dag_first_easy_2` | plain | $2.00 | 3,600 s |
+| 4 | 1 | Mathematics | `dag_first_easy_2` | RLM | $4.50 | 3,600 s |
+| 5 | 1 | CS | `HM_easy_50` | plain | $2.00 | 3,600 s |
+| 6 | 1 | CS | `HM_easy_50` | RLM | $4.50 | 3,600 s |
+| 7 | 2 | Pairs | `18` | plain | $1.60 | 1,800 s |
+| 8 | 2 | Pairs | `18` | RLM | $2.00 | 1,800 s |
+| 9 | 2 | Mathematics | `conditional_easy_6` | plain | $2.00 | 3,600 s |
+| 10 | 2 | Mathematics | `conditional_easy_6` | RLM | $4.50 | 3,600 s |
+| 11 | 2 | CS | `HM_easy_21` | plain | $2.00 | 3,600 s |
+| 12 | 2 | CS | `HM_easy_21` | RLM | $4.50 | 3,600 s |
+| 13 | 2 | Pairs | `5` | plain | $1.60 | 1,800 s |
+| 14 | 2 | Pairs | `5` | RLM | $2.00 | 1,800 s |
+| 15 | 2 | Mathematics | `dag_first_easy_11` | plain | $2.00 | 3,600 s |
+| 16 | 2 | Mathematics | `dag_first_easy_11` | RLM | $4.50 | 3,600 s |
+| 17 | 2 | CS | `HM_easy_42` | plain | $2.00 | 3,600 s |
+| 18 | 2 | CS | `HM_easy_42` | RLM | $4.50 | 3,600 s |
+| 19 | 3 | Pairs | `9` | plain | $1.60 | 1,800 s |
+| 20 | 3 | Pairs | `9` | RLM | $2.00 | 1,800 s |
+| 21 | 3 | Mathematics | `dag_first_easy_10` | plain | $2.00 | 3,600 s |
+| 22 | 3 | Mathematics | `dag_first_easy_10` | RLM | $4.50 | 3,600 s |
+| 23 | 3 | CS | `HM_easy_41` | plain | $2.00 | 3,600 s |
+| 24 | 3 | CS | `HM_easy_41` | RLM | $4.50 | 3,600 s |
+| 25 | 3 | Pairs | `16` | plain | $1.60 | 1,800 s |
+| 26 | 3 | Pairs | `16` | RLM | $2.00 | 1,800 s |
+| 27 | 3 | Mathematics | `conditional_easy_18` | plain | $2.00 | 3,600 s |
+| 28 | 3 | Mathematics | `conditional_easy_18` | RLM | $4.50 | 3,600 s |
+| 29 | 3 | CS | `HM_easy_15` | plain | $2.00 | 3,600 s |
+| 30 | 3 | CS | `HM_easy_15` | RLM | $4.50 | 3,600 s |
+
+Stage 1 caps total $16.60; with the carried reservation, $16.616128 of the $18 ceiling. The owner reviews after runs 1, 2 and 4 (`review_after_runs`); the next run is refused until `review-ok` records that review. Run 6 ends Stage 1.
+
+**Stage 2** needs `approved_max_stage: 2`, a new `stage_tag`, enough `approved_spending_usd` for the cumulative caps ($49.80 plus outstanding reservations), a new commit and that tag. Open questions for Stage 2:
+
+- Automatic balance reading (`provider_balance` from the provider) is not built; Stage 1 uses the operator-entered balance.
+- Which runs need an owner review checkpoint.
+- Whether to reconcile the carried $0.016128 reservation with `reconcile carried-request-00001`, if OpenRouter activity shows its cost. It does not block runs either way.
+
+### If a run stops the campaign
+
+The campaign stops when the ledger cannot confirm what a request cost. This happens when the provider's reply has no usage or cost, when a cost is invalid or larger than its reservation, or when a run ended (for example after a crash) with a reservation still open. Every later run is then refused. Nothing is fixed automatically. The steps below are for the operator.
+
+1. **Read the refusal.** It names the stop reason and the tickets with unknown usage, for example `request-00007`. The same tickets show `"state": "usage_unknown"` in `.local/live/ledger.json`. Each ticket's `run_id` names its run.
+2. **If the refusal is about `active.lock`** (a launcher crashed or was closed mid-run), first make sure no launcher window is still running. Then run `recover-stale-lock`. It shows what the lock holds and asks you to type `MOVE`. It moves the lock into `.local/live/stale-locks/` with a record of the move; it never deletes it. On the next start, any reservation still open is marked unknown, which leads to step 3.
+3. **Find the actual cost.** Open the OpenRouter Activity page. Match each unknown ticket to its request using the run folder in `.local/runs/`. In `host.jsonl` (RLM runs), the `dispatch` line names the ticket and model, in order, and a `provider_response` line, if there is one, carries the generation `id` that the Activity page shows. Plain runs have one request: `request.json`, plus `response.json` if a reply arrived. The run's lock in `.local/live/locks/` gives its start time (UTC). Note the cost shown.
+4. **Record it**, one ticket at a time: `reconcile TICKET --actual-usd X --note "what you saw"`. The ledger keeps your value, the UTC time, your note and the ticket's previous state as operator-verified evidence. It sets spent to X, the reservation to 0 and the state to `reconciled_by_operator`. Use `--actual-usd 0` if the Activity page shows the request was not billed. It refuses text that is not a number, NaN, infinity, negative values, unknown tickets, tickets not in `usage_unknown`, and any attempt while `active.lock` exists.
+5. **Check that the stop cleared.** The command prints `stop_after` and the tickets still blocking. The stop clears only when no run ticket remains unknown. The carried connectivity ticket may stay unknown; it does not block. A stop for the campaign budget is never cleared this way.
+6. **Decide what happens to the run.** Reconciling does not repeat the run. A run that dispatched to the provider is never retried; its records and evidence pack stay as they are. After a crash the run has no `outcome.json` or evidence pack, only its raw records. The ledger keeps the reconciliation and every operator action in `operator_actions`. Continue with the next run in the fixed order.
 
 ## Offline evidence and protection checks
 
@@ -135,6 +259,12 @@ The focused tests exercised request-count denial, infinite execution, request ti
 
 Local evidence: `.local/verification/cfd55d4a53fa45d7977ba822724f4fb0/` and `.local/finalization-20261210/resource-regressions/`. Source/sample hashes, all original connectivity/revalidation evidence, the baseline tag and historical checkout status were checked during Git preservation. Raw local records remain excluded from Git. The existing root hook was absent; equivalent focused lint/format checks ran explicitly, with exact vendored sources deliberately excluded from reformatting.
 
+## Pre-pilot verification on 2026-12-11
+
+The full offline suite passed: 154 tests (including 44 selected official tests and 41 checks of the live entry point, evidence packs, operator recovery and the visualizer file format) in 340.40 seconds, with scripted completions only and external networking denied by the audit guard. Ruff check and format check passed for all 25 authored Python files; vendored sources are excluded. Local evidence: `.local/verification/8764f6244b1e430bad900a7df3652be7/`. The live entry point checks use a synthetic key and balance, a transport that keeps the real gates but never opens a socket, run folders prefixed `offline-live-check-` and temporary evidence packs. They are not benchmark evidence.
+
+Run manifests and the verification summary now find Python sources without walking `.local/` (the same files as before). Walking the growing `.local/staging` had delayed one test manifest by over 4 minutes, which could have pushed fresh credit evidence past its 300 s limit before admission. Lock-to-admission now takes under a second.
+
 ## Connectivity evidence preserved
 
 Authentication succeeded through the non-inference key-information endpoint, followed by one small request each to GPT-5, GPT-5-mini and GPT-5.2 via OpenAI. All returned the requested model alias and `CONNECTIVITY_OK`, with `stop` / native `completed`, default service tier and no fallback. Medium/medium/high reasoning effort, seed 20261210 and a 1,024-token completion cap were accepted with required-parameter enforcement. One request per model does not prove effective reasoning effort or seed determinism; benchmark-sized context/completion behavior remains untested.
@@ -145,14 +275,13 @@ Provider-reported connectivity cost is $0.00197025. The prior authentication-fai
 
 Original failed/accepted responses, ledgers, handoffs, locks, endpoint catalogue capture, all 19 original file hashes and subsequent revalidation remain intact in `.local/connectivity-20261210/`, `.local/connectivity-20261210-retry-1/` and `.local/connectivity-identity-review-20261210/`. These are private local evidence, not source fixtures or publishable experimental results. Historical connectivity handoffs retain the hash of their pre-finalization configuration and durable entry locks; they are not an authorization path for new calls after finalization.
 
-## Remaining limitations and exact steps before a paid run
+## Remaining limitations and steps before the first paid run
 
 Live model availability/routing and small-response accounting were verified only by the preserved connectivity calls. Benchmark-scale strategy, latency, context admission, 32,768/125,000 completion ceilings, resource adequacy, interrupted-call billing and remote timeout behavior remain unverified. Reservations are client controls, not a provider-enforced account spending limit. Unknown exposure requires reconciliation. Worker-authored traces are not trusted billing/security records. Restriction probes are evidence of the tested boundary, not proof against every Windows exploit. Mathematical parser/format uncertainty remains explicit; no paid judge or replacement evaluator is introduced.
 
-1. Complete remaining research activities; decide when to resume experimental work.
-2. Provide stage funding and separately approve actual benchmark expenditure and the specific first pilot runs. Technical/planned financial approval alone leaves `live_enabled: false` and actual benchmark authorization at $0.
-3. Under that later approval, obtain fresh available-credit evidence, reconcile or retain outstanding connectivity exposure, prepare one shared campaign ledger and confirm full-run-cap admission. No credential/balance access or new inference is authorized during preservation.
-4. Confirm the initial pilot configuration and create the pilot freeze tag only after funding, execution authorization and pre-run readiness are confirmed. No freeze tag is created now.
-5. Run only the separately authorized stage, retain every observation and review the stated continuation criteria before extending it.
+1. Owner review of the pre-pilot changes; commit them with `DECISION_RULES.md` unchanged.
+2. Tag that commit `focused-benchmark-pilot-v1`; push the branch, the pilot tag and `baseline-official-rlm-20261210`.
+3. Run `init-ledger` once.
+4. Run Stage 1 in the fixed order, with owner review after runs 1, 2 and 4. Retain every observation and review the continuation criteria before any later stage.
 
-Stop point: approved implementation and finalized staged plan preserved for review through the focused branch. All benchmark experiments remain paused; no new connectivity, funding, credential access, pilot freeze or benchmark execution follows from this preservation task.
+Stop point: Stage 1 is approved, but no live benchmark run has taken place. The commit, tag, push, ledger creation and runs wait for the owner.

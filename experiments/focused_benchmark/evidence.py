@@ -1,0 +1,309 @@
+"""Post-run evidence pack, built only from saved records after a run has finished."""
+
+import json
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+from .common import LOCAL, ROOT, config, read_json, sha, write_json
+from .data import load_task
+
+PACK_ROOT = LOCAL / "evidence"
+SECTIONS = (
+    "Root strategy",
+    "Key decisions and observations",
+    "Faults",
+    "Result",
+    "Interpretation",
+    "Conclusion",
+    "Open questions",
+)
+FAULT_LABELS = ("Confirmed", "Suspected", "Indeterminate")
+ORDERING = (
+    "Worker events are causal within the restricted worker; host events record dispatch order. "
+    "The two sequences are kept separate, not interleaved."
+)
+
+
+def label(record: dict) -> str:
+    text = (
+        f"R{record['position']:02d}-S{record['stage']}-{record['domain'].upper()}-"
+        f"{record['task_id']}-{record['condition'].upper()}"
+    )
+    return text if record["attempt"] == 1 else f"{text}-A{record['attempt']}"
+
+
+def optional_json(path: Path):
+    # Interrupted or blocked runs legitimately leave some records unwritten.
+    return read_json(path) if path.exists() else None
+
+
+def jsonl(path: Path) -> list:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def host_events(run: Path, condition: str) -> list:
+    if condition == "rlm":
+        return jsonl(run / "host.jsonl")
+    # The plain baseline keeps its single request and response as files, not host events.
+    request, response = optional_json(run / "request.json"), optional_json(run / "response.json")
+    events = []
+    if request is not None:
+        events.append({"kind": "request_body", "body": request, "derived_from": "request.json"})
+    if response is not None:
+        events.append(
+            {"kind": "provider_response", "response": response, "derived_from": "response.json"}
+        )
+    return events
+
+
+def final_output(run: Path, condition: str):
+    if condition == "plain":
+        response = optional_json(run / "response.json") or {}
+        choices = response.get("choices") or [{}]
+        return choices[0].get("message", {}).get("content")
+    worker = (optional_json(run / "result.json") or {}).get("response") or {}
+    return worker["result"]["response"] if worker.get("ok") else None
+
+
+def usage_totals(events: list) -> tuple[dict, Decimal]:
+    tokens = dict.fromkeys(("prompt", "completion", "reasoning", "cached"), 0)
+    reported = Decimal(0)
+    for event in events:
+        if event["kind"] != "provider_response":
+            continue
+        usage = (event["response"] or {}).get("usage") or {}
+        tokens["prompt"] += usage.get("prompt_tokens") or 0
+        tokens["completion"] += usage.get("completion_tokens") or 0
+        tokens["reasoning"] += (usage.get("completion_tokens_details") or {}).get(
+            "reasoning_tokens"
+        ) or 0
+        tokens["cached"] += (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+        if usage.get("cost") is not None:
+            reported += Decimal(str(usage["cost"]))
+    tokens["total"] = tokens["prompt"] + tokens["completion"]
+    return tokens, reported
+
+
+def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
+    cfg = config()
+    domain, condition = outcome["domain"], outcome["condition"]
+    tickets = [
+        t
+        for t in read_json(live_dir / "ledger.json")["tickets"].values()
+        if t["run_id"] == outcome["run_id"]
+    ]
+    tokens, reported = usage_totals(events)
+    failure = optional_json(run / "failure.json") or {}
+    evaluation = optional_json(run / "independent-evaluation.json") or {}
+    started = datetime.fromisoformat(outcome["created_utc"])
+    finished = datetime.fromisoformat(outcome["finished_utc"])
+    limits = cfg["proposed_limits"]
+    return {
+        "label": label(outcome),
+        "run_id": outcome["run_id"],
+        "position": outcome["position"],
+        "stage": outcome["stage"],
+        "domain": domain,
+        "task_id": outcome["task_id"],
+        "condition": condition,
+        "attempt": outcome["attempt"],
+        "retry": outcome["retry"],
+        "status": outcome["status"],
+        "natural_completion": outcome["status"] == "completed",
+        "score": evaluation.get("score"),
+        "evaluation_status": evaluation.get("status", "not_evaluated"),
+        "content_missing": outcome["content_missing"],
+        "cost_usd": {
+            "spent": str(sum((Decimal(t["spent"]) for t in tickets), Decimal(0))),
+            "unresolved_reserved": str(
+                sum(
+                    (Decimal(t["reserved"]) for t in tickets if t["state"] != "reconciled"),
+                    Decimal(0),
+                )
+            ),
+            "provider_reported": str(reported),
+            "run_cap": limits["plain_run_usd" if condition == "plain" else "run_usd"][domain],
+        },
+        "tokens": tokens,
+        "requests": {
+            # Counted when the host admits a reservation, immediately before dispatch.
+            "provider_requests": len(tickets),
+            "reconciled": sum(t["state"] == "reconciled" for t in tickets),
+            "usage_unknown": sum(t["state"] == "usage_unknown" for t in tickets),
+        },
+        "time": {
+            "started_utc": outcome["created_utc"],
+            "finished_utc": outcome["finished_utc"],
+            "elapsed_seconds": round((finished - started).total_seconds(), 3),
+            "deadline_seconds": limits["seconds"][domain],
+            "worker_elapsed_seconds": (optional_json(run / "result.json") or {}).get(
+                "elapsed_seconds"
+            ),
+        },
+        "censoring": {
+            "censored": outcome["status"] == "resource_censored",
+            "category": outcome["status"],
+            "reason": failure.get("reason"),
+            "resources": failure.get("resources", {}),
+        },
+        "leak_found": outcome["leak_scan"]["leak_found"],
+        "models": {
+            "root": cfg["models"][domain]["root"],
+            "helper": cfg["models"][domain]["helper"] if condition == "rlm" else None,
+            "reasoning_effort": cfg["models"][domain]["reasoning_effort"],
+        },
+        "stage_tag": outcome["stage_tag"],
+        "commit": outcome["head"],
+        "config_sha256": sha((ROOT / "config.json").read_bytes()),
+        "sources": {
+            "status": "outcome.json",
+            "score": "independent-evaluation.json",
+            "cost and requests": ".local/live/ledger.json (tickets for this run)",
+            "tokens and provider-reported cost": (
+                "host.jsonl provider responses" if condition == "rlm" else "response.json"
+            ),
+            "time": "run lock created_utc and outcome finished_utc",
+            "censoring": "failure.json",
+        },
+    }
+
+
+def visualizer_jsonl(trajectory: dict) -> str:
+    """The file RLMLogger(log_dir=...) writes: one metadata line, then one line per iteration.
+
+    The in-memory logger keeps no metadata timestamp, so the first iteration's stands in for it;
+    the official visualizer does not read that field.
+    """
+    iterations = trajectory["iterations"]
+    stamp = iterations[0]["timestamp"] if iterations else None
+    entries = [{"type": "metadata", "timestamp": stamp, **trajectory["run_metadata"]}, *iterations]
+    return "".join(json.dumps(entry) + "\n" for entry in entries)  # As json.dump in RLMLogger.
+
+
+def summary(result: dict) -> str:
+    tokens, cost, time, censoring = (
+        result["tokens"],
+        result["cost_usd"],
+        result["time"],
+        result["censoring"],
+    )
+    retry = result["retry"]
+    censored = f"censored ({censoring['reason']})" if censoring["censored"] else "not censored"
+    facts = [
+        ("Label", result["label"]),
+        ("Run ID", f"`{result['run_id']}`"),
+        ("Position", f"{result['position']} of 30"),
+        ("Stage", result["stage"]),
+        ("Task", f"{result['domain']} `{result['task_id']}`"),
+        ("Condition", result["condition"]),
+        ("Attempt", result["attempt"] if retry is None else f"2 (retry of `{retry['retry_of']}`)"),
+        ("Root model", result["models"]["root"]),
+        ("Helper model", result["models"]["helper"] or "not used (plain run)"),
+        ("Reasoning effort", result["models"]["reasoning_effort"]),
+        ("Started (UTC)", time["started_utc"]),
+        ("Finished (UTC)", time["finished_utc"]),
+        ("Stage tag / commit", f"`{result['stage_tag']}` / `{result['commit']}`"),
+        ("Status", result["status"]),
+        ("Score", "not scored" if result["score"] is None else result["score"]),
+        ("Evaluation status", result["evaluation_status"]),
+        ("Content missing", result["content_missing"]),
+        (
+            "Cost (USD)",
+            f"spent {cost['spent']}; unresolved reserved {cost['unresolved_reserved']}; "
+            f"provider-reported {cost['provider_reported']}; run cap {cost['run_cap']}",
+        ),
+        (
+            "Tokens",
+            f"prompt {tokens['prompt']}; completion {tokens['completion']} "
+            f"(reasoning {tokens['reasoning']}); cached {tokens['cached']}; "
+            f"total {tokens['total']}",
+        ),
+        ("Provider requests", result["requests"]["provider_requests"]),
+        ("Time", f"{time['elapsed_seconds']} s of {time['deadline_seconds']} s deadline"),
+        ("Censoring", censored),
+        ("Leak found", result["leak_found"]),
+        (
+            "Visualizer file",
+            result["visualizer_file"]
+            or "not written: no native trajectory saved (plain run, or the RLM did not return)",
+        ),
+    ]
+    lines = [
+        f"# {result['label']}",
+        "",
+        "The facts below were filled in automatically from the saved run records.",
+        "The headed sections after them are for the owner's analysis.",
+        "",
+        "| Field | Value |",
+        "|---|---|",
+        *[f"| {name} | {value} |" for name, value in facts],
+        "",
+    ]
+    for section in SECTIONS:
+        lines += [f"## {section}", ""]
+        if section == "Faults":
+            for fault in FAULT_LABELS:
+                lines += [f"### {fault}", ""]
+    return "\n".join(lines)
+
+
+def write_text(path: Path, text: str) -> None:
+    # newline="" keeps the saved text byte-for-byte; no CRLF translation on Windows.
+    path.write_text(text, encoding="utf-8", newline="")
+
+
+def build_pack(outcome: dict, console: list[str], live_dir: Path, pack_root: Path) -> Path:
+    """Read saved records only; write a new, never-overwritten pack folder."""
+    run = LOCAL / "runs" / outcome["run_id"]
+    pack = pack_root / label(outcome)
+    pack.mkdir(parents=True, exist_ok=False)
+    task = load_task(outcome["domain"], outcome["task_id"])  # Public inputs only.
+    worker, host = jsonl(run / "worker.jsonl"), host_events(run, outcome["condition"])
+    worker_result = (optional_json(run / "result.json") or {}).get("response") or {}
+    trajectory = (worker_result.get("result") or {}).get("trajectory")
+    result = run_result(outcome, run, live_dir, host)
+    result["visualizer_file"] = None
+    if trajectory is not None:
+        result["visualizer_file"] = "rlm_visualizer.jsonl"
+        write_text(pack / "rlm_visualizer.jsonl", visualizer_jsonl(trajectory))
+    write_text(pack / "console.txt", "\n".join(console) + "\n")
+    write_text(pack / "query.txt", task["query"])
+    write_text(pack / "context.txt", task["context"])
+    write_text(pack / "output.txt", final_output(run, outcome["condition"]) or "")
+    write_text(
+        pack / "trace.jsonl",
+        "".join(
+            json.dumps({"source": source, "event": event}, ensure_ascii=False) + "\n"
+            for source, events in (("worker", worker), ("host", host))
+            for event in events
+        ),
+    )
+    write_json(
+        pack / "trace.pretty.json",
+        {
+            "run_id": outcome["run_id"],
+            "ordering": ORDERING,
+            "worker_events": worker,
+            "host_events": host,
+            "native_trajectory": trajectory,
+        },
+    )
+    write_json(pack / "result.json", result)
+    write_json(
+        pack / "evaluation.json",
+        optional_json(run / "independent-evaluation.json")
+        or {"status": "not_evaluated", "reason": outcome["status"]},
+    )
+    write_text(pack / "summary.md", summary(result))
+    write_text(
+        pack / "SHA256SUMS.txt",
+        "".join(
+            f"{sha(path.read_bytes())}  {path.name}\n"
+            for path in sorted(pack.iterdir())
+            if path.name != "SHA256SUMS.txt"
+        ),
+    )
+    return pack

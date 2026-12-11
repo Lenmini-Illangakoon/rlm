@@ -1,4 +1,4 @@
-"""Host broker with a prepared HTTP seam; current live and spending gates are closed."""
+"""Host broker with a prepared HTTP seam; live dispatch only through the config gates."""
 
 import importlib.metadata
 import json
@@ -19,7 +19,7 @@ from .accounting import (
     messages,
     price,
 )
-from .common import LOCAL, REPO, ROOT, config, read_json, sha, write_json
+from .common import LOCAL, REPO, ROOT, config, python_sources, read_json, sha, write_json
 
 
 class ScriptedProvider:
@@ -58,7 +58,7 @@ def require_transport(transport):
     if isinstance(transport, ScriptedProvider):
         return
     if isinstance(transport, OpenRouterHTTP):
-        transport.authorize()  # Current configuration fails before key access.
+        transport.authorize()  # Closed gates fail here, before key access.
         return
     raise PermissionError("Live execution is not authorized or enabled")
 
@@ -154,8 +154,7 @@ def manifest(request, directory):
         "source_hashes": {
             p.relative_to(REPO).as_posix(): sha(p.read_bytes())
             for base in (REPO / "rlm", ROOT)
-            for p in base.rglob("*.py")
-            if ".local" not in p.parts and "__pycache__" not in p.parts
+            for p in python_sources(base)
         },
         "benchmark_sources": read_json(ROOT / "sources.json")["revisions"]
         if (ROOT / "sources.json").exists()
@@ -173,7 +172,7 @@ def manifest(request, directory):
         "packages": {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
         "events": "Worker sequence is causal within a worker; host dispatch order is separate.",
         "directory": str(directory),
-        "pilot_tag": None,
+        "pilot_tag": request.get("pilot_tag"),
         "frozen_tag": None,
     }
 
@@ -398,15 +397,17 @@ def scan_exports(directory: Path, *, synthetic_secrets=()):
     return findings
 
 
-def run_plain(task: dict, transport, *, ledger=None, credits=None) -> dict:
-    """One direct inference over the same public task, subject to closed live gates."""
+def run_plain(
+    task: dict, transport, *, ledger=None, credits=None, run_id=None, pilot_tag=None
+) -> dict:
+    """One direct inference over the same public task, subject to the live gates."""
     from .data import plain_prompt
 
     require_transport(transport)
     cfg = config()
     domain = task["domain"]
     model = cfg["models"][domain]
-    run_id = "offline-plain-" + uuid.uuid4().hex
+    run_id = run_id or "offline-plain-" + uuid.uuid4().hex
     out = LOCAL / "runs" / run_id
     out.mkdir(parents=True, exist_ok=False)
     request = {
@@ -416,6 +417,7 @@ def run_plain(task: dict, transport, *, ledger=None, credits=None) -> dict:
         "query": task["query"],
         "domain": domain,
         "task_id": task["id"],
+        "pilot_tag": pilot_tag,
     }
     record = manifest(request, out)
     record["condition"] = "plain"

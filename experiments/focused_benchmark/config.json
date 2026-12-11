@@ -3,8 +3,15 @@
   "sampling_seed": 20261210,
   "sample_size": 5,
   "pairs_context_len": 32768,
-  "live_enabled": false,
-  "approved_spending_usd": "0",
+  "live_enabled": true,
+  "approved_spending_usd": "18",
+  "approved_max_stage": 1,
+  "stage_tag": "focused-benchmark-pilot-v1",
+  "review_after_runs": [
+    1,
+    2,
+    4
+  ],
   "max_depth": 2,
   "max_iterations": 30,
   "max_concurrent_subcalls": 1,
@@ -68,5 +75,5 @@
     "temperature": null,
     "top_p": null
   },
-  "warning": "Technical configuration and per-run/pilot planned limits approved. The $85 full-investigation ceiling remains provisional. Benchmark execution and actual spending require separate authorization and remain disabled."
+  "warning": "Stage 1 approved on 2026-12-11: up to $18 actual spending, campaign ledger ceiling $18, runs only from the clean commit tagged stage_tag via live.py. Later stages need approved_max_stage, stage_tag and approved_spending_usd changed and a new tag. The $85 full-investigation ceiling remains provisional."
 }

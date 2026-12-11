@@ -1,0 +1,156 @@
+<!-- @format -->
+
+# Decision rules — selecting the RootCheck core contribution
+
+**Status:** approved.
+**Version:** 0.3.
+**Target contribution-selection date:** 16 December 2026.
+**Owner:** Lenmini Illangakoon.
+
+Once approved, commit this file before tagging `focused-benchmark-pilot-v1`. The tag then shows that these rules existed before any focused benchmark result.
+
+## 1. Purpose
+
+- These rules guide how the main technical contribution is selected from the focused benchmark evidence.
+- They support scientific judgement; they do not replace it.
+- Because they are fixed before results exist, they reduce the risk of selecting evidence merely to justify an earlier RootCheck idea.
+
+**Target:** select a defensible technical contribution by 16 December 2026.
+
+- Prioritise focused experimentation and avoid unnecessary investigation.
+- If the evidence remains insufficient, carry out a targeted reassessment (Section 6) and document any necessary adjustment to the timeline.
+
+## 2. How execution-strategy failures are identified
+
+- A **candidate** is a decision, or a pattern of decisions, by the root model that was wrong or weak, as seen in the run records.
+  - Examples: a poor plan, a missed check, a valid helper result misused, stopping too early, or not changing course after feedback.
+- Each candidate is described in plain words, with links to the exact records where it appears.
+- Each appearance is labelled **confirmed**, **suspected** or **indeterminate** (cannot be told from the records).
+
+**What is not itself a candidate:**
+
+- **Model limitation:** the model lacked knowledge and no better decision was available.
+- **Infrastructure restriction:** host limits, time-outs, blocked access or censoring.
+- **Helper-only errors**, unless the root's handling of them was also weak.
+
+**Censored runs:**
+
+- The host interruption itself is not a strategy fault.
+- Root decisions that can be observed before the interruption may still count as evidence.
+- Such evidence is marked as coming from a censored run.
+
+## 3. How evidence is assessed
+
+- **Selection requires fresh evidence:** a candidate may be selected only on focused benchmark evidence (Stages 1–3, or approved additional investigations under Section 6).
+- **Historical evidence:** earlier phases, Campaigns A/B and the H2 mini-POC may inform and corroborate candidates, but cannot justify selection on their own.
+- **H1–H6 labels:** these may be used as names, but the investigation is not shaped around them. New patterns are welcome.
+- **Counting:** count independent origins. An error that spreads into later steps counts once.
+- **Scoring:** use the independent evaluators. Keep resource-censored and infrastructure-blocked outcomes separate from natural failures.
+- **Gold answers:** may be used for scoring and for failure analysis after the run. They are never shown to the runtime.
+- **Causality:**
+  - A wrong answer alone does not prove that a decision caused it.
+  - Records can suggest a cause.
+  - Only a controlled intervention can show improvement.
+
+## 4. Contribution-selection criteria
+
+Score every candidate on each check: **2 = yes, 1 = partly, 0 = no**. The maximum total is 14.
+
+| #   | Check                         | 2 (yes)                                                                                                                                                        | 1 (partly)                                  | 0 (no)                                        |
+| --- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------- |
+| C1  | **Recurrence**                | Confirmed in 2 or more distinct tasks                                                                                                                          | Confirmed in 1 task, or suspected elsewhere | Single unclear case                           |
+| C2  | **Impact**                    | Clear observable consequence: changed the score, or a large waste of time or cost                                                                              | Smaller but visible consequence             | No visible consequence                        |
+| C3  | **Runtime detectability**     | Credible signal visible during the run, without gold answers                                                                                                   | Weak or partial signal                      | Only after the run, or only with gold answers |
+| C4  | **Correctability**            | Plausible intervention during the run, without solving the task again                                                                                          | Possible but costly or uncertain            | No practical intervention                     |
+| C5  | **Value beyond simple fixes** | Strong justification that the problem needs more than a better prompt, a schema check, a limit change or the RLM authors' hints                                | Some justification                          | A simple fix clearly suffices                 |
+| C6  | **Novelty of the mechanism**  | The proposed mechanism is clearly different from related work (e.g. AdaPlanner, SERA, VeriHarness, ECT, EGRI, TRACE-RLM), even if the problem has been studied | Partly different                            | Mechanism already exists                      |
+| C7  | **Feasibility**               | Core can be built and tested by the target of 27 Dec 2026, subject to feasibility                                                                              | Possible with a reduced scope               | Not feasible in the timeline                  |
+
+- C4, C5 and C6 are **preliminary assessments** at selection time.
+- They are validated through evaluation (Section 8).
+
+## 5. How the contribution is selected
+
+1. **Eligibility (minimum requirements):**
+   - C1 must score **2**.
+   - Every other check must score **at least 1**.
+   - A high total cannot make up for a missing basic requirement.
+2. **Ranking:** rank the eligible candidates by total score.
+3. **If totals are close or tied**, the higher C2, then C1, then C7, is a guide, not an automatic rule.
+4. **Final selection** uses scientific judgement, informed by the ranking.
+   - If the top-ranked candidate is not chosen, the reason must be written down.
+5. **Record:** the choice, the scores, the runner-up and the justification, in the tracker's Decision tab and in the journey document.
+
+## 6. If the evidence is insufficient
+
+If no candidate is eligible, or the evidence cannot support a defensible choice:
+
+- Carry out a documented reassessment of the existing evidence.
+- Consult the supervisor.
+- Additional investigations may be conducted when the existing evidence is insufficient to establish a defensible contribution.
+  - Their purpose, scope, cost and any methodological changes must be documented and approved before execution.
+  - Additional experiments must not be selectively designed merely to confirm a preferred candidate.
+- Document any resulting change to the timeline.
+
+## 7. Run stages
+
+The pilot runs are the first source of real benchmark evidence, but not the only one.
+
+| Stage                               | Runs          | Main purpose                                                                               |
+| ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| Stage 1 — Pilot                     | 6             | Verify experimental readiness and identify initial failure patterns.                       |
+| Stage 2 — Main investigation        | 18 cumulative | Investigate recurring failures across distinct tasks and identify contribution candidates. |
+| Stage 3 — Conditional investigation | 30 cumulative | Resolve remaining uncertainties if necessary.                                              |
+
+**Pilot runs are research evidence, not only infrastructure tests.** Each pilot trajectory is examined for:
+
+- the execution strategies the root generates, and how they evolve
+- unsuitable decisions and their consequences
+- whether runtime evidence could have revealed these problems
+- whether RootCheck could meaningfully address them
+
+Pilot evidence counts alongside later stages provided the experimental configuration remains comparable. If the pilot review requires a configuration change, pilot evidence is kept but reported separately.
+
+**Stage 3** is allowed when needed to resolve:
+
+- a tie
+- material uncertainty about recurrence, impact or runtime detectability
+
+Its purpose and cost must be documented and funded first.
+
+Tasks are never replaced, skipped or reordered because of results. Every outcome is kept: successful, failed, censored and blocked.
+
+## 8. Evaluation of the selected contribution
+
+- Compare **native RLM** (baseline), the **simplest relevant fix** (comparator) and **RootCheck** (proposed mechanism) under the same conditions.
+- Where feasible, include **unseen tasks**, not only the tasks used to discover the failure and design RootCheck. This reduces the risk of overfitting the contribution to the discovery examples.
+- Evaluation confirms or revises the preliminary C4–C6 assessments.
+
+## 9. Experimental integrity
+
+- Preserve native RLM behaviour in baseline runs.
+- Use approved configurations and fixed task selections.
+- Keep host resource limits separate from natural execution failures.
+- Verify that any added instrumentation (extra logging or checks) does not change native behaviour.
+- Never expose gold answers to the runtime.
+
+## 10. Amendments
+
+- Justified amendments may be made at any time.
+- Each amendment is versioned, dated, explained in the change log and committed.
+- It must record whether focused benchmark results had already been observed, and why the change does not favour a particular candidate.
+
+## Sign-off
+
+| Name                       | Date        | Signature/initials  |
+| -------------------------- | ----------- | ------------------- |
+| Lenmini Illangakoon (v0.2) | 11 Dec 2026 | Lenmini Illangakoon |
+| Lenmini Illangakoon (v0.3) | 11 Dec 2026 | Lenmini Illangakoon |
+
+## Change log
+
+| Version | Date        | Results observed? | Change                                                                                                                                                                                                                                                                                                                        | Reason                       |
+| ------- | ----------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 0.1     | 11 Dec 2026 | No                | First draft                                                                                                                                                                                                                                                                                                                   | —                            |
+| 0.2     | 11 Dec 2026 | No                | Added eligibility minimums; added a reassessment path and approved additional investigations; refined C5 and C6; allowed historical evidence to corroborate; allowed gold answers for analysis after the run; partial evidence from censored runs; broadened Stage 3; added an unseen-task evaluation principle; target dates | Owner review before any run  |
+| 0.3     | 11 Dec 2026 | No                | Section 7: added stage purposes table; stated that pilot trajectories are research evidence and listed what each pilot is examined for; clarified when pilot evidence counts alongside later stages                                                                                                                           | Owner request before any run |

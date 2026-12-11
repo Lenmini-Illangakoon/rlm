@@ -26,3 +26,16 @@ def write_json(path: Path, value) -> None:
 
 def config() -> dict:
     return read_json(ROOT / "config.json")
+
+
+def python_sources(base: Path) -> list[Path]:
+    """Python files under base, pruning .local and __pycache__ instead of walking them.
+
+    .local/staging holds a copied runtime per sandbox, so walking it made every run manifest
+    slower over time; the files found are the same as a filtered rglob.
+    """
+    found = []
+    for directory, folders, files in base.walk():
+        folders[:] = [f for f in folders if f not in {".local", "__pycache__"}]
+        found += [directory / f for f in files if f.endswith(".py")]
+    return found
