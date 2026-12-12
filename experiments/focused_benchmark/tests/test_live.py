@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import threading
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -25,7 +27,7 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.2"
+TAG = "focused-benchmark-pilot-v1.3"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
@@ -553,7 +555,13 @@ def test_plain_live_path_end_to_end(live_dir):
     pack, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
     assert (pack / "output.txt").read_text(encoding="utf-8") == "(1, 2)"
     assert read_json(pack / "evaluation.json") == read_json(out / "independent-evaluation.json")
-    assert result["requests"] == {"provider_requests": 1, "reconciled": 1, "usage_unknown": 0}
+    assert result["requests"] == {
+        "provider_requests": 1,
+        "reconciled": 1,
+        "usage_unknown": 0,
+        "request_limit": 64,
+        "provider_concurrency": 1,
+    }
     assert result["tokens"] == {
         "prompt": 100,
         "completion": 100,
@@ -723,7 +731,14 @@ def test_censored_run_pack(live_dir, monkeypatch):
     def censored(request, transport, *, ledger, timeout, credits):
         out = LOCAL / "runs" / request["run_id"]
         out.mkdir(parents=True)
-        write_json(out / "failure.json", {"status": "resource_censored", "reason": "request_limit"})
+        write_json(
+            out / "failure.json",
+            {
+                "status": "resource_censored",
+                "stop_class": "budget_or_resource",
+                "reason": "request_limit",
+            },
+        )
         raise AdmissionDenied("request_limit")
 
     monkeypatch.setattr(live, "run_isolated", censored)
@@ -736,6 +751,7 @@ def test_censored_run_pack(live_dir, monkeypatch):
         "censored": True,
         "category": "resource_censored",
         "reason": "request_limit",
+        "stop_class": "budget_or_resource",
         "resources": {},
     }
     assert "| Censoring | censored (request_limit) |" in (pack / "summary.md").read_text(
@@ -1296,6 +1312,7 @@ def test_pre_model_refusal_is_blocked_and_retried(live_dir, scores, reply, reaso
         "censored": False,
         "category": "infrastructure_blocked",
         "reason": reason,
+        "stop_class": "provider_refusal",
         "resources": {},
     }
     assert (
@@ -1706,3 +1723,262 @@ def test_missing_key_file_fails_loudly(live_dir, monkeypatch, tmp_path):
 def test_empty_key_file_variable_falls_back_to_the_prompt(live_dir, scores, monkeypatch):
     monkeypatch.setenv("ROOTCHECK_KEY_FILE", "")
     assert run(live_dir, 1)["key_source"] == "prompt"
+
+
+# v1.3: the R02 helper reply, retried runs and concurrent helper calls through the real worker.
+
+HELPER_ONCE = [HELPER_PROGRAM[0], HELPER_PROGRAM[2]]  # Root texts; the helper reply is fixed.
+
+
+def r02_helper(cost=0.0001345):
+    """R02's GPT-5-mini reply (11 December 2026) with its exact usage; synthetic id."""
+    return {
+        "id": "gen-test-r02-anomaly",
+        "model": "openai/gpt-5-mini",
+        "provider": "Azure",
+        "service_tier": "default",
+        "openrouter_metadata": {
+            "requested": "openai/gpt-5-mini",
+            "endpoints": {
+                "available": [
+                    {
+                        "provider": "Azure",
+                        "model": "openai/gpt-5-mini-2025-08-07",
+                        "selected": True,
+                    }
+                ]
+            },
+        },
+        "choices": [
+            {"finish_reason": "stop", "message": {"role": "assistant", "content": "numeric value"}}
+        ],
+        "usage": {
+            "prompt_tokens": 74,
+            "completion_tokens": 58,
+            "total_tokens": 132,
+            "cost": cost,
+            "is_byok": False,
+            "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
+            "cost_details": {"upstream_inference_cost": cost},
+            "completion_tokens_details": {"reasoning_tokens": 104, "image_tokens": 0},
+        },
+        "http_status": 200,
+    }
+
+
+def test_r02_helper_reply_is_delivered_reconciled_and_flagged(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    outcome = run(live_dir, 2, texts=HELPER_ONCE, replies=[None, r02_helper(), None])
+    out = LOCAL / "runs" / outcome["run_id"]
+    assert outcome["status"] == "completed" and outcome["stop_class"] is None
+    events = evidence.jsonl(out / "host.jsonl")
+    assert [e["kind"] for e in events].count("delivered") == 3  # The helper reply included.
+    worker = (out / "worker.jsonl").read_text(encoding="utf-8")
+    assert "numeric value" in worker  # The model received the reply unchanged.
+    (helper,) = [
+        row
+        for row in tickets_of(live_dir, outcome["run_id"]).values()
+        if row["model"] == "openai/gpt-5-mini"
+    ]
+    assert helper["state"] == "reconciled" and Decimal(helper["spent"]) == Decimal("0.0001345")
+    assert helper["tokens_counted"] == 236 and helper["usage_anomaly"]["cost_verified"]
+    assert read_json(live_dir / "ledger.json")["stop"] is None
+    pack, result = check_pack(outcome, "R02-S1-PAIRS-7-RLM", visualizer=True)
+    assert result["usage_anomaly_count"] == 1
+    (anomaly,) = result["usage_anomalies"]
+    assert anomaly["generation_id"] == "gen-test-r02-anomaly"
+    assert anomaly["violations"] == ["reasoning_tokens > completion_tokens"]
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert "| Usage metadata anomalies | 1: request-" in summary
+    assert "reasoning_tokens > completion_tokens; cost 0.0001345 verified at RATES" in summary
+    assert result["requests"]["request_limit"] == 1200
+    assert result["requests"]["provider_concurrency"] == 8
+
+
+def test_plain_pack_records_no_anomaly_and_its_own_limits(live_dir, scores):
+    outcome = run(live_dir, 1)
+    pack, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
+    assert result["usage_anomalies"] == [] and result["usage_anomaly_count"] == 0
+    assert result["requests"]["request_limit"] == 64
+    assert result["requests"]["provider_concurrency"] == 1
+    summary = (pack / "summary.md").read_text(encoding="utf-8")
+    assert "| Usage metadata anomalies | none |" in summary
+    assert "| Stop class | none (no host stop) |" in summary
+
+
+class EchoHelpers(ScriptedLive):
+    """Scripted root texts; each helper prompt answered as 'a:<prompt>', slowly, to overlap.
+    Prompts in `wrong` are answered at once, from another snapshot."""
+
+    def __init__(self, *args, wrong=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.lock = threading.Lock()
+        self.active = self.peak = 0
+        self.wrong = set(wrong)
+
+    def __call__(self, body, *, timeout=None):
+        if body["model"] != "openai/gpt-5-mini":
+            return super().__call__(body, timeout=timeout)
+        self.authorize()
+        assert self.key_supplier() == KEY
+        with self.lock:
+            self.dispatches += 1
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+        try:
+            prompt = body["messages"][-1]["content"]
+            wrong = prompt in self.wrong
+            time.sleep(0 if wrong else 0.4)
+            scripted = ScriptedProvider(["a:" + prompt])(body)
+            return identified(scripted, body, snapshot=OTHER_MINI if wrong else None)
+        finally:
+            with self.lock:
+                self.active -= 1
+
+
+def test_batched_helpers_run_concurrently_and_return_in_prompt_order(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    program = [
+        "```repl\nr = llm_query_batched([f'q{i}' for i in range(10)])\nprint(r)\n```",
+        "```repl\nanswer['content'] = repr(r)\nanswer['ready'] = True\n```",
+    ]
+    made = []
+
+    def factory(supplier):
+        made.append(EchoHelpers(supplier, program))
+        return made[-1]
+
+    outcome = run(live_dir, 2, transport_factory=factory)
+    assert outcome["status"] == "completed"
+    assert scores == [
+        repr([f"a:q{i}" for i in range(10)])
+    ]  # Prompt order, whatever finished first.
+    assert made[0].peak == 8  # The host's bound, below the worker's own.
+    out = LOCAL / "runs" / outcome["run_id"]
+    events = evidence.jsonl(out / "host.jsonl")
+    assert max(e["in_flight"] for e in events if e["kind"] == "dispatch") == 8
+    states = {r["state"] for r in tickets_of(live_dir, outcome["run_id"]).values()}
+    assert states == {"reconciled"} and len(tickets_of(live_dir, outcome["run_id"])) == 12
+
+
+OTHER_MINI = "openai/gpt-5-mini-2027-07-14"
+
+
+def test_identity_mismatch_mid_batch_drains_the_other_helpers(live_dir, scores):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    program = ["```repl\nr = llm_query_batched([f'q{i}' for i in range(10)])\nprint(r)\n```"]
+    made = []
+
+    def factory(supplier):
+        made.append(EchoHelpers(supplier, program, wrong={"q3"}))
+        return made[-1]
+
+    outcome = run(live_dir, 2, transport_factory=factory)
+    assert outcome["status"] == "infrastructure_blocked" and outcome["stop_class"] == "identity"
+    assert scores == []  # Nothing reaches the evaluator.
+    out = LOCAL / "runs" / outcome["run_id"]
+    failure = read_json(out / "failure.json")
+    assert failure["reason"] == "provider_identity_mismatch"
+    events = evidence.jsonl(out / "host.jsonl")
+    (stop,) = [
+        e
+        for e in events
+        if e["kind"] == "provider_response"
+        and e["response"]["openrouter_metadata"]["endpoints"]["available"][0]["model"] == OTHER_MINI
+    ]
+    after = [e for e in events if e["seq"] > stop["seq"]]
+    assert not [e for e in after if e["kind"] in ("dispatch", "delivered")]
+    assert not [e for e in events if e["kind"] == "delivered" and e["ticket"] == stop["ticket"]]
+    # Every helper still in flight at the stop was settled and listed; none was delivered.
+    drained = {e["ticket"] for e in after if e["kind"] == "drained"}
+    assert drained == {d["ticket"] for d in failure["drained"]}
+    assert drained == {e["ticket"] for e in after if e["kind"] == "provider_response"}
+    tickets = tickets_of(live_dir, outcome["run_id"])
+    assert len(tickets) == made[0].dispatches  # No duplicate or extra request.
+    assert {r["state"] for r in tickets.values()} == {"reconciled"}  # Mismatched cost kept.
+
+
+def registered(monkeypatch, run_ids, **fault):
+    cfg = config()
+    entry = {
+        "status": "confirmed",
+        "description": "synthetic",
+        "run_ids": run_ids,
+        "reason": "inconsistent_usage_details",
+        "fixed_in_tag": cfg["stage_tag"],
+        **fault,
+    }
+    monkeypatch.setattr(live, "config", lambda: {**cfg, "harness_faults": {"HF-T": entry}})
+
+
+def test_harness_fault_retry_rules(live_dir, scores, monkeypatch):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    first = run(live_dir, 2, texts=HELPER_ONCE, replies=[None, r02_helper(cost=0.0003), None])
+    out = LOCAL / "runs" / first["run_id"]
+    assert first["status"] == "resource_censored" and first["stop_class"] == "cost_untrusted"
+    record = read_json(live_dir / "ledger.json")
+    assert record["stop"] == "inconsistent_usage_details"
+    assert record["runs"][first["run_id"]]["stop"] == "inconsistent_usage_details"  # Saved now.
+    _, result = check_pack(first, "R02-S1-PAIRS-7-RLM")
+    assert result["usage_anomalies"][0]["cost_verified"] is False
+    assert result["censoring"]["stop_class"] == "cost_untrusted"
+    kept = [folder_hashes(out), folder_hashes(Path(first["evidence_pack"]))]
+    registered(monkeypatch, [first["run_id"]])
+    with pytest.raises(PermissionError, match="stopped"):  # The ledger must be reconciled.
+        run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)
+    (ticket,) = [
+        t for t, r in tickets_of(live_dir, first["run_id"]).items() if r["state"] != "reconciled"
+    ]
+    live.operator_reconcile(ticket, "0.0003", "synthetic Activity page", live_dir)
+    refusals = [
+        ({}, PermissionError, "no automatic retry"),
+        ({"retry_pre_model_refusal": True}, PermissionError, "never retried"),
+        (
+            {"retry_harness_fault": "HF-T", "retry_zero_dispatch": True},
+            ValueError,
+            "Choose one",
+        ),
+        ({"retry_harness_fault": "HF-X"}, PermissionError, "not a registered harness fault"),
+    ]
+    for options, error, match in refusals:
+        with pytest.raises(error, match=match):
+            run(live_dir, 2, read_key=forbidden, **options)
+    registered(monkeypatch, [first["run_id"]], fixed_in_tag="focused-benchmark-pilot-v9")
+    with pytest.raises(PermissionError, match="is fixed in focused-benchmark-pilot-v9"):
+        run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)
+    registered(monkeypatch, [first["run_id"]], reason="wall_clock")
+    with pytest.raises(PermissionError, match="stopped with inconsistent_usage_details"):
+        run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)
+    registered(monkeypatch, ["another-run"])
+    with pytest.raises(PermissionError, match="not a run HF-T affected"):
+        run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)
+    registered(monkeypatch, [first["run_id"]])
+    with pytest.raises(PermissionError, match="Available credits"):  # Funding still required.
+        run(live_dir, 2, retry_harness_fault="HF-T", read_balance=lambda: "1")
+    assert locks(live_dir) == ["01-earlier-a1.json", "02-pairs-7-rlm-a1.json"]
+    second = run(
+        live_dir,
+        2,
+        texts=HELPER_ONCE,
+        replies=[None, r02_helper(), None],
+        retry_harness_fault="HF-T",
+    )
+    assert second["status"] == "completed" and second["attempt"] == 2
+    retry = second["retry"]
+    assert (retry["retry_of"], retry["reason"], retry["fault"]) == (
+        first["run_id"],
+        "harness_fault",
+        "HF-T",
+    )
+    assert [e["run_id"] for e in retry["earlier_attempts"]] == [first["run_id"]]
+    check_pack(second, "R02-S1-PAIRS-7-RLM-A2", visualizer=True)
+    # The first attempt, its pack and its costs are untouched.
+    assert [folder_hashes(out), folder_hashes(Path(first["evidence_pack"]))] == kept
+    assert Decimal(tickets_of(live_dir, first["run_id"])[ticket]["spent"]) == Decimal("0.0003")
+    registered(monkeypatch, [first["run_id"], second["run_id"]])
+    with pytest.raises(PermissionError, match="one harness-fault retry"):
+        run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)

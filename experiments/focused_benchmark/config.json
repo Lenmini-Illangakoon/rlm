@@ -6,7 +6,7 @@
   "live_enabled": true,
   "approved_spending_usd": "18",
   "approved_max_stage": 1,
-  "stage_tag": "focused-benchmark-pilot-v1.2",
+  "stage_tag": "focused-benchmark-pilot-v1.3",
   "review_after_runs": [
     1,
     2,
@@ -15,7 +15,7 @@
   "max_depth": 2,
   "max_iterations": 30,
   "max_concurrent_subcalls": 1,
-  "provider_concurrency": 1,
+  "provider_concurrency": 8,
   "persistent": false,
   "compaction": false,
   "stream": false,
@@ -71,7 +71,10 @@
       "math": "2",
       "cs": "2"
     },
-    "requests": 64,
+    "requests": {
+      "rlm": 1200,
+      "plain": 64
+    },
     "total_tokens": 1000000,
     "prompt_tokens": 270000,
     "output_tokens": 32768,
@@ -80,6 +83,17 @@
       "pairs": 1800,
       "math": 3600,
       "cs": 3600
+    }
+  },
+  "harness_faults": {
+    "HF-01": {
+      "status": "confirmed",
+      "description": "A provider reply with reasoning_tokens above completion_tokens stopped the run (v1.2 check inconsistent_usage_details), although its reported cost matched the reported tokens at the configured rates.",
+      "run_ids": [
+        "live-02-pairs-7-rlm-a1-20261211T165223Z-6750b4c7"
+      ],
+      "reason": "inconsistent_usage_details",
+      "fixed_in_tag": "focused-benchmark-pilot-v1.3"
     }
   },
   "mathematics_fallback": false,

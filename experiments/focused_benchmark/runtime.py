@@ -17,8 +17,15 @@ from .observation import ACTION, BATCH, NODE, SLOT, Observer
 
 
 class Mailbox:
-    def __init__(self, work: Path):
-        self.work = work
+    # A reply file can be held for a moment just after the host publishes it (Windows reported
+    # Permission denied once in 10 concurrent deliveries). Reading it again resends nothing. The
+    # re-reads stop after 10 s or at the run deadline, whichever is first; the number of re-reads
+    # is recorded, and a reply still unreadable then fails loudly.
+    READ_RETRIES = 1000
+
+    def __init__(self, work: Path, observer, deadline: float | None = None):
+        # deadline: a time.monotonic() value in this process, or None for no run deadline.
+        self.work, self.observer, self.deadline = work, observer, deadline
 
     def __call__(self, request):
         identifier = uuid.uuid4().hex
@@ -31,7 +38,23 @@ class Mailbox:
         output = self.work / "outbox" / (identifier + ".json")
         while not output.exists():
             time.sleep(0.01)
-        return json.loads(output.read_text(encoding="utf-8"))
+        for retries in range(self.READ_RETRIES + 1):
+            try:
+                text = output.read_text(encoding="utf-8")
+                break
+            except PermissionError:
+                left = None if self.deadline is None else self.deadline - time.monotonic()
+                ended = "deadline" if left is not None and left <= 0 else None
+                ended = ended or ("retries" if retries == self.READ_RETRIES else None)
+                if ended:
+                    self.observer.emit(
+                        "mailbox_read_failed", request_id=identifier, retries=retries, ended=ended
+                    )
+                    raise
+                time.sleep(0.01 if left is None else min(0.01, left))
+        if retries:
+            self.observer.emit("mailbox_read_retried", request_id=identifier, retries=retries)
+        return json.loads(text)
 
 
 class RecordingClient(BaseLM):
@@ -104,7 +127,11 @@ def run(request: dict, work: Path, *, transport=None) -> dict:
         observer = Observer(sink=sink)
         observer.run_id = request["run_id"]
         logger = RLMLogger()
-        transport = transport or Mailbox(work)
+        # The host sends the time left to the run deadline; it ends the worker at that moment.
+        left = request.get("deadline_seconds")
+        transport = transport or Mailbox(
+            work, observer, None if left is None else time.monotonic() + left
+        )
 
         def client(backend, kwargs):
             if backend != "openrouter":

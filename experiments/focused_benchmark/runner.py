@@ -6,11 +6,13 @@ import re
 import subprocess
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from .accounting import (
+    AdmissionDeferred,
     AdmissionDenied,
     Ledger,
     Limits,
@@ -111,6 +113,7 @@ def record_run_admission(transport, ledger, run_cap, credits, directory):
             directory / "failure.json",
             {
                 "status": "operationally_blocked",
+                "stop_class": "gate",
                 "reason": str(exc),
                 "dispatches": 0,
                 "ledger": ledger.snapshot(),
@@ -231,6 +234,44 @@ def failure_status(exc: BaseException) -> str:
     return "infrastructure_failed"
 
 
+# Why a run stopped, by reason; statuses stay as in v1.2 so earlier records remain comparable.
+STOP_CLASSES = {
+    "cost_untrusted": (
+        "missing_usage_or_cost",
+        "invalid_cost",
+        "inconsistent_usage_details",
+        "transport_or_accounting_failure",
+        "plain_transport_failure",
+        "unreconciled_after_run_end",
+    ),
+    "budget_or_resource": (
+        "request_limit",
+        "total_token_reservation",
+        "run_budget",
+        "campaign_budget",
+        "input_capacity",
+        "reservation_exceeded",
+        "memory_limit",
+    ),
+    "deadline": ("wall_clock", "request_timeout"),
+    "identity": ("provider_identity_mismatch",),
+    "provider_refusal": (
+        "auth_rejected",
+        "provider_unavailable",
+        "content_filtered",
+        "payment_required",
+        "rate_limited",
+        "provider_error",
+    ),
+    "safety": ("model_or_token_bound",),
+}
+
+
+def stop_class(reason) -> str:
+    """The family of a stop reason; anything unlisted is a harness or infrastructure failure."""
+    return next((c for c, reasons in STOP_CLASSES.items() if reason in reasons), "infrastructure")
+
+
 def dispatch(transport, body, ledger, run_id):
     remaining = ledger.runs[run_id]["deadline"] - ledger.clock()
     if remaining <= 0:
@@ -325,6 +366,145 @@ def provider_body(request, configuration):
     }
 
 
+class HostDispatch:
+    """Bounded concurrent provider dispatch for one isolated run.
+
+    The thread that calls poll and drain does all admission, screening, accounting and delivery;
+    pool threads only call the transport. Requests are admitted one at a time in inbox order, each
+    against every reservation already outstanding, so all limits hold with requests in flight. A
+    request that fits only once in-flight requests are reconciled waits; it never stops the run.
+    """
+
+    def __init__(self, request, transport, ledger, *, work, out, emit, enc):
+        self.request, self.transport, self.ledger = request, transport, ledger
+        self.run_id = request["run_id"]
+        self.work, self.out, self.emit, self.enc = work, out, emit, enc
+        self.concurrency = request["config"]["provider_concurrency"]
+        self.pool = ThreadPoolExecutor(max_workers=self.concurrency, thread_name_prefix="provider")
+        self.seen = set()  # Inbox files read, whether admitted yet or still queued.
+        self.queued = []  # Read and not yet admitted, in inbox order.
+        self.flight = {}  # Dispatched future -> (ticket, request_id, model, first).
+        self.waiting = None  # The limit an admission waits on, if any.
+        self.drained = []
+
+    def deadline_passed(self) -> bool:
+        return self.ledger.clock() >= self.ledger.runs[self.run_id]["deadline"]
+
+    def poll(self):
+        if self.deadline_passed():
+            raise ResourceStopped("wall_clock")
+        self.collect()
+        self.read_inbox()
+        self.admit()
+
+    def read_inbox(self):
+        from .isolation import read_worker_file, strict_json
+
+        for path in sorted((self.work / "inbox").glob("*.json")):
+            if path.stem in self.seen:
+                continue
+            if not re.fullmatch("[0-9a-f]{32}", path.stem):
+                raise ValueError("Invalid mailbox identifier")
+            row = strict_json(read_worker_file(path, 32 * 1024 * 1024))
+            if row["request_id"] != path.stem:
+                raise ValueError("Mailbox identity mismatch")
+            body = provider_body(row, self.request["config"])
+            count, bound = input_bounds(row["prompt"], self.enc)
+            self.seen.add(path.stem)
+            self.queued.append((path.stem, row, body, count, bound))
+
+    def admit(self):
+        while self.queued and len(self.flight) < self.concurrency:
+            stem, row, body, count, bound = self.queued[0]
+            try:
+                ticket = self.ledger.admit(
+                    self.run_id,
+                    body["model"],
+                    bound,
+                    body["max_completion_tokens"],
+                    estimated_input=count,
+                )
+            except AdmissionDeferred as wait:
+                if self.waiting != stem:
+                    self.waiting = stem
+                    self.emit(
+                        "admission_deferred",
+                        request_id=stem,
+                        limit=str(wait),
+                        in_flight=len(self.flight),
+                    )
+                return
+            self.queued.pop(0)
+            self.waiting = None
+            first = sum(r["run_id"] == self.run_id for r in self.ledger.tickets.values()) == 1
+            self.emit(
+                "dispatch",
+                ticket=ticket,
+                request_id=stem,
+                body=body,
+                correlation={k: row[k] for k in ("node", "action", "slot")},
+                input_estimate=count,
+                input_upper_bound=bound,
+                in_flight=len(self.flight) + 1,
+            )
+            write_json(self.out / "ledger.json", self.ledger.snapshot())
+            future = self.pool.submit(dispatch, self.transport, body, self.ledger, self.run_id)
+            self.flight[future] = (ticket, stem, body["model"], first)
+
+    def settle(self, future):
+        """Screen and account one finished request; raises on a stop."""
+        ticket, _, model, first = self.flight.pop(future)
+        try:
+            response = future.result()
+            self.emit("provider_response", ticket=ticket, response=response)
+            screen_reply(
+                response,
+                ticket,
+                self.ledger,
+                first=first,
+                live=not isinstance(self.transport, ScriptedProvider),
+                model=model,
+                cfg=self.request["config"],
+            )
+        except BaseException:
+            if self.ledger.tickets[ticket]["state"] != "reconciled":
+                self.ledger.unknown(ticket, "transport_or_accounting_failure")
+            raise
+        return ticket, response
+
+    def collect(self):
+        """Deliver finished requests in admission order; the worker restores prompt order."""
+        done = sorted((f for f in self.flight if f.done()), key=lambda f: self.flight[f][0])
+        for future in done:
+            stem = self.flight[future][1]
+            ticket, response = self.settle(future)
+            if self.deadline_passed():
+                raise ResourceStopped("wall_clock")
+            write_json(self.out / "ledger.json", self.ledger.snapshot())
+            temporary = self.work / "outbox" / (stem + ".tmp")
+            write_json(temporary, response)
+            temporary.replace(temporary.with_suffix(".json"))
+            self.emit("delivered", ticket=ticket, request_id=stem)
+
+    def drain(self):
+        """After a stop or the worker's exit: admit nothing more, settle every in-flight request
+        (each ends by its own deadline-bounded timeout) and deliver none."""
+        self.queued.clear()
+        while self.flight:
+            future = min(self.flight, key=lambda f: self.flight[f][0])
+            wait([future])
+            ticket, stem = self.flight[future][:2]
+            try:
+                self.settle(future)
+                error = None
+            except Exception as exc:  # Recorded on the ticket and here; the first stop stands.
+                error = getattr(exc, "reason", type(exc).__name__)
+            state = self.ledger.tickets[ticket]["state"]
+            self.drained.append({"ticket": ticket, "state": state, "error": error})
+            self.emit("drained", ticket=ticket, request_id=stem, state=state, error=error)
+        write_json(self.out / "ledger.json", self.ledger.snapshot())
+
+
 def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, credits=None):
     require_transport(transport)
     from .isolation import (
@@ -333,7 +513,6 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
         launch,
         prepare_work,
         read_worker_file,
-        strict_json,
         verify_stage,
     )
 
@@ -354,7 +533,7 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
         Limits(
             run_usd=proposed["run_usd"][request.get("domain", "pairs")],
             campaign_usd=proposed["campaign_usd"],
-            requests=proposed["requests"],
+            requests=proposed["requests"]["rlm"],
             tokens=proposed["total_tokens"],
             seconds=timeout,
         )
@@ -367,11 +546,14 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
         request["run_id"],
         run_usd=proposed["run_usd"][request.get("domain", "pairs")],
         seconds=min(timeout, proposed["seconds"][request.get("domain", "pairs")]),
+        requests=proposed["requests"]["rlm"],
     )
     write_json(
         out / "actual-limits.json",
         {
             "limits": ledger.limits.__dict__,
+            "request_limit": ledger.runs[request["run_id"]]["request_limit"],
+            "provider_concurrency": request["config"]["provider_concurrency"],
             "external_timeout_seconds": timeout,
             "request_timeout_seconds": min(600, timeout),
             "memory_limit_bytes": 2 * 1024**3,
@@ -380,7 +562,6 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             "live_spending_authorized": not isinstance(transport, ScriptedProvider),
         },
     )
-    seen = set()
     enc = encoding()
     host_events = []
 
@@ -395,72 +576,20 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             stream.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
         host_events.append(row)
 
-    def poll():
-        if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
-            raise ResourceStopped("wall_clock")
-        for path in sorted((work / "inbox").glob("*.json")):
-            if path.stem in seen:
-                continue
-            if not re.fullmatch("[0-9a-f]{32}", path.stem):
-                raise ValueError("Invalid mailbox identifier")
-            row = strict_json(read_worker_file(path, 32 * 1024 * 1024))
-            if row["request_id"] != path.stem:
-                raise ValueError("Mailbox identity mismatch")
-            body = provider_body(row, request["config"])
-            count, bound = input_bounds(row["prompt"], enc)
-            ticket = ledger.admit(
-                request["run_id"],
-                body["model"],
-                bound,
-                body["max_completion_tokens"],
-                estimated_input=count,
-            )
-            seen.add(path.stem)
-            emit(
-                "dispatch",
-                ticket=ticket,
-                request_id=path.stem,
-                body=body,
-                correlation={k: row[k] for k in ("node", "action", "slot")},
-                input_estimate=count,
-                input_upper_bound=bound,
-            )
-            write_json(out / "ledger.json", ledger.snapshot())
-            try:
-                response = dispatch(transport, body, ledger, request["run_id"])
-                emit("provider_response", ticket=ticket, response=response)
-                screen_reply(
-                    response,
-                    ticket,
-                    ledger,
-                    first=sum(r["run_id"] == request["run_id"] for r in ledger.tickets.values())
-                    == 1,
-                    live=not isinstance(transport, ScriptedProvider),
-                    model=body["model"],
-                    cfg=request["config"],
-                )
-                if ledger.clock() >= ledger.runs[request["run_id"]]["deadline"]:
-                    raise ResourceStopped("wall_clock")
-            except BaseException:
-                if ledger.tickets[ticket]["state"] != "reconciled":
-                    ledger.unknown(ticket, "transport_or_accounting_failure")
-                raise
-            write_json(out / "ledger.json", ledger.snapshot())
-            temporary = work / "outbox" / (path.stem + ".tmp")
-            write_json(temporary, response)
-            temporary.replace(temporary.with_suffix(".json"))
-            emit("delivered", ticket=ticket, request_id=path.stem)
-
     result = None
     own_stage = stage is None
     stage = stage or build_stage()
     work = None
+    host = HostDispatch(request, transport, ledger, work=None, out=out, emit=emit, enc=enc)
     try:
         stage = prepare_work(stage)
-        work = Path(stage["work"])
+        work = host.work = Path(stage["work"])
         verify_stage(stage)
         remaining = ledger.runs[request["run_id"]]["deadline"] - ledger.clock()
-        result = launch(stage, request, timeout=remaining, poll=poll)
+        result = launch(
+            stage, {**request, "deadline_seconds": remaining}, timeout=remaining, poll=host.poll
+        )
+        host.drain()  # A worker that exits with requests in flight never receives them.
         write_json(out / "result.json", result)
         return {
             "worker": result,
@@ -469,25 +598,29 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             "directory": str(out),
         }
     except BaseException as exc:
+        host.drain()
         reason = getattr(
             exc, "reason", str(exc) if isinstance(exc, AdmissionDenied) else type(exc).__name__
         )
-        ledger.runs[request["run_id"]]["stop"] = reason
+        ledger.stop_run(request["run_id"], reason)
         write_json(
             out / "failure.json",
             {
                 "status": failure_status(exc),
+                "stop_class": stop_class(reason),
                 "type": type(exc).__name__,
                 "reason": reason,
                 "resources": getattr(exc, "resources", {}),
                 "elapsed_seconds": timeout
                 - max(0, ledger.runs[request["run_id"]]["deadline"] - ledger.clock()),
+                "drained": host.drained,
                 "ledger": ledger.snapshot(),
             },
         )
         raise
     finally:
         try:
+            host.pool.shutdown()
             if work is not None and (work / "events.jsonl").exists():
                 (out / "worker.jsonl").write_bytes(
                     read_worker_file(work / "events.jsonl", 64 * 1024 * 1024)
@@ -566,6 +699,7 @@ def run_plain(
         run_id,
         run_usd=cfg["proposed_limits"]["plain_run_usd"][domain],
         seconds=cfg["proposed_limits"]["seconds"][domain],
+        requests=cfg["proposed_limits"]["requests"]["plain"],
     )
     write_json(out / "request.json", body)
     ticket = None
@@ -591,16 +725,17 @@ def run_plain(
     except BaseException as exc:
         if ticket is not None and ledger.tickets[ticket]["state"] != "reconciled":
             ledger.unknown(ticket, "plain_transport_failure")
+        reason = getattr(
+            exc, "reason", str(exc) if isinstance(exc, AdmissionDenied) else type(exc).__name__
+        )
+        ledger.stop_run(run_id, reason)
         write_json(
             out / "failure.json",
             {
                 "status": failure_status(exc),
+                "stop_class": stop_class(reason),
                 "type": type(exc).__name__,
-                "reason": getattr(
-                    exc,
-                    "reason",
-                    str(exc) if isinstance(exc, AdmissionDenied) else type(exc).__name__,
-                ),
+                "reason": reason,
                 "ledger": ledger.snapshot(),
             },
         )

@@ -3,7 +3,7 @@
 # Decision rules — selecting the RootCheck core contribution
 
 **Status:** approved.
-**Version:** 0.4.
+**Version:** 0.5.
 **Target contribution-selection date:** 16 December 2026.
 **Owner:** Lenmini Illangakoon.
 
@@ -147,6 +147,7 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | Lenmini Illangakoon (v0.2) | 11 Dec 2026 | Lenmini Illangakoon |
 | Lenmini Illangakoon (v0.3) | 11 Dec 2026 | Lenmini Illangakoon |
 | Lenmini Illangakoon (v0.4) | 11 Dec 2026 | Lenmini Illangakoon |
+| Lenmini Illangakoon (v0.5) | 12 Dec 2026 | Lenmini Illangakoon |
 
 ## Change log
 
@@ -156,3 +157,4 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | 0.2     | 11 Dec 2026 | No                | Added eligibility minimums; added a reassessment path and approved additional investigations; refined C5 and C6; allowed historical evidence to corroborate; allowed gold answers for analysis after the run; partial evidence from censored runs; broadened Stage 3; added an unseen-task evaluation principle; target dates | Owner review before any run  |
 | 0.3     | 11 Dec 2026 | No                | Section 7: added stage purposes table; stated that pilot trajectories are research evidence and listed what each pilot is examined for; clarified when pilot evidence counts alongside later stages                                                                                                                           | Owner request before any run |
 | 0.4     | 11 Dec 2026 | No                | Pairs root and helper models (GPT-5, GPT-5-mini, snapshot 2025-08-07) served by Azure via OpenRouter instead of OpenAI, which withdrew them from its API; GPT-5.2 unchanged (OpenAI). No other change to models, prompts, limits or tasks. Provider content-filter events are recorded and reported separately from strategy faults: a refused prompt (HTTP 400 content_filter) is infrastructure_blocked / content_filtered and is not retried; a filtered completion (finish_reason content_filter) keeps the run and is flagged in result.json and summary.md. | Provider availability; no benchmark result observed |
+| 0.5     | 12 Dec 2026 | Yes: R01-A3 (plain, F1 0) and R02 (RLM, censored before any score) | Host accounting, dispatch and mailbox reading only; no change to models, providers, prompts, tasks, deadlines or run caps. (1) A provider reply with contradictory token details is recorded as a usage metadata anomaly and reconciled at its reported cost only when that cost is verified at the configured rates on the documented basis (reasoning within completion, cached input at its cached rate); otherwise the reservation is held and the campaign stops. A cost that does not match the rates on a reply with consistent token details is a host-only warning, while the reported cost is valid and within its reservation. Financial and resource limits (run and campaign caps, token limit, deadlines, memory) remain enforceable. (2) The per-run request limit is 1,200 for RLM runs only; plain runs keep 64. (3) Batched helper calls are dispatched up to 8 at a time (`provider_concurrency` 8), below the native batch limit of 16; this is recorded as an experimental limitation. A request that does not fit beside those in flight waits; the run stops only if it would not fit with nothing in flight. (4) A run stopped by a registered harness fault may be retried once with explicit authorisation; the earlier attempt is kept as partial evidence. (5) The worker re-reads a briefly unreadable reply file for up to 10 s and never past the run deadline; no provider request is resent. | R02 was stopped by a harness accounting check on a reply whose cost was fully explained, and its native helper strategy could not finish under sequential dispatch and a 64-request limit. The changes aim to reduce harness interference with native behaviour. Bias is not excluded: the higher request limit and concurrent dispatch apply to RLM runs only and may favour strategies that use many helper calls, and R01-A3 (plain) ran under v1.2. |

@@ -113,16 +113,32 @@ def served(events: list, failure: dict) -> dict:
     }
 
 
+def usage_anomalies(record: dict, run_id: str) -> list:
+    """Replies with contradictory token details, as the ledger recorded them (host-only)."""
+    return [
+        {
+            "ticket": ticket,
+            **{k: row["usage_anomaly"][k] for k in ("model", "generation_id", "provider")},
+            "violations": row["usage_anomaly"]["violations"],
+            "reported": row["usage_anomaly"]["reported"],
+            "interpretations": row["usage_anomaly"]["interpretations"],
+            "cost_verified": row["usage_anomaly"]["cost_verified"],
+            "state": row["state"],
+            "tokens_counted": row.get("tokens_counted"),
+        }
+        for ticket, row in record["tickets"].items()
+        if row["run_id"] == run_id and "usage_anomaly" in row
+    ]
+
+
 def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
     cfg = config()
     domain, condition = outcome["domain"], outcome["condition"]
-    tickets = [
-        t
-        for t in read_json(live_dir / "ledger.json")["tickets"].values()
-        if t["run_id"] == outcome["run_id"]
-    ]
+    record = read_json(live_dir / "ledger.json")
+    tickets = [t for t in record["tickets"].values() if t["run_id"] == outcome["run_id"]]
     tokens, reported = usage_totals(events)
     failure = optional_json(run / "failure.json") or {}
+    anomalies = usage_anomalies(record, outcome["run_id"])
     evaluation = optional_json(run / "independent-evaluation.json") or {}
     started = datetime.fromisoformat(outcome["created_utc"])
     finished = datetime.fromisoformat(outcome["finished_utc"])
@@ -154,11 +170,18 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             "run_cap": limits["plain_run_usd" if condition == "plain" else "run_usd"][domain],
         },
         "tokens": tokens,
+        "usage_anomaly_count": len(anomalies),
+        "usage_anomalies": anomalies,
+        "host_warnings": [w for w in record["warnings"] if w["run_id"] == outcome["run_id"]],
         "requests": {
             # Counted when the host admits a reservation, immediately before dispatch.
             "provider_requests": len(tickets),
             "reconciled": sum(t["state"] == "reconciled" for t in tickets),
             "usage_unknown": sum(t["state"] == "usage_unknown" for t in tickets),
+            # None if the run was stopped before the ledger started it.
+            "request_limit": (record["runs"].get(outcome["run_id"]) or {}).get("request_limit"),
+            # A plain run sends one request; an RLM run dispatches up to this many at once.
+            "provider_concurrency": 1 if condition == "plain" else cfg["provider_concurrency"],
         },
         "time": {
             "started_utc": outcome["created_utc"],
@@ -173,6 +196,7 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             "censored": outcome["status"] == "resource_censored",
             "category": outcome["status"],
             "reason": failure.get("reason"),
+            "stop_class": outcome["stop_class"],
             "resources": failure.get("resources", {}),
         },
         "leak_found": outcome["leak_scan"]["leak_found"],
@@ -220,6 +244,19 @@ def summary(result: dict) -> str:
     )
     retry = result["retry"]
     censored = f"censored ({censoring['reason']})" if censoring["censored"] else "not censored"
+    anomalies = "none"
+    if result["usage_anomalies"]:
+        anomalies = f"{result['usage_anomaly_count']}: " + "; ".join(
+            f"{a['ticket']} ({a['model']}, {a['provider']}): {', '.join(a['violations'])}; "
+            + (
+                f"cost {a['reported']['cost']} verified at RATES; reconciled"
+                if a["cost_verified"]
+                else "cost not verified; reservation held, run stopped"
+            )
+            for a in result["usage_anomalies"]
+        )
+        anomalies += ". Host-only; reported values unchanged"
+    requests = result["requests"]
     served = result["served"]
     filtered = served["content_filter"]
     content_filter = (
@@ -261,11 +298,22 @@ def summary(result: dict) -> str:
             "Tokens",
             f"prompt {tokens['prompt']}; completion {tokens['completion']} "
             f"(reasoning {tokens['reasoning']}); cached {tokens['cached']}; "
-            f"total {tokens['total']}",
+            f"total {tokens['total']}"
+            + (
+                " (provider-reported sums, including anomalous replies; see usage_anomalies)"
+                if result["usage_anomalies"]
+                else ""
+            ),
         ),
-        ("Provider requests", result["requests"]["provider_requests"]),
+        ("Usage metadata anomalies", anomalies),
+        (
+            "Provider requests",
+            f"{requests['provider_requests']} (limit {requests['request_limit']}; "
+            f"up to {requests['provider_concurrency']} at once)",
+        ),
         ("Time", f"{time['elapsed_seconds']} s of {time['deadline_seconds']} s deadline"),
         ("Censoring", censored),
+        ("Stop class", censoring["stop_class"] or "none (no host stop)"),
         (
             "Served by",
             f"{', '.join(served['providers']) or 'no model reply'}; "

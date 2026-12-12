@@ -44,6 +44,7 @@ BUDGET_STOP = "campaign_budget"
 MAX_ATTEMPTS = 3  # Per run, whatever the retry grounds.
 ZERO_DISPATCH = "zero_provider_dispatches"
 PRE_MODEL_REFUSAL = "pre_model_refusal"
+HARNESS_FAULT = "harness_fault"
 INPUT_BOUND = 272000  # The largest prompt bound the host admits (accounting.input_bounds).
 TOKEN_PARAMETERS = {"max_completion_tokens", "max_tokens"}  # OpenRouter accepts either name.
 
@@ -78,7 +79,7 @@ def campaign_limits(cfg: dict) -> Limits:
     return Limits(
         run_usd=str(max(Decimal(cap) for cap in caps)),
         campaign_usd=cfg["approved_spending_usd"],
-        requests=proposed["requests"],
+        requests=max(proposed["requests"].values()),  # Each run starts with its own limit.
         tokens=proposed["total_tokens"],
         seconds=max(proposed["seconds"].values()),
     )
@@ -128,6 +129,12 @@ class PersistentLedger(Ledger):
     def unknown(self, ticket, reason):
         try:
             return super().unknown(ticket, reason)
+        finally:
+            self.save()
+
+    def stop_run(self, run_id, reason):
+        try:
+            return super().stop_run(run_id, reason)
         finally:
             self.save()
 
@@ -404,24 +411,63 @@ def retry_ground(record: dict) -> str | None:
     return PRE_MODEL_REFUSAL if record["reason"] in RETRYABLE_REFUSALS else None
 
 
+def harness_fault_retry(previous: list[Path], history: list[dict], fault_id: str) -> dict:
+    """Once per run, at the tag that fixes a registered harness fault the latest attempt hit."""
+    cfg = config()
+    fault = cfg["harness_faults"].get(fault_id)
+    if fault is None:
+        raise PermissionError(f"{fault_id} is not a registered harness fault")
+    if cfg["stage_tag"] != fault["fixed_in_tag"]:
+        raise PermissionError(
+            f"{fault_id} is fixed in {fault['fixed_in_tag']}, not in the stage tag "
+            f"{cfg['stage_tag']}"
+        )
+    if any(
+        (read_json(path).get("retry") or {}).get("reason") == HARNESS_FAULT for path in previous
+    ):
+        raise PermissionError("This run has already had its one harness-fault retry")
+    latest = history[-1]
+    if latest["run_id"] not in fault["run_ids"]:
+        raise PermissionError(f"The latest attempt is not a run {fault_id} affected")
+    failure = LOCAL / "runs" / latest["run_id"] / "failure.json"
+    reason = read_json(failure)["reason"] if failure.exists() else None
+    if reason != fault["reason"]:
+        raise PermissionError(f"The latest attempt stopped with {reason}, not {fault['reason']}")
+    return {
+        "retry_of": latest["run_id"],
+        "reason": HARNESS_FAULT,
+        "fault": fault_id,
+        "attempt": len(previous) + 1,
+        "dispatches": latest["dispatches"],
+        "earlier_attempts": history,
+    }
+
+
 def retry_record(
-    previous: list[Path], ledger, zero_dispatch: bool, pre_model_refusal: bool
+    previous: list[Path],
+    ledger,
+    zero_dispatch: bool,
+    pre_model_refusal: bool,
+    harness_fault: str | None = None,
 ) -> dict | None:
     """A permitted retry (at most 3 attempts per run), or None for a first attempt.
 
-    Every earlier attempt must have had no dispatch or only pre-model refusals. Never automatic.
+    Every earlier attempt must have had no dispatch or only pre-model refusals, unless the retry
+    is the run's one harness-fault retry. Never automatic.
     """
-    if zero_dispatch and pre_model_refusal:
+    if sum(map(bool, (zero_dispatch, pre_model_refusal, harness_fault))) > 1:
         raise ValueError("Choose one retry reason")
     if not previous:
-        if zero_dispatch or pre_model_refusal:
+        if zero_dispatch or pre_model_refusal or harness_fault:
             raise ValueError("There is no earlier attempt to retry")
         return None
-    if not (zero_dispatch or pre_model_refusal):
+    if not (zero_dispatch or pre_model_refusal or harness_fault):
         raise PermissionError("This run was already attempted; there is no automatic retry")
     if len(previous) >= MAX_ATTEMPTS:
         raise PermissionError(f"This run has used all {MAX_ATTEMPTS} attempts")
     history = [attempt_record(read_json(path), ledger) for path in previous]
+    if harness_fault:
+        return harness_fault_retry(previous, history, harness_fault)
     for record in history:
         if retry_ground(record) is None:
             raise PermissionError(
@@ -599,6 +645,7 @@ def preflight(
     read_balance=read_balance,
     retry_zero_dispatch: bool = False,
     retry_pre_model_refusal: bool = False,
+    retry_harness_fault: str | None = None,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -651,6 +698,7 @@ def preflight(
                 ledger,
                 retry_zero_dispatch,
                 retry_pre_model_refusal,
+                retry_harness_fault,
             ),
             entry,
             ledger,
@@ -703,6 +751,7 @@ def run_one(
     read_balance=read_balance,
     retry_zero_dispatch: bool = False,
     retry_pre_model_refusal: bool = False,
+    retry_harness_fault: str | None = None,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -736,7 +785,11 @@ def run_one(
         ledger = load_ledger(live_dir, cfg)
         require_open(ledger)
         retry = retry_record(
-            attempts(live_dir, position), ledger, retry_zero_dispatch, retry_pre_model_refusal
+            attempts(live_dir, position),
+            ledger,
+            retry_zero_dispatch,
+            retry_pre_model_refusal,
+            retry_harness_fault,
         )
         attempt = 1 if retry is None else retry["attempt"]
         console = Console()
@@ -806,7 +859,13 @@ def execute(task, condition, transport, ledger, credits, lock) -> tuple[dict, Ba
     """
     domain, task_id, run_id = task["domain"], task["id"], lock["run_id"]
     out = LOCAL / "runs" / run_id
-    outcome = {**lock, "status": "completed", "content_missing": None, "evaluation": None}
+    outcome = {
+        **lock,
+        "status": "completed",
+        "stop_class": None,
+        "content_missing": None,
+        "evaluation": None,
+    }
     answer = None
     stop = None
     try:
@@ -837,9 +896,9 @@ def execute(task, condition, transport, ledger, credits, lock) -> tuple[dict, Ba
     except BaseException as exc:
         stop = None if isinstance(exc, Exception) else exc
         failure = out / "failure.json"
-        outcome["status"] = (
-            read_json(failure)["status"] if failure.exists() else "infrastructure_failed"
-        )
+        recorded = read_json(failure) if failure.exists() else {}
+        outcome["status"] = recorded.get("status", "infrastructure_failed")
+        outcome["stop_class"] = recorded.get("stop_class", "infrastructure")
     if answer is not None:
         try:
             evaluation = evaluate(domain, task_id, answer)
@@ -896,6 +955,7 @@ def main(argv=None) -> int:
         retry = run.add_mutually_exclusive_group()
         retry.add_argument("--retry-zero-dispatch", action="store_true")
         retry.add_argument("--retry-pre-model-refusal", action="store_true")
+        retry.add_argument("--retry-harness-fault", metavar="FAULT_ID")
     reconcile = commands.add_parser("reconcile")
     reconcile.add_argument("ticket")
     reconcile.add_argument("--actual-usd", required=True)
@@ -933,6 +993,7 @@ def main(argv=None) -> int:
                 args.condition,
                 retry_zero_dispatch=args.retry_zero_dispatch,
                 retry_pre_model_refusal=args.retry_pre_model_refusal,
+                retry_harness_fault=args.retry_harness_fault,
             )
             else 1
         )
@@ -942,6 +1003,7 @@ def main(argv=None) -> int:
         args.condition,
         retry_zero_dispatch=args.retry_zero_dispatch,
         retry_pre_model_refusal=args.retry_pre_model_refusal,
+        retry_harness_fault=args.retry_harness_fault,
     )
     print(
         json.dumps(

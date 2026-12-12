@@ -147,8 +147,12 @@ def test_fixed_context_capacity():
     assert count < 270000 and bound <= 272000
 
 
-def test_v1_2_changes_only_the_provider_routing():
+def test_v1_3_changes_only_routing_dispatch_request_limit_and_faults():
     cfg = config()
+    assert cfg["provider_concurrency"] == 8
+    assert cfg["proposed_limits"]["requests"] == {"rlm": 1200, "plain": 64}
+    assert set(cfg["harness_faults"]) == {"HF-01"}
+    assert cfg["harness_faults"]["HF-01"]["fixed_in_tag"] == cfg["stage_tag"]
     assert cfg["provider"] == {"allow_fallbacks": False, "require_parameters": True}
     assert cfg["provider_only"] == {
         "openai/gpt-5": ["azure"],
@@ -165,10 +169,13 @@ def test_v1_2_changes_only_the_provider_routing():
     rest = {
         k: v
         for k, v in cfg.items()
-        if k not in {"provider", "provider_only", "served_snapshots", "stage_tag"}
+        if k not in {"provider", "provider_only", "served_snapshots", "stage_tag", "harness_faults"}
     }
+    # v1.3 values set back to v1.2's: the rest must hash exactly as before.
+    rest["provider_concurrency"] = 1
+    rest["proposed_limits"] = {**rest["proposed_limits"], "requests": 64}
     # The same hash of v1.1's config.json without "provider" and "stage_tag": models, limits,
-    # sampling, gates and every other value are unchanged.
+    # deadlines, caps, sampling, gates and every other value are unchanged.
     assert sha(json.dumps(rest, sort_keys=True).encode()) == (
         "f73e8e37750b9a9c8a9372d2951affda223d8239f2da8c67adcc1f2f8f010c8f"
     )
@@ -179,7 +186,7 @@ def test_live_gate_and_scanner(tmp_path):
     assert cfg["live_enabled"] is True
     assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
     assert cfg["approved_max_stage"] == 1
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.2"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.3"
     assert cfg["review_after_runs"] == [1, 2, 4]
     with pytest.raises(PermissionError, match="not authorized"):
         run_isolated({}, lambda body: None)
