@@ -6,7 +6,7 @@
   "live_enabled": true,
   "approved_spending_usd": "18",
   "approved_max_stage": 1,
-  "stage_tag": "focused-benchmark-pilot-v1.3",
+  "stage_tag": "focused-benchmark-pilot-v1.4",
   "review_after_runs": [
     1,
     2,
@@ -16,6 +16,11 @@
   "max_iterations": 30,
   "max_concurrent_subcalls": 1,
   "provider_concurrency": 8,
+  "request_advisory_seconds": {
+    "pairs": 600,
+    "math": 600,
+    "cs": 600
+  },
   "persistent": false,
   "compaction": false,
   "stream": false,
@@ -94,6 +99,19 @@
       ],
       "reason": "inconsistent_usage_details",
       "fixed_in_tag": "focused-benchmark-pilot-v1.3"
+    },
+    "HF-02": {
+      "status": "confirmed",
+      "description": "(a) Classification defect, confirmed by an offline TLS reproduction: when the host's own request timer ended a TLS request during a chunked reply, http.client.IncompleteRead (an HTTPException, not an OSError) escaped the time-out conversion, so the stop was recorded as infrastructure_failed instead of request_timeout.",
+      "attribution": "strongly_supported",
+      "attribution_note": "The v1.3 per-request limit of 600 s is strongly supported as having ended R03-A1 (OpenRouter: provider status 499, client disconnected, after 599.8 s). The host did not record when its timer fired, so this is not confirmed.",
+      "policy_amendment": "(b) Separate from the defect: v1.4 removes the 600 s per-request limit. Each request may run until the run's absolute deadline (DECISION_RULES v0.6).",
+      "retry_authorisation": "(c) The owner authorises ONE retry of R03 at v1.4 because (1) a classification defect is confirmed and (2) v1.4 removes the per-request limit that is strongly supported as having ended the request.",
+      "run_ids": [
+        "live-03-math-dag_first_easy_2-plain-a1-20261212T041150Z-cfd3aebd"
+      ],
+      "reason": "IncompleteRead",
+      "fixed_in_tag": "focused-benchmark-pilot-v1.4"
     }
   },
   "mathematics_fallback": false,

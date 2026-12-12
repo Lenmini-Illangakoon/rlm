@@ -1,6 +1,7 @@
 """Focused host-stop regressions. All completions and credentials are synthetic."""
 
 import json
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -109,9 +110,9 @@ def test_request_deadline_aborts_mock_socket(monkeypatch):
 
     monkeypatch.setattr(module.http.client, "HTTPSConnection", Connection)
     monkeypatch.setattr(module.OpenRouterHTTP, "authorize", lambda self: {})
-    transport = module.OpenRouterHTTP(lambda: "synthetic-only", timeout=0.05)
+    transport = module.OpenRouterHTTP(lambda: "synthetic-only")
     with pytest.raises(TimeoutError, match="deadline exceeded"):
-        transport({})
+        transport({}, deadline=time.monotonic() + 0.05)
     assert len(calls) == 1
 
 

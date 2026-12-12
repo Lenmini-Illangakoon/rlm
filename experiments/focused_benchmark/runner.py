@@ -272,16 +272,33 @@ def stop_class(reason) -> str:
     return next((c for c, reasons in STOP_CLASSES.items() if reason in reasons), "infrastructure")
 
 
-def dispatch(transport, body, ledger, run_id):
-    remaining = ledger.runs[run_id]["deadline"] - ledger.clock()
+def dispatch(transport, body, ledger, run_id, trace=None, advisory=None):
+    """Send one request, bounded only by the run's absolute deadline (v1.4: no per-request limit).
+
+    `advisory` (seconds) is diagnostic only: it is compared with the elapsed time after the
+    request ends, and never cuts, delays or changes the request."""
+    trace = {} if trace is None else trace
+    deadline = ledger.runs[run_id]["deadline"]
+    remaining = deadline - ledger.clock()
+    trace.update(run_remaining_seconds=round(remaining, 3), advisory_seconds=advisory)
     if remaining <= 0:
         raise ResourceStopped("wall_clock")
+    started = time.monotonic()
     try:
         if isinstance(transport, ScriptedProvider):
             return transport(body)
-        return transport(body, timeout=min(600, remaining))
-    except TimeoutError:
-        raise ResourceStopped("request_timeout", timeout_seconds=min(600, remaining)) from None
+        return transport(body, deadline=deadline, clock=ledger.clock, trace=trace)
+    except TimeoutError as exc:
+        # The run deadline arrived during the request: resource_censored, stop class deadline.
+        raise ResourceStopped(
+            "request_timeout",
+            timeout_seconds=round(remaining, 3),
+            ticket=trace.get("ticket"),
+            original_exception=trace.get("exception", type(exc).__name__),
+        ) from exc
+    finally:
+        trace["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        trace["advisory_exceeded"] = advisory is not None and trace["elapsed_seconds"] > advisory
 
 
 def manifest(request, directory):
@@ -380,6 +397,10 @@ class HostDispatch:
         self.run_id = request["run_id"]
         self.work, self.out, self.emit, self.enc = work, out, emit, enc
         self.concurrency = request["config"]["provider_concurrency"]
+        # Diagnostic only (v1.4): compared with each request's elapsed time after it ends.
+        self.advisory = request["config"]["request_advisory_seconds"][
+            request.get("domain", "pairs")
+        ]
         self.pool = ThreadPoolExecutor(max_workers=self.concurrency, thread_name_prefix="provider")
         self.seen = set()  # Inbox files read, whether admitted yet or still queued.
         self.queued = []  # Read and not yet admitted, in inbox order.
@@ -448,15 +469,19 @@ class HostDispatch:
                 in_flight=len(self.flight) + 1,
             )
             write_json(self.out / "ledger.json", self.ledger.snapshot())
-            future = self.pool.submit(dispatch, self.transport, body, self.ledger, self.run_id)
-            self.flight[future] = (ticket, stem, body["model"], first)
+            # "sub_call": a helper or a recursive child call; the mailbox row does not say which.
+            trace = {"ticket": ticket, "role": "root" if row["action"] is None else "sub_call"}
+            future = self.pool.submit(
+                dispatch, self.transport, body, self.ledger, self.run_id, trace, self.advisory
+            )
+            self.flight[future] = (ticket, stem, body["model"], first, trace)
 
     def settle(self, future):
         """Screen and account one finished request; raises on a stop."""
-        ticket, _, model, first = self.flight.pop(future)
+        ticket, stem, model, first, trace = self.flight.pop(future)
         try:
             response = future.result()
-            self.emit("provider_response", ticket=ticket, response=response)
+            self.emit("provider_response", ticket=ticket, response=response, request=trace)
             screen_reply(
                 response,
                 ticket,
@@ -469,6 +494,7 @@ class HostDispatch:
         except BaseException:
             if self.ledger.tickets[ticket]["state"] != "reconciled":
                 self.ledger.unknown(ticket, "transport_or_accounting_failure")
+            self.emit("request_failed", ticket=ticket, request_id=stem, request=trace)
             raise
         return ticket, response
 
@@ -555,7 +581,10 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             "request_limit": ledger.runs[request["run_id"]]["request_limit"],
             "provider_concurrency": request["config"]["provider_concurrency"],
             "external_timeout_seconds": timeout,
-            "request_timeout_seconds": min(600, timeout),
+            "request_deadline": "the run's absolute deadline (v1.4; no per-request limit)",
+            "request_advisory_seconds": request["config"]["request_advisory_seconds"][
+                request.get("domain", "pairs")
+            ],
             "memory_limit_bytes": 2 * 1024**3,
             "run_admission": funding,
             "mode": "synthetic_only" if isinstance(transport, ScriptedProvider) else "live",
@@ -694,22 +723,40 @@ def run_plain(
     funding = record_run_admission(
         transport, ledger, cfg["proposed_limits"]["plain_run_usd"][domain], credits, out
     )
-    write_json(out / "run-admission.json", {"funding": funding, "limits": ledger.limits.__dict__})
     ledger.start(
         run_id,
         run_usd=cfg["proposed_limits"]["plain_run_usd"][domain],
         seconds=cfg["proposed_limits"]["seconds"][domain],
         requests=cfg["proposed_limits"]["requests"]["plain"],
     )
+    advisory = cfg["request_advisory_seconds"][domain]
+    write_json(
+        out / "run-admission.json",
+        {
+            "funding": funding,
+            # This run's own limits (v1.4); the campaign ledger's maxima are kept separately.
+            "limits": {
+                "run_usd": ledger.runs[run_id]["ceiling_usd"],
+                "requests": ledger.runs[run_id]["request_limit"],
+                "output_tokens": body["max_completion_tokens"],
+                "seconds": cfg["proposed_limits"]["seconds"][domain],
+                "request_deadline": "the run's absolute deadline (v1.4; no per-request limit)",
+                "request_advisory_seconds": advisory,
+            },
+            "campaign_limits": ledger.limits.__dict__,
+        },
+    )
     write_json(out / "request.json", body)
     ticket = None
+    trace = {"ticket": None, "role": "plain"}
     try:
         count, bound = input_bounds(body["messages"], encoding())
         ticket = ledger.admit(
             run_id, body["model"], bound, body["max_completion_tokens"], estimated_input=count
         )
+        trace["ticket"] = ticket
         write_json(out / "ledger.json", ledger.snapshot())
-        response = dispatch(transport, body, ledger, run_id)
+        response = dispatch(transport, body, ledger, run_id, trace, advisory)
         write_json(out / "response.json", response)
         screen_reply(
             response,
@@ -736,11 +783,16 @@ def run_plain(
                 "stop_class": stop_class(reason),
                 "type": type(exc).__name__,
                 "reason": reason,
+                "resources": getattr(exc, "resources", {}),
+                "request": trace,
                 "ledger": ledger.snapshot(),
             },
         )
         raise
     finally:
+        if ticket is not None:
+            state = ledger.tickets[ticket]["state"]
+            write_json(out / "request-diagnostics.json", {**trace, "accounting_state": state})
         write_json(out / "ledger.json", ledger.snapshot())
     return {
         "response": response["choices"][0]["message"]["content"],

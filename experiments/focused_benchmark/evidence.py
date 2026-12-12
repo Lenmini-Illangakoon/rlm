@@ -58,7 +58,25 @@ def host_events(run: Path, condition: str) -> list:
         events.append(
             {"kind": "provider_response", "response": response, "derived_from": "response.json"}
         )
+    diagnostics = optional_json(run / "request-diagnostics.json")
+    if diagnostics is not None:
+        events.append(
+            {
+                "kind": "request_diagnostics",
+                "request": diagnostics,
+                "derived_from": "request-diagnostics.json",
+            }
+        )
     return events
+
+
+def request_diagnostics(events: list) -> list:
+    """Host-side timing per request (v1.4): from host events, or the plain run's file. A reply that
+    fails screening has a provider_response and a request_failed event; it is counted once."""
+    rows = {
+        e["request"]["ticket"]: e["request"] for e in events if isinstance(e.get("request"), dict)
+    }
+    return list(rows.values())
 
 
 def final_output(run: Path, condition: str):
@@ -182,6 +200,10 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             "request_limit": (record["runs"].get(outcome["run_id"]) or {}).get("request_limit"),
             # A plain run sends one request; an RLM run dispatches up to this many at once.
             "provider_concurrency": 1 if condition == "plain" else cfg["provider_concurrency"],
+            # v1.4: each request may run until the run deadline; the advisory is diagnostic only.
+            "request_deadline": "run deadline",
+            "request_advisory_seconds": cfg["request_advisory_seconds"][domain],
+            "diagnostics": request_diagnostics(events),
         },
         "time": {
             "started_utc": outcome["created_utc"],
@@ -233,6 +255,17 @@ def visualizer_jsonl(trajectory: dict) -> str:
     stamp = iterations[0]["timestamp"] if iterations else None
     entries = [{"type": "metadata", "timestamp": stamp, **trajectory["run_metadata"]}, *iterations]
     return "".join(json.dumps(entry) + "\n" for entry in entries)  # As json.dump in RLMLogger.
+
+
+def request_line(requests: dict) -> str:
+    rows = [r for r in requests["diagnostics"] if "elapsed_seconds" in r]
+    advisory = requests["request_advisory_seconds"]
+    line = f"each request until the run deadline; advisory {advisory} s (diagnostic only)"
+    if not rows:
+        return line + "; no request timing recorded"
+    over = sum(bool(r.get("advisory_exceeded")) for r in rows)
+    longest = max(r["elapsed_seconds"] for r in rows)
+    return line + f"; longest request {longest} s; {over} over the advisory"
 
 
 def summary(result: dict) -> str:
@@ -312,6 +345,7 @@ def summary(result: dict) -> str:
             f"up to {requests['provider_concurrency']} at once)",
         ),
         ("Time", f"{time['elapsed_seconds']} s of {time['deadline_seconds']} s deadline"),
+        ("Request deadline", request_line(requests)),
         ("Censoring", censored),
         ("Stop class", censoring["stop_class"] or "none (no host stop)"),
         (

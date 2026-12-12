@@ -27,7 +27,7 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.3"
+TAG = "focused-benchmark-pilot-v1.4"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
@@ -217,7 +217,8 @@ class ScriptedLive(OpenRouterHTTP):
         self.listings.append(model)
         return json.dumps({"data": {"id": model, "endpoints": self.endpoints[model]}}).encode()
 
-    def __call__(self, body, *, timeout=None):
+    def __call__(self, body, *, deadline=None, clock=None, trace=None):
+        assert deadline is not None and clock is not None  # Every request has the run deadline.
         self.authorize()
         assert self.key_supplier() == KEY
         self.dispatches += 1
@@ -555,13 +556,19 @@ def test_plain_live_path_end_to_end(live_dir):
     pack, result = check_pack(outcome, "R01-S1-PAIRS-7-PLAIN")
     assert (pack / "output.txt").read_text(encoding="utf-8") == "(1, 2)"
     assert read_json(pack / "evaluation.json") == read_json(out / "independent-evaluation.json")
+    (diagnostics,) = result["requests"].pop("diagnostics")
     assert result["requests"] == {
         "provider_requests": 1,
         "reconciled": 1,
         "usage_unknown": 0,
         "request_limit": 64,
         "provider_concurrency": 1,
+        "request_deadline": "run deadline",
+        "request_advisory_seconds": 600,
     }
+    assert diagnostics["role"] == "plain" and diagnostics["advisory_seconds"] == 600
+    assert diagnostics["advisory_exceeded"] is False and diagnostics["elapsed_seconds"] >= 0
+    assert diagnostics["accounting_state"] == "reconciled" and "exception" not in diagnostics
     assert result["tokens"] == {
         "prompt": 100,
         "completion": 100,
@@ -1188,7 +1195,7 @@ def test_non_json_reply_keeps_only_its_status(monkeypatch, raw, expected):
             pass
 
     monkeypatch.setattr(provider_transport.http.client, "HTTPSConnection", Connection)
-    reply = OpenRouterHTTP(lambda: KEY)({"model": "openai/gpt-5"}, timeout=5)
+    reply = OpenRouterHTTP(lambda: KEY)({"model": "openai/gpt-5"}, deadline=time.monotonic() + 5)
     assert reply == {"error": expected, "http_status": 502}
     assert runner.refusal_reason(reply, first=True) == "provider_error"
 
@@ -1487,8 +1494,11 @@ def test_rlm_first_request_refusal_is_blocked_and_retried(live_dir, scores):
     assert first["status"] == "infrastructure_blocked"
     assert read_json(out / "failure.json")["reason"] == "rate_limited"
     assert transports[0].dispatches == 1  # Nothing further is sent after the refusal.
-    kinds = [e["kind"] for e in evidence.jsonl(out / "host.jsonl")]
-    assert kinds == ["dispatch", "provider_response"]  # Never delivered to the worker.
+    events = evidence.jsonl(out / "host.jsonl")
+    # Never delivered to the worker; v1.4 records the failed request's host diagnostics.
+    assert [e["kind"] for e in events] == ["dispatch", "provider_response", "request_failed"]
+    assert events[2]["ticket"] == events[0]["ticket"]
+    assert events[2]["request"] == events[1]["request"] and events[2]["request"]["role"] == "root"
     ticket = reconcile_at_zero(live_dir, first)
     second = run(live_dir, 2, texts=RLM_PROGRAM, retry_pre_model_refusal=True)
     assert second["status"] == "completed"
@@ -1536,9 +1546,12 @@ def test_rlm_helper_reply_from_another_snapshot_is_not_delivered(live_dir, score
     assert read_json(out / "failure.json")["reason"] == "provider_identity_mismatch"
     events = evidence.jsonl(out / "host.jsonl")
     assert [e["kind"] for e in events].count("delivered") == 1  # Only the root's first reply.
-    assert events[-1]["kind"] == "provider_response"
-    assert events[-1]["response"]["openrouter_metadata"]["endpoints"]["available"][0]["model"] == (
+    assert [e["kind"] for e in events[-2:]] == ["provider_response", "request_failed"]  # v1.4
+    assert events[-2]["response"]["openrouter_metadata"]["endpoints"]["available"][0]["model"] == (
         "openai/gpt-5-mini-2027-07-14"
+    )
+    assert (
+        events[-1]["request"]["role"] == "sub_call" and events[-1]["ticket"] == events[-2]["ticket"]
     )
 
 
@@ -1817,9 +1830,9 @@ class EchoHelpers(ScriptedLive):
         self.active = self.peak = 0
         self.wrong = set(wrong)
 
-    def __call__(self, body, *, timeout=None):
+    def __call__(self, body, **limits):
         if body["model"] != "openai/gpt-5-mini":
-            return super().__call__(body, timeout=timeout)
+            return super().__call__(body, **limits)
         self.authorize()
         assert self.key_supplier() == KEY
         with self.lock:
