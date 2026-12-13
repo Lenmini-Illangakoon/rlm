@@ -992,12 +992,19 @@ def main(argv=None) -> int:
     reconcile.add_argument("--actual-usd", required=True)
     reconcile.add_argument("--note")
     commands.add_parser("recover-stale-lock")
+    selftest = commands.add_parser("selftest")
+    selftest.add_argument("task_id", nargs="*")
+    selftest.add_argument("--report")
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "reconcile":
         print(json.dumps(operator_reconcile(args.ticket, args.actual_usd, args.note), indent=2))
         return 0
     if args.command == "recover-stale-lock":
         return 0 if recover_stale_lock() is not None else 1
+    if args.command == "selftest":
+        from .selftest import run_selftest
+
+        return run_selftest(args.task_id, args.report)
     if args.command == "order":
         approved = config()["approved_max_stage"]
         for r in run_order():

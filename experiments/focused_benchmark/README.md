@@ -84,6 +84,17 @@ A provider-triggered stop is never described as a model or strategy failure. On 
 - **Aim and bias.** The amendment was introduced after R04-A1 was observed, so it is not independent of that result. It aims to remove a host-visible provider failure that ended a run the model was still working on. Consistent recovery does not necessarily remove differential benefit: a plain run has one request and so one exposure to a transient error, while a multi-request RLM run has many, so the same policy may help the two conditions unequally. No answer, score or observed strategy was used.
 - **Comparability.** Earlier pilot results (runs 1 to 3 and R04-A1) stay under their original protocols and configurations. Results from v1.5 on are reported under v1.5.
 
+## Protocol amendment v1.6 (14 December 2026)
+
+Status: approved by the owner and signed off in `DECISION_RULES.md` v0.8 on 14 December 2026; verified offline (473 tests); committed and tagged `focused-benchmark-pilot-v1.6`. It changes the host only. Nothing under `rlm/` or `vendor/` is modified.
+
+- **Why (confirmed).** R06-A1 (CS `HM_easy_50`, RLM) ended `rlm_operational_failure` with zero provider requests. Native `LocalREPL.add_context` writes a string context with `open(path, "w")` and no encoding, which on Windows is the code page (cp1252). The task text contains characters cp1252 cannot encode, so the worker raised `UnicodeEncodeError` before any model call. Six of the 15 task inputs are affected (all five CS tasks and Math `conditional_easy_6`), so six RLM runs: positions 6, 10, 12, 18, 24 and 30. Plain runs and Pairs are not.
+- **The fix.** `isolation.py` starts the worker as `-I -B -X utf8`. `-I` ignores `PYTHONUTF8`, so the flag must be on the command line. The restricted environment, AppContainer and job limits are unchanged. Windows only, since the launcher is Windows-only. Text that already encoded in cp1252 loads as the identical string.
+- **`selftest` (offline, separate from preflight).** `live.py selftest [TASK_ID ...] [--report PATH]` builds a real stage, launches the staged worker with the live flags and loads each frozen task context through the native `LocalREPL`, comparing length and SHA-256. It needs no key, no network and no provider call, costs nothing, and never reads gold or touches the ledger, runs or evidence. It registers a temporary sandbox profile and a stage folder under `.local/staging`, and removes both when it ends, also on failure. With no argument it checks all 15 tasks; the exit code is non-zero if any fails.
+- **Workflow.** Run `selftest`, then `preflight`, then `run`. Preflight is unchanged: it checks admission only and still writes nothing.
+- **Scope.** The self-test proves context loading on this machine only. It does not prove that model-written code, a helper call, a full run or the evaluator on a different machine is free of encoding limits.
+- **Bias and comparability.** The amendment was made after R01 to R06-A1 were observed. It lets five remaining RLM runs start that would otherwise stop, and it authorises one fresh R06-A2 through the existing `--retry-zero-dispatch` route. Earlier results stay under their original protocols. No task, prompt, model, cap, deadline or routing changed.
+
 ## Implementation and files
 
 All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes are in commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`. The authentication fixes are in commit `b814d5e`, tagged `focused-benchmark-pilot-v1.1`. The v1.2 amendment is in commit `4435efd`, tagged `focused-benchmark-pilot-v1.2`. The v1.3 amendment is in commit `51dd340`, tagged `focused-benchmark-pilot-v1.3`. The v1.4 amendment is in commit `839f01e`, tagged `focused-benchmark-pilot-v1.4`. The v1.5 amendment is in the commit tagged `focused-benchmark-pilot-v1.5`.
@@ -202,6 +213,7 @@ $live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())
 .\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2 and 4
 .\.venv\Scripts\python.exe -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
 .\.venv\Scripts\python.exe -I -B -c $live recover-stale-lock   # only after a crash; asks first
+.\.venv\Scripts\python.exe -I -B -c $live selftest [TASK_ID ...]   # v1.6: offline, no key, no cost; run before preflight
 ```
 
 The last two are the operator's recovery path; see "If a run stops the campaign". Neither runs automatically.

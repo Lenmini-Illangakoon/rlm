@@ -27,7 +27,7 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.5"
+TAG = "focused-benchmark-pilot-v1.6"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",

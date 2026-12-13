@@ -1002,7 +1002,13 @@ def hf03(tmp_path, monkeypatch, *, authorised=True, status="rlm_operational_fail
     cfg = config()
     fault = {**cfg["harness_faults"]["HF-03"], "retry_authorised": authorised}
     monkeypatch.setattr(
-        live, "config", lambda: {**cfg, "harness_faults": {**cfg["harness_faults"], "HF-03": fault}}
+        live,
+        "config",
+        lambda: {
+            **cfg,
+            "stage_tag": fault["fixed_in_tag"],  # HF-03 applies only at the tag that fixed it.
+            "harness_faults": {**cfg["harness_faults"], "HF-03": fault},
+        },
     )
     monkeypatch.setattr(live, "LOCAL", tmp_path)
     run_dir = tmp_path / "runs" / changes.get("run_id", R04)
@@ -1046,7 +1052,8 @@ def test_hf_03_is_registered_with_the_owners_authorisation_for_exactly_one_retry
     fault = config()["harness_faults"]["HF-03"]
     assert fault["status"] == "approved" and fault["retry_authorised"] is True
     assert (fault["run_ids"], fault["attempt"]) == ([R04], 1)
-    assert fault["fixed_in_tag"] == config()["stage_tag"] == "focused-benchmark-pilot-v1.5"
+    assert fault["fixed_in_tag"] == "focused-benchmark-pilot-v1.5"
+    assert config()["stage_tag"] == "focused-benchmark-pilot-v1.6"
     assert fault["original_failure"] == "unhandled_eligible_provider_error"
     assert fault["reason"] == "unhandled_eligible_provider_error"  # Not the generic status.
     assert (
@@ -1300,7 +1307,11 @@ def test_hf_03_admits_an_attempt_two_only_in_run_order_and_never_changes_attempt
         monkeypatch.setattr(
             live,
             "config",
-            lambda: {**real, "harness_faults": {**real["harness_faults"], "HF-03": entry}},
+            lambda: {
+                **real,
+                "stage_tag": "focused-benchmark-pilot-v1.5",  # HF-03 applies only at its fixing tag.
+                "harness_faults": {**real["harness_faults"], "HF-03": entry},
+            },
         )
 
     def refused(match, **options):

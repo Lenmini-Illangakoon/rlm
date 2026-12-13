@@ -432,7 +432,7 @@ def launch(stage, request, timeout=60, poll=None, *, memory_limit_bytes=2 * 1024
     executable = payload / "python/python.exe"
     script = payload / "repo/experiments/focused_benchmark/worker.py"
     command = C.create_unicode_buffer(
-        subprocess.list2cmdline([str(executable), "-I", "-B", str(script), str(work)])
+        subprocess.list2cmdline([str(executable), "-I", "-B", "-X", "utf8", str(script), str(work)])
     )
     # Construct from literals; never copy the parent environment or inspect API keys.
     environment = {
