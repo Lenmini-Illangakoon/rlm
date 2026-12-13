@@ -147,15 +147,17 @@ def test_fixed_context_capacity():
     assert count < 270000 and bound <= 272000
 
 
-def test_v1_4_changes_only_routing_dispatch_request_limit_advisory_and_faults():
+def test_v1_5_changes_only_the_retry_policy_tag_and_hf_03_over_v1_4():
     cfg = config()
     assert cfg["provider_concurrency"] == 8
     assert cfg["proposed_limits"]["requests"] == {"rlm": 1200, "plain": 64}
     assert cfg["request_advisory_seconds"] == {"pairs": 600, "math": 600, "cs": 600}
-    assert set(cfg["harness_faults"]) == {"HF-01", "HF-02"}
+    assert set(cfg["harness_faults"]) == {"HF-01", "HF-02", "HF-03"}
     assert cfg["harness_faults"]["HF-01"]["fixed_in_tag"] == "focused-benchmark-pilot-v1.3"
     hf02 = cfg["harness_faults"]["HF-02"]
-    assert hf02["fixed_in_tag"] == cfg["stage_tag"] == "focused-benchmark-pilot-v1.4"
+    assert hf02["fixed_in_tag"] == "focused-benchmark-pilot-v1.4"
+    assert cfg["harness_faults"]["HF-03"]["fixed_in_tag"] == cfg["stage_tag"]
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.5"
     assert hf02["reason"] == "IncompleteRead" and hf02["attribution"] == "strongly_supported"
     assert hf02["run_ids"] == ["live-03-math-dag_first_easy_2-plain-a1-20261212T041150Z-cfd3aebd"]
     assert cfg["provider"] == {"allow_fallbacks": False, "require_parameters": True}
@@ -182,6 +184,7 @@ def test_v1_4_changes_only_routing_dispatch_request_limit_advisory_and_faults():
             "stage_tag",
             "harness_faults",
             "request_advisory_seconds",
+            "provider_error_retry",
         }
     }
     # v1.3 values set back to v1.2's: the rest must hash exactly as before.
@@ -199,7 +202,7 @@ def test_live_gate_and_scanner(tmp_path):
     assert cfg["live_enabled"] is True
     assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
     assert cfg["approved_max_stage"] == 1
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.4"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.5"
     assert cfg["review_after_runs"] == [1, 2, 4]
     with pytest.raises(PermissionError, match="not authorized"):
         run_isolated({}, lambda body: None)

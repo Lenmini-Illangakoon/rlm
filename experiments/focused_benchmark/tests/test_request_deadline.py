@@ -734,7 +734,14 @@ def test_a_planted_key_never_reaches_an_rlm_run_record(monkeypatch, gates_open, 
 # HF-02: one R03 retry, at v1.4 only, before run 4
 
 
+def at_tag(monkeypatch, tag):
+    """Run live.harness_fault_retry as though the stage tag were `tag` (v1.5 moved it on)."""
+    cfg = config()
+    monkeypatch.setattr(live, "config", lambda: {**cfg, "stage_tag": tag})
+
+
 def r03_attempt(tmp_path, monkeypatch, *, reason="IncompleteRead", earlier_retry=False):
+    at_tag(monkeypatch, "focused-benchmark-pilot-v1.4")
     monkeypatch.setattr(live, "LOCAL", tmp_path)
     write_json(tmp_path / "runs" / R03 / "failure.json", {"reason": reason})
     lock = tmp_path / "locks" / "03-math-dag_first_easy_2-plain-a1.json"
@@ -767,11 +774,17 @@ def test_hf_02_refusals(tmp_path, monkeypatch, change, match):
         earlier_retry=change.get("earlier_retry", False),
     )
     if "stage_tag" in change:
-        cfg = config()
-        monkeypatch.setattr(live, "config", lambda: {**cfg, "stage_tag": change["stage_tag"]})
+        at_tag(monkeypatch, change["stage_tag"])
     if "run_id" in change:
         history = [{"run_id": change["run_id"], "dispatches": 1}]
     with pytest.raises(PermissionError, match=match):
+        live.harness_fault_retry(previous, history, "HF-02")
+
+
+def test_hf_02_cannot_be_used_at_v1_5(tmp_path, monkeypatch):
+    previous, history = r03_attempt(tmp_path, monkeypatch)
+    at_tag(monkeypatch, config()["stage_tag"])
+    with pytest.raises(PermissionError, match="is fixed in focused-benchmark-pilot-v1.4"):
         live.harness_fault_retry(previous, history, "HF-02")
 
 

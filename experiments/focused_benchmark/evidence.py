@@ -54,6 +54,15 @@ def host_events(run: Path, condition: str) -> list:
     events = []
     if request is not None:
         events.append({"kind": "request_body", "body": request, "derived_from": "request.json"})
+    # v1.5: replies superseded by a provider-error retry (response.json is only the final reply).
+    for path in sorted(run.glob("response-attempt-*.json")):
+        events.append(
+            {"kind": "provider_response", "response": read_json(path), "derived_from": path.name}
+        )
+    for path in sorted(run.glob("request-diagnostics-attempt-*.json")):
+        events.append(
+            {"kind": "request_diagnostics", "request": read_json(path), "derived_from": path.name}
+        )
     if response is not None:
         events.append(
             {"kind": "provider_response", "response": response, "derived_from": "response.json"}
@@ -77,6 +86,23 @@ def request_diagnostics(events: list) -> list:
         e["request"]["ticket"]: e["request"] for e in events if isinstance(e.get("request"), dict)
     }
     return list(rows.values())
+
+
+def provider_error_retries(diagnostics: list, policy: dict) -> dict:
+    """The v1.5 recovery record: eligible errors seen, retries made, and the allowance."""
+    return {
+        "eligible_errors": sum("provider_error" in r for r in diagnostics),
+        "retries": sum("retry_of" in r for r in diagnostics),
+        "retry_pairs": [
+            {"ticket": r["ticket"], "retry_of": r["retry_of"]}
+            for r in diagnostics
+            if "retry_of" in r
+        ],
+        "allowed_per_request": policy["max_per_request"],
+        "allowed_per_run": policy["max_per_run"],
+        "delay_seconds": policy["delay_seconds"],
+        "source": "request diagnostics (host.jsonl, or the plain run's attempt files)",
+    }
 
 
 def final_output(run: Path, condition: str):
@@ -204,6 +230,9 @@ def run_result(outcome: dict, run: Path, live_dir: Path, events: list) -> dict:
             "request_deadline": "run deadline",
             "request_advisory_seconds": cfg["request_advisory_seconds"][domain],
             "diagnostics": request_diagnostics(events),
+            "provider_error_retries": provider_error_retries(
+                request_diagnostics(events), cfg["provider_error_retry"]
+            ),
         },
         "time": {
             "started_utc": outcome["created_utc"],
@@ -266,6 +295,16 @@ def request_line(requests: dict) -> str:
     over = sum(bool(r.get("advisory_exceeded")) for r in rows)
     longest = max(r["elapsed_seconds"] for r in rows)
     return line + f"; longest request {longest} s; {over} over the advisory"
+
+
+def retry_line(retries: dict) -> str:
+    line = (
+        f"{retries['retries']} retried, {retries['eligible_errors']} eligible error(s) "
+        f"(allowance {retries['allowed_per_request']} per request, {retries['allowed_per_run']} "
+        f"per run; fixed {retries['delay_seconds']} s delay)"
+    )
+    pairs = "; ".join(f"`{p['ticket']}` retried `{p['retry_of']}`" for p in retries["retry_pairs"])
+    return line + (f": {pairs}" if pairs else "")
 
 
 def summary(result: dict) -> str:
@@ -346,6 +385,7 @@ def summary(result: dict) -> str:
         ),
         ("Time", f"{time['elapsed_seconds']} s of {time['deadline_seconds']} s deadline"),
         ("Request deadline", request_line(requests)),
+        ("Provider-error retries", retry_line(requests["provider_error_retries"])),
         ("Censoring", censored),
         ("Stop class", censoring["stop_class"] or "none (no host stop)"),
         (

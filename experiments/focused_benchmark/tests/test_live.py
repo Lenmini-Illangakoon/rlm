@@ -27,7 +27,7 @@ from rlm.core.types import (
 from rlm.logger import RLMLogger
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.4"
+TAG = "focused-benchmark-pilot-v1.5"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
@@ -565,6 +565,16 @@ def test_plain_live_path_end_to_end(live_dir):
         "provider_concurrency": 1,
         "request_deadline": "run deadline",
         "request_advisory_seconds": 600,
+        # v1.5: the one new documented field; a first-attempt success shows no retries.
+        "provider_error_retries": {
+            "eligible_errors": 0,
+            "retries": 0,
+            "retry_pairs": [],
+            "allowed_per_request": 1,
+            "allowed_per_run": 3,
+            "delay_seconds": 10,
+            "source": "request diagnostics (host.jsonl, or the plain run's attempt files)",
+        },
     }
     assert diagnostics["role"] == "plain" and diagnostics["advisory_seconds"] == 600
     assert diagnostics["advisory_exceeded"] is False and diagnostics["elapsed_seconds"] >= 0

@@ -6,7 +6,7 @@
   "live_enabled": true,
   "approved_spending_usd": "18",
   "approved_max_stage": 1,
-  "stage_tag": "focused-benchmark-pilot-v1.4",
+  "stage_tag": "focused-benchmark-pilot-v1.5",
   "review_after_runs": [
     1,
     2,
@@ -20,6 +20,15 @@
     "pairs": 600,
     "math": 600,
     "cs": 600
+  },
+  "provider_error_retry": {
+    "description": "v1.5 (DECISION_RULES v0.7). One host-side retry of a provider request whose reply is the one documented transient error shape: HTTP 200, finish_reason error, a structured error object with a transient code and type, and null or empty content. Verified for OpenAI via OpenRouter only (observed once, R04-A1 request-00031, 2026-12-12). Azure (Pairs) has no observed error shape and is not listed, so its replies keep their existing behaviour.",
+    "delay_seconds": 10,
+    "max_per_request": 1,
+    "max_per_run": 3,
+    "verified_providers": ["OpenAI"],
+    "transient_codes": [500, 502, 503, 504],
+    "transient_error_types": ["provider_unavailable"]
   },
   "persistent": false,
   "compaction": false,
@@ -112,6 +121,20 @@
       ],
       "reason": "IncompleteRead",
       "fixed_in_tag": "focused-benchmark-pilot-v1.4"
+    },
+    "HF-03": {
+      "status": "approved",
+      "description": "Approved by the owner in DECISION_RULES v0.7 (13 December 2026). (a) Confirmed response-handling gap: R04-A1 request-00031 returned HTTP 200 with finish_reason error, error code 502 (provider_unavailable) and null content after 308.7 s. The host delivered it as an ordinary reply, the recording client returned None, and native RLM raised TypeError in find_code_blocks, ending the run as rlm_operational_failure after 12 completed iterations. The external trigger was the provider; the missing handling is in the harness and in native RLM, which handles neither a null reply nor a choice-level error.",
+      "policy_amendment": "(b) Separate from the gap: v1.5 adds one host-side retry of an eligible provider error (DECISION_RULES v0.7), at most 3 per run, with a fixed 10 s delay inside the run deadline.",
+      "retry_authorisation": "(c) The owner authorises exactly ONE fresh retry of R04-A1 (R04-A2, attempt 2, not a continuation) in DECISION_RULES v0.7, 13 December 2026. This makes the run eligible only and executes nothing: every identity, evidence, attempt, financial, review and run-order gate still applies.",
+      "retry_authorised": true,
+      "original_failure": "unhandled_eligible_provider_error",
+      "run_ids": [
+        "live-04-math-dag_first_easy_2-rlm-a1-20261212T162945Z-4c955363"
+      ],
+      "attempt": 1,
+      "reason": "unhandled_eligible_provider_error",
+      "fixed_in_tag": "focused-benchmark-pilot-v1.5"
     }
   },
   "mathematics_fallback": false,

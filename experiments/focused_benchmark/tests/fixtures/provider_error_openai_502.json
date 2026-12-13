@@ -1,0 +1,57 @@
+{
+  "_note": "Synthetic fixture with the response structure of one real eligible provider error (OpenAI via OpenRouter, HTTP 200, finish_reason error). Identifiers, reasoning text and encrypted reasoning blocks are removed; no credential, account, task or gold-derived text.",
+  "id": "gen-synthetic-0001",
+  "object": "chat.completion",
+  "created": 1700000000,
+  "model": "openai/gpt-5.2-20251211",
+  "provider": "OpenAI",
+  "system_fingerprint": null,
+  "service_tier": null,
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "error",
+      "native_finish_reason": null,
+      "error": {
+        "code": 502,
+        "message": "Synthetic provider-unavailable message.",
+        "metadata": {"error_type": "provider_unavailable"}
+      },
+      "message": {"role": "assistant", "content": null, "refusal": null}
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 7875,
+    "completion_tokens": 2136,
+    "total_tokens": 10011,
+    "cost": 0,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.04368525,
+      "upstream_inference_prompt_cost": 0.01378125,
+      "upstream_inference_completions_cost": 0.029904
+    },
+    "completion_tokens_details": {"reasoning_tokens": 2136, "image_tokens": 0, "audio_tokens": 0}
+  },
+  "openrouter_metadata": {
+    "requested": "openai/gpt-5.2",
+    "strategy": "direct",
+    "region": "syn",
+    "summary": "synthetic routing summary",
+    "attempt": 1,
+    "is_byok": false,
+    "endpoints": {
+      "total": 7,
+      "available": [{"provider": "OpenAI", "model": "openai/gpt-5.2-20251211", "selected": true}]
+    },
+    "generation_time": 308652
+  },
+  "http_status": 200
+}

@@ -142,6 +142,18 @@ class HostBlocked(RuntimeError):
         self.reason = reason
 
 
+class ProviderErrorStop(RuntimeError):
+    """A host stop after an eligible provider error that was not, or could not be, retried (v1.5).
+
+    Provider-triggered: never a model or execution-strategy outcome. Host-only; never model
+    feedback. The reasons are listed in STOP_CLASSES."""
+
+    def __init__(self, reason: str, **resources):
+        super().__init__(reason)
+        self.reason = reason
+        self.resources = resources
+
+
 def routing_failure(error: dict) -> bool:
     metadata = error.get("metadata") or {}
     message = str(error.get("message", ""))
@@ -171,6 +183,130 @@ def refusal_reason(response, *, first: bool) -> str | None:
     if first and isinstance(status, int) and 500 <= status <= 599:
         return "provider_error"
     return None
+
+
+def eligible_provider_error(response, cfg) -> dict | None:
+    """The one transient provider-error shape that v1.5 retries; None for every other reply.
+
+    Observed once: OpenAI via OpenRouter, R04-A1 request-00031. Every condition must hold:
+    HTTP 200; a provider named in `verified_providers`; exactly one choice with finish_reason
+    "error", no native finish reason, a structured `error` object, and null or empty content,
+    with no refusal, tool call or content-filter indication; an integer error code in
+    `transient_codes`; an error type, if one is given, in `transient_error_types`; and no
+    top-level error that disagrees. Anything else, including a transient label next to an
+    excluded status such as 401, 402, 403, 429 or 4xx, is not eligible and keeps its existing
+    behaviour. Output-token exhaustion (finish_reason length), refusals, content filtering,
+    empty successful replies, partial-content errors and unrecognised shapes are all excluded.
+    """
+    policy = cfg["provider_error_retry"]
+    if not isinstance(response, dict) or response.get("http_status") != 200:
+        return None
+    if response.get("provider") not in policy["verified_providers"]:
+        return None
+    choices = response.get("choices")
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        return None
+    choice = choices[0]
+    error, message = choice.get("error"), choice.get("message")
+    if choice.get("finish_reason") != "error" or choice.get("native_finish_reason") is not None:
+        return None
+    if not isinstance(error, dict) or not isinstance(message, dict):
+        return None
+    if message.get("content") not in (None, ""):
+        return None
+    if message.get("refusal") or message.get("tool_calls") or message.get("function_call"):
+        return None
+    if "content_filter" in json.dumps(error) or "content_filter" in json.dumps(
+        response.get("error")
+    ):
+        return None
+    code, metadata = error.get("code"), error.get("metadata")
+    if type(code) is not int or code not in policy["transient_codes"]:
+        return None
+    if metadata is not None and not isinstance(metadata, dict):
+        return None
+    error_type = None if metadata is None else metadata.get("error_type")
+    if error_type is not None and error_type not in policy["transient_error_types"]:
+        return None
+    top = response.get("error")
+    if top is not None and not (isinstance(top, dict) and top.get("code") == code):
+        return None
+    return {"code": code, "error_type": error_type, "provider": response["provider"]}
+
+
+EXPECTED_ZERO_CHARGE = {
+    "cost_details.upstream_inference_cost differs from cost",
+    "cost differs from the documented basis at RATES",
+}
+
+
+def annotate_provider_error(ledger, ticket, response, shape):
+    """Record an eligible error on its ticket. Spending stays the reported usage.cost.
+
+    The upstream cost is kept as diagnostic metadata only. A zero reported cost with a nonzero
+    upstream cost is labelled as expected for this error shape, but only when it is the sole
+    accounting problem found; any other discrepancy keeps its unlabelled host warning."""
+    usage = response.get("usage") or {}
+    upstream = (usage.get("cost_details") or {}).get("upstream_inference_cost")
+    with ledger.lock:
+        row = ledger.tickets[ticket]
+        row["provider_error"] = dict(shape)
+        row["upstream_inference_cost"] = None if upstream is None else str(upstream)
+        zero = usage.get("cost") is not None and Decimal(str(usage["cost"])) == 0
+        if not (zero and upstream is not None and Decimal(str(upstream)) > 0):
+            return
+        for warning in ledger.warnings:
+            if warning.get("ticket") == ticket and warning["kind"] == "cost_check_mismatch":
+                if set(warning["problems"]) <= EXPECTED_ZERO_CHARGE:
+                    warning["expected"] = "eligible_provider_error_zero_charge"
+                    row["charged_cost_observation"] = (
+                        "zero reported cost with nonzero upstream cost on an eligible provider "
+                        "error; spent is the reported usage.cost"
+                    )
+
+
+def link_retry(ledger, ticket, retry_of, attempt):
+    """Record on a retry's own ticket which ticket it retries (v1.5)."""
+    with ledger.lock:
+        ledger.tickets[ticket]["retry_of"] = retry_of
+        ledger.tickets[ticket]["retry_attempt"] = attempt
+
+
+def retry_refusal(policy, *, request_retries, run_retries, remaining, elapsed) -> str | None:
+    """Why a retry may not be scheduled, or None. Checked in this order (v1.5)."""
+    if request_retries >= policy["max_per_request"]:
+        return "provider_error_after_retry"
+    if run_retries >= policy["max_per_run"]:
+        return "provider_retry_allowance_exhausted"
+    if remaining < elapsed + policy["delay_seconds"]:
+        return "provider_retry_insufficient_time"
+    return None
+
+
+def retry_stop(reason, **details):
+    """A deadline stop for too little time; otherwise a provider-error stop."""
+    return (ResourceStopped if reason == "provider_retry_insufficient_time" else ProviderErrorStop)(
+        reason, **details
+    )
+
+
+def wait_out_delay(ledger, run_id, seconds, failed_elapsed):
+    """A plain run's retry delay, counted against the run deadline; then the time recheck."""
+    deadline = ledger.runs[run_id]["deadline"]
+    until = ledger.clock() + seconds
+    while ledger.clock() < until:
+        if ledger.clock() >= deadline:
+            raise ResourceStopped("wall_clock")
+        time.sleep(min(0.05, max(0.0, until - ledger.clock())))
+    remaining = deadline - ledger.clock()
+    if remaining <= 0:
+        raise ResourceStopped("wall_clock")
+    if remaining < failed_elapsed:
+        raise ResourceStopped(
+            "provider_retry_insufficient_time",
+            remaining_seconds=round(remaining, 3),
+            failed_elapsed_seconds=failed_elapsed,
+        )
 
 
 def provider_for(model: str, configuration: dict) -> dict:
@@ -253,7 +389,7 @@ STOP_CLASSES = {
         "reservation_exceeded",
         "memory_limit",
     ),
-    "deadline": ("wall_clock", "request_timeout"),
+    "deadline": ("wall_clock", "request_timeout", "provider_retry_insufficient_time"),
     "identity": ("provider_identity_mismatch",),
     "provider_refusal": (
         "auth_rejected",
@@ -263,6 +399,7 @@ STOP_CLASSES = {
         "rate_limited",
         "provider_error",
     ),
+    "provider_error": ("provider_error_after_retry", "provider_retry_allowance_exhausted"),
     "safety": ("model_or_token_bound",),
 }
 
@@ -407,6 +544,13 @@ class HostDispatch:
         self.flight = {}  # Dispatched future -> (ticket, request_id, model, first).
         self.waiting = None  # The limit an admission waits on, if any.
         self.drained = []
+        # v1.5 provider-error recovery. Only the polling thread reads or writes these.
+        self.policy = request["config"]["provider_error_retry"]
+        self.pending = []  # Retries waiting out the delay, in scheduling order.
+        self.logical = {}  # Request id -> {"tickets": [...], "retries": n}.
+        self.retry_next = {}  # Request id -> its retry, from release until it is dispatched.
+        self.retries = 0  # Retries scheduled in this run, pending and queued ones included.
+        self.delivered = set()
 
     def deadline_passed(self) -> bool:
         return self.ledger.clock() >= self.ledger.runs[self.run_id]["deadline"]
@@ -416,7 +560,97 @@ class HostDispatch:
             raise ResourceStopped("wall_clock")
         self.collect()
         self.read_inbox()
+        self.release_pending()
         self.admit()
+
+    def release_pending(self):
+        """Move retries whose delay has passed to the front of the queue, in scheduling order."""
+        now = self.ledger.clock()
+        due = [p for p in self.pending if p["not_before"] <= now]
+        self.pending = [p for p in self.pending if p["not_before"] > now]
+        for item in reversed(due):
+            self.queued.insert(0, item["job"])
+            self.retry_next[item["stem"]] = item
+
+    def check_retry_time(self, stem, meta):
+        """Recheck the time immediately before a retry is admitted (v1.5)."""
+        remaining = self.ledger.runs[self.run_id]["deadline"] - self.ledger.clock()
+        if remaining < meta["failed_elapsed"]:
+            reason = "wall_clock" if remaining <= 0 else "provider_retry_insufficient_time"
+            self.emit(
+                "provider_retry_refused",
+                request_id=stem,
+                retry_of=meta["retry_of"],
+                reason=reason,
+                refused_at="before_admission",
+                failed_elapsed_seconds=meta["failed_elapsed"],
+                remaining_seconds=round(remaining, 3),
+            )
+            raise ResourceStopped(
+                reason,
+                remaining_seconds=round(remaining, 3),
+                failed_elapsed_seconds=meta["failed_elapsed"],
+            )
+
+    def schedule_retry(self, ticket, stem, job, shape, trace):
+        """Schedule the one retry of an eligible provider error, or stop the run (v1.5)."""
+        state = self.logical[stem]
+        elapsed = trace["elapsed_seconds"]
+        remaining = self.ledger.runs[self.run_id]["deadline"] - self.ledger.clock()
+        refusal = retry_refusal(
+            self.policy,
+            request_retries=state["retries"],
+            run_retries=self.retries,
+            remaining=remaining,
+            elapsed=elapsed,
+        )
+        if refusal is not None:
+            self.emit(
+                "provider_retry_refused",
+                ticket=ticket,
+                request_id=stem,
+                reason=refusal,
+                retries_used_run=self.retries,
+                failed_elapsed_seconds=elapsed,
+                remaining_seconds=round(remaining, 3),
+                error=shape,
+                request=trace,
+            )
+            raise retry_stop(
+                refusal,
+                ticket=ticket,
+                failed_elapsed_seconds=elapsed,
+                remaining_seconds=round(remaining, 3),
+                retries_used_run=self.retries,
+            )
+        state["retries"] += 1
+        self.retries += 1
+        self.pending.append(
+            {
+                "stem": stem,
+                "job": job,
+                "retry_of": ticket,
+                "attempt": state["retries"],
+                "failed_elapsed": elapsed,
+                "not_before": self.ledger.clock() + self.policy["delay_seconds"],
+            }
+        )
+        trace["retry_scheduled"] = {
+            "delay_seconds": self.policy["delay_seconds"],
+            "failed_elapsed_seconds": elapsed,
+            "remaining_seconds": round(remaining, 3),
+        }
+        self.emit(
+            "provider_error_retry_scheduled",
+            ticket=ticket,
+            request_id=stem,
+            retry_attempt=state["retries"],
+            retries_used_run=self.retries,
+            retries_allowed_run=self.policy["max_per_run"],
+            delay_seconds=self.policy["delay_seconds"],
+            error=shape,
+            request=trace,
+        )
 
     def read_inbox(self):
         from .isolation import read_worker_file, strict_json
@@ -437,6 +671,9 @@ class HostDispatch:
     def admit(self):
         while self.queued and len(self.flight) < self.concurrency:
             stem, row, body, count, bound = self.queued[0]
+            meta = self.retry_next.get(stem)
+            if meta is not None:
+                self.check_retry_time(stem, meta)
             try:
                 ticket = self.ledger.admit(
                     self.run_id,
@@ -445,6 +682,16 @@ class HostDispatch:
                     body["max_completion_tokens"],
                     estimated_input=count,
                 )
+            except AdmissionDenied as denied:
+                if meta is not None:
+                    self.emit(
+                        "provider_retry_refused",
+                        request_id=stem,
+                        retry_of=meta["retry_of"],
+                        reason=str(denied),
+                        refused_at="resource_admission",
+                    )
+                raise
             except AdmissionDeferred as wait:
                 if self.waiting != stem:
                     self.waiting = stem
@@ -458,6 +705,17 @@ class HostDispatch:
             self.queued.pop(0)
             self.waiting = None
             first = sum(r["run_id"] == self.run_id for r in self.ledger.tickets.values()) == 1
+            self.retry_next.pop(stem, None)
+            state = self.logical.setdefault(stem, {"tickets": [], "retries": 0})
+            state["tickets"].append(ticket)
+            if meta is not None:
+                link_retry(self.ledger, ticket, meta["retry_of"], meta["attempt"])
+            # Present only on a retry, so a first attempt's records are unchanged.
+            extra = (
+                {}
+                if meta is None
+                else {"retry_of": meta["retry_of"], "retry_attempt": meta["attempt"]}
+            )
             self.emit(
                 "dispatch",
                 ticket=ticket,
@@ -467,18 +725,34 @@ class HostDispatch:
                 input_estimate=count,
                 input_upper_bound=bound,
                 in_flight=len(self.flight) + 1,
+                **extra,
             )
             write_json(self.out / "ledger.json", self.ledger.snapshot())
             # "sub_call": a helper or a recursive child call; the mailbox row does not say which.
-            trace = {"ticket": ticket, "role": "root" if row["action"] is None else "sub_call"}
+            trace = {
+                "ticket": ticket,
+                "role": "root" if row["action"] is None else "sub_call",
+                **extra,
+            }
             future = self.pool.submit(
                 dispatch, self.transport, body, self.ledger, self.run_id, trace, self.advisory
             )
-            self.flight[future] = (ticket, stem, body["model"], first, trace)
+            self.flight[future] = (
+                ticket,
+                stem,
+                body["model"],
+                first,
+                trace,
+                (stem, row, body, count, bound),
+            )
 
-    def settle(self, future):
-        """Screen and account one finished request; raises on a stop."""
-        ticket, stem, model, first, trace = self.flight.pop(future)
+    def settle(self, future, *, retry=False):
+        """Screen and account one finished request; raises on a stop.
+
+        Returns (ticket, response), or (ticket, None) when the reply was an eligible provider
+        error and a retry has been scheduled: nothing is delivered for that ticket. While
+        draining (retry False) an eligible error is settled and never delivered."""
+        ticket, stem, model, first, trace, job = self.flight.pop(future)
         try:
             response = future.result()
             self.emit("provider_response", ticket=ticket, response=response, request=trace)
@@ -496,26 +770,59 @@ class HostDispatch:
                 self.ledger.unknown(ticket, "transport_or_accounting_failure")
             self.emit("request_failed", ticket=ticket, request_id=stem, request=trace)
             raise
-        return ticket, response
+        shape = eligible_provider_error(response, self.request["config"])
+        if shape is None:
+            return ticket, response
+        annotate_provider_error(self.ledger, ticket, response, shape)
+        trace["provider_error"] = {"eligible": True, **shape}
+        if not retry:
+            self.emit(
+                "provider_error_unretried",
+                ticket=ticket,
+                request_id=stem,
+                reason="run_stopping",
+                error=shape,
+                request=trace,
+            )
+            return ticket, None
+        self.schedule_retry(ticket, stem, job, shape, trace)
+        return ticket, None
 
     def collect(self):
         """Deliver finished requests in admission order; the worker restores prompt order."""
         done = sorted((f for f in self.flight if f.done()), key=lambda f: self.flight[f][0])
         for future in done:
             stem = self.flight[future][1]
-            ticket, response = self.settle(future)
+            ticket, response = self.settle(future, retry=True)
             if self.deadline_passed():
                 raise ResourceStopped("wall_clock")
             write_json(self.out / "ledger.json", self.ledger.snapshot())
+            if response is None:  # A retry is scheduled; the worker is still waiting.
+                continue
+            if stem in self.delivered:
+                raise RuntimeError("Duplicate delivery")
+            self.delivered.add(stem)
             temporary = self.work / "outbox" / (stem + ".tmp")
             write_json(temporary, response)
             temporary.replace(temporary.with_suffix(".json"))
-            self.emit("delivered", ticket=ticket, request_id=stem)
+            state = self.logical[stem]
+            self.emit(
+                "delivered",
+                ticket=ticket,
+                request_id=stem,
+                **({"tickets": state["tickets"]} if state["retries"] else {}),
+            )
 
     def drain(self):
         """After a stop or the worker's exit: admit nothing more, settle every in-flight request
         (each ends by its own deadline-bounded timeout) and deliver none."""
         self.queued.clear()
+        for item in [*self.pending, *self.retry_next.values()]:
+            self.emit(
+                "provider_retry_abandoned", request_id=item["stem"], retry_of=item["retry_of"]
+            )
+        self.pending.clear()
+        self.retry_next.clear()
         while self.flight:
             future = min(self.flight, key=lambda f: self.flight[f][0])
             wait([future])
@@ -749,24 +1056,65 @@ def run_plain(
     write_json(out / "request.json", body)
     ticket = None
     trace = {"ticket": None, "role": "plain"}
+    policy = cfg["provider_error_retry"]
+    retried = 0  # Attempts that ended in an eligible provider error and were retried (v1.5).
     try:
         count, bound = input_bounds(body["messages"], encoding())
-        ticket = ledger.admit(
-            run_id, body["model"], bound, body["max_completion_tokens"], estimated_input=count
-        )
-        trace["ticket"] = ticket
-        write_json(out / "ledger.json", ledger.snapshot())
-        response = dispatch(transport, body, ledger, run_id, trace, advisory)
-        write_json(out / "response.json", response)
-        screen_reply(
-            response,
-            ticket,
-            ledger,
-            first=True,  # A plain run sends one request.
-            live=not isinstance(transport, ScriptedProvider),
-            model=body["model"],
-            cfg=cfg,
-        )
+        while True:
+            ticket = ledger.admit(
+                run_id, body["model"], bound, body["max_completion_tokens"], estimated_input=count
+            )
+            trace["ticket"] = ticket
+            if retried:
+                link_retry(ledger, ticket, trace["retry_of"], retried)
+            write_json(out / "ledger.json", ledger.snapshot())
+            response = dispatch(transport, body, ledger, run_id, trace, advisory)
+            write_json(out / "response.json", response)
+            screen_reply(
+                response,
+                ticket,
+                ledger,
+                first=retried == 0,  # A plain run sends one request unless it is retried.
+                live=not isinstance(transport, ScriptedProvider),
+                model=body["model"],
+                cfg=cfg,
+            )
+            shape = eligible_provider_error(response, cfg)
+            if shape is None:
+                break
+            annotate_provider_error(ledger, ticket, response, shape)
+            trace["provider_error"] = {"eligible": True, **shape}
+            elapsed = trace["elapsed_seconds"]
+            remaining = ledger.runs[run_id]["deadline"] - ledger.clock()
+            refusal = retry_refusal(
+                policy,
+                request_retries=retried,
+                run_retries=retried,
+                remaining=remaining,
+                elapsed=elapsed,
+            )
+            if refusal is not None:
+                raise retry_stop(
+                    refusal,
+                    ticket=ticket,
+                    failed_elapsed_seconds=elapsed,
+                    remaining_seconds=round(remaining, 3),
+                )
+            retried += 1
+            trace["retry_scheduled"] = {
+                "delay_seconds": policy["delay_seconds"],
+                "failed_elapsed_seconds": elapsed,
+                "remaining_seconds": round(remaining, 3),
+            }
+            # The superseded reply moves aside, so response.json is only ever the final reply.
+            (out / "response.json").replace(out / f"response-attempt-{retried}.json")
+            write_json(
+                out / f"request-diagnostics-attempt-{retried}.json",
+                {**trace, "accounting_state": ledger.tickets[ticket]["state"]},
+            )
+            earlier, ticket = ticket, None
+            trace = {"ticket": None, "role": "plain", "retry_of": earlier, "retry_attempt": retried}
+            wait_out_delay(ledger, run_id, policy["delay_seconds"], elapsed)
         if ledger.clock() >= ledger.runs[run_id]["deadline"]:
             raise ResourceStopped("wall_clock")
     except BaseException as exc:

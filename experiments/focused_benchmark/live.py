@@ -24,6 +24,7 @@ from .runner import (
     AUTH_STATUSES,
     RETRYABLE_REFUSALS,
     STANDARD_TIERS,
+    eligible_provider_error,
     refusal_reason,
     require_run_funding,
     run_isolated,
@@ -411,12 +412,34 @@ def retry_ground(record: dict) -> str | None:
     return PRE_MODEL_REFUSAL if record["reason"] in RETRYABLE_REFUSALS else None
 
 
+def verify_unhandled_provider_error(run: Path, latest: dict, cfg: dict) -> None:
+    """HF-03 (v1.5): the attempt ended on an eligible provider error that reached native parsing.
+
+    That run has no failure.json, so the evidence is read from the run folder itself: the
+    recorded status, the worker's own traceback, and the last provider reply in host.jsonl,
+    which must satisfy the same predicate the host applies."""
+    if latest["recorded_status"] != "rlm_operational_failure":
+        raise PermissionError(f"The latest attempt is {latest['recorded_status']}, not a failure")
+    result = read_json(run / "result.json") if (run / "result.json").exists() else {}
+    response = result.get("response") or {}
+    if response.get("ok") is not False or "TypeError" not in (response.get("traceback") or ""):
+        raise PermissionError("The worker did not end on the recorded TypeError")
+    replies = [e for e in jsonl(run / "host.jsonl") if e["kind"] == "provider_response"]
+    if not replies or eligible_provider_error(replies[-1]["response"], cfg) is None:
+        raise PermissionError("The final provider reply is not an eligible provider error")
+
+
+UNHANDLED_PROVIDER_ERROR = "unhandled_eligible_provider_error"
+
+
 def harness_fault_retry(previous: list[Path], history: list[dict], fault_id: str) -> dict:
     """Once per run, at the tag that fixes a registered harness fault the latest attempt hit."""
     cfg = config()
     fault = cfg["harness_faults"].get(fault_id)
     if fault is None:
         raise PermissionError(f"{fault_id} is not a registered harness fault")
+    if fault.get("retry_authorised", True) is not True:
+        raise PermissionError(f"{fault_id} is registered but its retry is not authorised")
     if cfg["stage_tag"] != fault["fixed_in_tag"]:
         raise PermissionError(
             f"{fault_id} is fixed in {fault['fixed_in_tag']}, not in the stage tag "
@@ -429,10 +452,18 @@ def harness_fault_retry(previous: list[Path], history: list[dict], fault_id: str
     latest = history[-1]
     if latest["run_id"] not in fault["run_ids"]:
         raise PermissionError(f"The latest attempt is not a run {fault_id} affected")
-    failure = LOCAL / "runs" / latest["run_id"] / "failure.json"
-    reason = read_json(failure)["reason"] if failure.exists() else None
-    if reason != fault["reason"]:
-        raise PermissionError(f"The latest attempt stopped with {reason}, not {fault['reason']}")
+    if "attempt" in fault and fault["attempt"] != len(previous):
+        raise PermissionError(f"{fault_id} covers attempt {fault['attempt']} only")
+    run = LOCAL / "runs" / latest["run_id"]
+    if fault.get("original_failure") == UNHANDLED_PROVIDER_ERROR:
+        verify_unhandled_provider_error(run, latest, cfg)
+    else:
+        failure = run / "failure.json"
+        reason = read_json(failure)["reason"] if failure.exists() else None
+        if reason != fault["reason"]:
+            raise PermissionError(
+                f"The latest attempt stopped with {reason}, not {fault['reason']}"
+            )
     return {
         "retry_of": latest["run_id"],
         "reason": HARNESS_FAULT,
