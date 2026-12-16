@@ -44,6 +44,7 @@ KEY = "synthetic-planted-key-0123456789abcdef"  # Planted in exception text; mus
 DEADLINE = 1.0  # Stands in for the run deadline (1,800 s or 3,600 s).
 SLACK = 1.0  # Scheduling allowance on a busy laptop; far below any wrong outcome tested here.
 MINI = "openai/gpt-5-mini"
+CAP = config()["proposed_limits"]["output_tokens"]  # v1.7: the one RLM output cap, 65,536.
 R03 = "live-03-math-dag_first_easy_2-plain-a1-20261212T041150Z-cfd3aebd"
 DIAGNOSTIC_FIELDS = {
     "ticket",
@@ -637,7 +638,7 @@ def worker(monkeypatch, tmp_path, prompts, *, exit_at_once=False):
                     "model": MINI,
                     "prompt": prompt,
                     "sampling_args": {
-                        "max_tokens": 32768,
+                        "max_tokens": CAP,
                         "reasoning_effort": "medium",
                         "seed": 20261210,
                     },
@@ -685,7 +686,7 @@ def test_a_request_waiting_on_back_pressure_is_never_sent_after_the_deadline(
 ):
     server = loopback(silent)
     worker(monkeypatch, tmp_path, ["q0", "q1"])
-    one = price(MINI, 2539, 32768) * Decimal("1.05")
+    one = price(MINI, 2539, CAP) * Decimal("1.05")
     ledger = campaign_ledger(run_usd=str(one * Decimal("1.5")))  # One reservation fits at once.
     out, late = rlm_run(ledger, concurrency=2, raises=ResourceStopped)
     assert late <= SLACK

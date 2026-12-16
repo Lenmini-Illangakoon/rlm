@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import uuid
 import warnings
 from datetime import UTC, datetime
@@ -86,6 +87,11 @@ def campaign_limits(cfg: dict) -> Limits:
     )
 
 
+# v1.7: waits before each retry of a ledger save that Windows refused (PermissionError), as seen
+# once during concurrent dispatch in the offline suite. 1.55 s in all; the save then fails.
+SAVE_RETRY_DELAYS = (0.05, 0.1, 0.2, 0.4, 0.8)
+
+
 class PersistentLedger(Ledger):
     """Shared campaign ledger, saved after every change so reservations survive a crash."""
 
@@ -94,20 +100,40 @@ class PersistentLedger(Ledger):
         self.path = path
         self.provenance = provenance
         self.operator_actions = []
+        # Called with each retried save (attempt, delay, error): the run's console and host record.
+        self.save_retry_sinks = []
 
     def save(self) -> None:
+        """Write the state already in memory to a temporary file, then replace ledger.json.
+
+        Only that write and replace is retried, and only on PermissionError, under the ledger lock
+        throughout: no accounting step runs again. If the last attempt fails, the temporary file
+        is removed and the error is raised, so the run stops as before (fail closed)."""
         with self.lock:
             temporary = self.path.with_name(self.path.name + ".tmp")
-            write_json(
-                temporary,
-                {
-                    "limits": self.limits.__dict__,
-                    "provenance": self.provenance,
-                    "operator_actions": self.operator_actions,
-                    **self.snapshot(),
-                },
-            )
-            temporary.replace(self.path)
+            record = {
+                "limits": self.limits.__dict__,
+                "provenance": self.provenance,
+                "operator_actions": self.operator_actions,
+                **self.snapshot(),
+            }
+            for attempt, delay in enumerate((*SAVE_RETRY_DELAYS, None), 1):
+                try:
+                    write_json(temporary, record)
+                    temporary.replace(self.path)
+                    return
+                except PermissionError as exc:
+                    if delay is None:
+                        temporary.unlink(missing_ok=True)
+                        raise
+                    retry = {
+                        "attempt": attempt,
+                        "delay_seconds": delay,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                    for sink in self.save_retry_sinks:
+                        sink(retry)
+                    time.sleep(delay)
 
     def start(self, run_id, **kwargs):
         try:
@@ -532,6 +558,10 @@ def locate(domain: str, task_id: str, condition: str, cfg: dict) -> dict:
     )
     if entry is None:
         raise ValueError("This run is not in the fixed sampled order")
+    if entry["position"] in cfg["not_run_positions"]:
+        raise PermissionError(
+            f"Position {entry['position']} is context only: not run under the RLM-only scope"
+        )
     if entry["stage"] > cfg["approved_max_stage"]:
         raise PermissionError(f"Stage {entry['stage']} is not approved")
     return entry
@@ -546,7 +576,12 @@ def require_code(tag: str, identity) -> dict:
 
 def require_sequence(position: int, live_dir: Path) -> None:
     order = run_order()
-    if any(not attempts(live_dir, r["position"]) for r in order[: position - 1]):
+    skipped = config()["not_run_positions"]  # v1.7: never attempted, so never required.
+    if any(
+        not attempts(live_dir, r["position"])
+        for r in order[: position - 1]
+        if r["position"] not in skipped
+    ):
         raise PermissionError("Earlier runs in the fixed order have not been attempted")
     if any(attempts(live_dir, r["position"]) for r in order[position:]):
         raise PermissionError("A later run has started; earlier runs are never repeated")
@@ -824,6 +859,12 @@ def run_one(
         )
         attempt = 1 if retry is None else retry["attempt"]
         console = Console()
+        ledger.save_retry_sinks.append(
+            lambda row: console.say(
+                f"Campaign ledger save retried: attempt {row['attempt']} failed "
+                f"({row['error']}); retrying after {row['delay_seconds']} s"
+            )
+        )
         name = label({**entry, "attempt": attempt})
         console.say(f"RootCheck focused benchmark: live run {name}")
         console.say(
@@ -1007,8 +1048,10 @@ def main(argv=None) -> int:
         return run_selftest(args.task_id, args.report)
     if args.command == "order":
         approved = config()["approved_max_stage"]
+        skipped = config()["not_run_positions"]
         for r in run_order():
             state = "attempted" if attempts(LIVE, r["position"]) else "not attempted"
+            state = "context only, not run" if r["position"] in skipped else state
             gate = "(approved)" if r["stage"] <= approved else "(not approved)"
             print(
                 f"{r['position']:>2}  stage {r['stage']} {gate:<14}  {r['domain']:<5}  "

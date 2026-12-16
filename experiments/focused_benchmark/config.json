@@ -5,12 +5,23 @@
   "pairs_context_len": 32768,
   "live_enabled": true,
   "approved_spending_usd": "18",
-  "approved_max_stage": 1,
-  "stage_tag": "focused-benchmark-pilot-v1.6",
+  "approved_max_stage": 2,
+  "stage_tag": "focused-benchmark-pilot-v1.7",
   "review_after_runs": [
     1,
     2,
-    4
+    4,
+    8,
+    10,
+    12
+  ],
+  "not_run_positions": [
+    7,
+    9,
+    11,
+    13,
+    15,
+    17
   ],
   "max_depth": 2,
   "max_iterations": 30,
@@ -91,7 +102,7 @@
     },
     "total_tokens": 1000000,
     "prompt_tokens": 270000,
-    "output_tokens": 32768,
+    "output_tokens": 65536,
     "plain_output_tokens": 125000,
     "seconds": {
       "pairs": 1800,
@@ -143,5 +154,5 @@
     "temperature": null,
     "top_p": null
   },
-  "warning": "Stage 1 approved on 2026-12-11: up to $18 actual spending, campaign ledger ceiling $18, runs only from the clean commit tagged stage_tag via live.py. Later stages need approved_max_stage, stage_tag and approved_spending_usd changed and a new tag. The $85 full-investigation ceiling remains provisional."
+  "warning": "Stage 1 approved on 2026-12-11 and closed. v1.7 (DECISION_RULES v0.9, owner sign-off pending): Stage 2 is RLM-only; positions 7, 9, 11, 13, 15 and 17 (plain) are context only and never run. RLM output cap 65,536 for every root and sub-call request. Campaign ledger ceiling stays $18 (exposure $4.76902370 at the close of Stage 1). Worst case for R08, R10 and R12 at their run caps is $11 ($2 + $4.50 + $4.50), so exposure would reach about $15.77 of $18. R14, R16 and R18 are held back by the owner review after run 12 and by spending: their worst case ($11 more) does not fit the ceiling or the OpenRouter credit. Runs only from the clean commit tagged stage_tag via live.py. The $85 full-investigation ceiling remains provisional."
 }

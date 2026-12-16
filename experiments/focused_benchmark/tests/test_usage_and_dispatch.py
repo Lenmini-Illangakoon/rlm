@@ -33,6 +33,7 @@ from experiments.focused_benchmark.runner import (
 )
 
 MINI, GPT5, GPT52 = "openai/gpt-5-mini", "openai/gpt-5", "openai/gpt-5.2"
+CAP = config()["proposed_limits"]["output_tokens"]  # v1.7: the one RLM output cap, 65,536.
 
 # The R02 helper reply's usage, exactly as Azure returned it via OpenRouter.
 R02_USAGE = {
@@ -463,7 +464,7 @@ def scripted_worker(monkeypatch, tmp_path, prompts, model=MINI, *, exit_early=Fa
                     "model": model,
                     "prompt": prompt,
                     "sampling_args": {
-                        "max_tokens": 32768,
+                        "max_tokens": CAP,
                         "reasoning_effort": "medium",
                         "seed": 20261210,
                     },
@@ -539,7 +540,7 @@ def test_k_1_reproduces_sequential_dispatch(monkeypatch, tmp_path):
 
 def test_dispatch_waits_for_budget_instead_of_stopping(monkeypatch, tmp_path):
     work = scripted_worker(monkeypatch, tmp_path, [f"q{i}" for i in range(10)])
-    one = price(MINI, 2539, 32768) * Decimal("1.05")
+    one = price(MINI, 2539, CAP) * Decimal("1.05")
     provider = Echo(delay=0.03)
     ledger = Ledger(Limits(run_usd=str(one * 3), requests=1200))
     run_id, go = isolated(provider, ledger)
@@ -556,7 +557,11 @@ def test_gpt_5_2_dispatch_under_the_4_50_cap(monkeypatch, tmp_path, domain):
     ledger = Ledger(live.campaign_limits(config()))
     run_id, go = isolated(provider, ledger, domain=domain)
     go()
-    assert len(outbox(work)) == 12 and provider.peak == 8
+    # v1.7: at the 65,536 cap each GPT-5.2 reservation is about $0.97, so four fit under $4.50
+    # (eight at 32,768). The rest wait their turn; nothing stops and every reply is delivered.
+    bound = max(row["input_bound"] for row in ledger.tickets.values())
+    assert int(Decimal("4.50") / (price(GPT52, bound, CAP) * Decimal("1.05"))) == 4
+    assert len(outbox(work)) == 12 and provider.peak == 4
     run = ledger.runs[run_id]
     assert run["request_limit"] == 1200 and run["ceiling_usd"] == "4.50"
 
@@ -661,7 +666,7 @@ def test_poll_never_blocks_on_a_provider_call(tmp_path):
             "request_id": "0" * 32,
             "model": MINI,
             "prompt": "q0",
-            "sampling_args": {"max_tokens": 32768, "reasoning_effort": "medium", "seed": 20261210},
+            "sampling_args": {"max_tokens": CAP, "reasoning_effort": "medium", "seed": 20261210},
             "node": "n",
             "action": "a",
             "slot": 0,

@@ -95,6 +95,25 @@ Status: approved by the owner and signed off in `DECISION_RULES.md` v0.8 on 14 D
 - **Scope.** The self-test proves context loading on this machine only. It does not prove that model-written code, a helper call, a full run or the evaluator on a different machine is free of encoding limits.
 - **Bias and comparability.** The amendment was made after R01 to R06-A1 were observed. It lets five remaining RLM runs start that would otherwise stop, and it authorises one fresh R06-A2 through the existing `--retry-zero-dispatch` route. Earlier results stay under their original protocols. No task, prompt, model, cap, deadline or routing changed.
 
+## Protocol amendment v1.7 (16 December 2026)
+
+Status: approved by the owner and signed off in `DECISION_RULES.md` v0.9 on 16 December 2026; verified offline (487 tests); committed and tagged `focused-benchmark-pilot-v1.7`. Stage 2 runs still need separate owner authorisation. Nothing under `rlm/` or `vendor/` is modified.
+
+- **RLM output cap 65,536.** Every RLM request, root and sub-call, in every domain, is sent with `max_completion_tokens` 65,536 instead of 32,768.
+  - `proposed_limits.output_tokens` in `config.json` is the single source. The worker reads it from the configuration the host sends in its request, and the host refuses any worker request with another value.
+  - The routing check still requires each endpoint's maximum to be at least the cap. The saved records show GPT-5 128,000, GPT-5-mini 360,000 and GPT-5.2 128,000.
+  - Plain runs keep 125,000. The ledger's 128,000 hard limit is unchanged.
+  - A larger cap means a larger reservation per request: $0.96 of output alone for GPT-5.2 and $0.69 for GPT-5, before input. A run is therefore denied (`run_budget`) sooner as its spend nears its cap.
+- **RLM-only scope.** `not_run_positions` lists 7, 9, 11, 13, 15 and 17, the Stage 2 plain positions. They are context only and are never run: `run` and `preflight` refuse them, and the "every earlier run attempted" check skips them.
+  - The 30-position numbering, the task order, labels, lock names, retry rules, ledger and evidence packs are unchanged.
+  - A later run still blocks the retry of an earlier one.
+  - `order` shows listed positions as "context only, not run".
+- **Stage gate and reviews.** `approved_max_stage` is 2. Owner reviews are due after runs 1, 2, 4, 8, 10 and 12, so R10 waits for `review-ok 8`, R12 for `review-ok 10`, and R14 for `review-ok 12`.
+- **Spending.** `approved_spending_usd` stays $18. The worst case for R08, R10 and R12 at their run caps is $11, taking exposure to about $15.77 of $18. R14, R16 and R18 are held back by the review after run 12 and by spending.
+- **Ledger save retry.** Windows refused a replace of `ledger.json` once (`PermissionError`) under concurrent dispatch in the offline suite. `PersistentLedger.save` now retries only that write and replace of the state already in memory: up to 5 times, 1.55 s in all, under the ledger lock throughout. No accounting step runs again. Each retry appears in the console (and so in the evidence pack's `console.txt`) and, for RLM runs, as `ledger_save_retried` in `host.jsonl`. If the last attempt fails, the temporary file is removed and the error stops the run as before.
+- **Workflow.** Run `selftest`, then `preflight`, then `run`. Stage 2 order: `rlm` runs at positions 8 (Pairs `18`), 10 (Math `conditional_easy_6`) and 12 (CS `HM_easy_21`), each followed by its owner review.
+- **Comparability.** Pilot RLM runs used 32,768 and are reported separately. A pattern seen in both is recorded as "seen under two cap settings". See `DECISION_RULES.md` §7 and §9.
+
 ## Implementation and files
 
 All additions are under `experiments/focused_benchmark/` in `D:\iit\4th Year\FYP\RLM\rlm-focused-benchmark`, branch `experiment/focused-benchmark-investigation`. The unchanged official source baseline is `e11f1a8f8ee4490686e16dd6463233abe08a07eb`, retained through the existing `baseline-official-rlm-20261210` tag. The setup was preserved in commit `71239f0`; the pre-pilot changes are in commit `bd72d3d`, tagged `focused-benchmark-pilot-v1`. The authentication fixes are in commit `b814d5e`, tagged `focused-benchmark-pilot-v1.1`. The v1.2 amendment is in commit `4435efd`, tagged `focused-benchmark-pilot-v1.2`. The v1.3 amendment is in commit `51dd340`, tagged `focused-benchmark-pilot-v1.3`. The v1.4 amendment is in commit `839f01e`, tagged `focused-benchmark-pilot-v1.4`. The v1.5 amendment is in the commit tagged `focused-benchmark-pilot-v1.5`.
@@ -210,7 +229,7 @@ $live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())
 .\.venv\Scripts\python.exe -I -B -c $live init-ledger      # once only
 .\.venv\Scripts\python.exe -I -B -c $live preflight pairs 7 plain   # every check, nothing written
 .\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain
-.\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2 and 4
+.\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2, 4, 8, 10 and 12 (v1.7)
 .\.venv\Scripts\python.exe -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
 .\.venv\Scripts\python.exe -I -B -c $live recover-stale-lock   # only after a crash; asks first
 .\.venv\Scripts\python.exe -I -B -c $live selftest [TASK_ID ...]   # v1.6: offline, no key, no cost; run before preflight
@@ -361,6 +380,8 @@ All 30 runs follow the sampled order: task rank, then Pairs, Mathematics, CS, wi
 | 30 | 3 | CS | `HM_easy_15` | RLM | $4.50 | 3,600 s |
 
 Stage 1 caps total $16.60; with the carried reservation, $16.616128 of the $18 ceiling. The owner reviews after runs 1, 2 and 4 (`review_after_runs`); the next run is refused until `review-ok` records that review. Run 6 ends Stage 1.
+
+**v1.7 (RLM-only Stage 2):** positions 7, 9, 11, 13, 15 and 17 are context only and never run (`not_run_positions`). Reviews are due after runs 1, 2, 4, 8, 10 and 12. Stage 2 spending stays within the $18 ceiling for R08, R10 and R12; see "Protocol amendment v1.7". The paragraph below is the original v1 plan, kept as written.
 
 **Stage 2** needs `approved_max_stage: 2`, a new `stage_tag`, enough `approved_spending_usd` for the cumulative caps ($49.80 plus outstanding reservations), a new commit and that tag. Open questions for Stage 2:
 

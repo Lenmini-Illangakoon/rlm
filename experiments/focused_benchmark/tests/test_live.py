@@ -26,8 +26,10 @@ from rlm.core.types import (
 )
 from rlm.logger import RLMLogger
 
+CAP = config()["proposed_limits"]["output_tokens"]  # v1.7: the one RLM output cap, 65,536.
+
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.6"
+TAG = "focused-benchmark-pilot-v1.7"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",
@@ -445,7 +447,7 @@ def test_run_order_holds_all_30_runs_in_sampled_order():
     assert [{k: r[k] for k in ("stage", "domain", "task_id", "condition")} for r in order] == (
         expected
     )
-    assert [r for r in order if r["stage"] <= config()["approved_max_stage"]] == order[:6]
+    assert [r for r in order if r["stage"] <= config()["approved_max_stage"]] == order[:18]
 
 
 def test_closed_gates_refuse_before_any_prompt(closed_config, live_dir):
@@ -482,7 +484,9 @@ def test_open_reservation_after_crash_stops_campaign(live_dir):
 @pytest.mark.parametrize(
     "position,earlier,overrides,error,match",
     [
-        (7, [], {}, PermissionError, "Stage 2 is not approved"),
+        (7, [], {}, PermissionError, "Position 7 is context only: not run under the RLM-only"),
+        (9, [], {}, PermissionError, "Position 9 is context only"),
+        (19, [], {}, PermissionError, "Stage 3 is not approved"),
         (1, [], {"identity": lambda t: {**clean(t), "dirty": True}}, PermissionError, "clean"),
         (1, [], {"identity": lambda t: {**clean(t), "tag_commit": None}}, PermissionError, "clean"),
         (1, [], {"identity": lambda t: {**clean(t), "head": "b" * 40}}, PermissionError, "clean"),
@@ -507,6 +511,48 @@ def test_preflight_refusals_take_no_lock(live_dir, position, earlier, overrides,
 def test_runs_outside_the_sampled_order_are_refused(live_dir):
     with pytest.raises(ValueError, match="not in the fixed sampled order"):
         live.run_one("pairs", "3", "plain", read_key=forbidden, live_dir=live_dir)
+
+
+def attempted(live_dir, *positions):
+    for position in positions:
+        write_json(live_dir / "locks" / f"{position:02d}-a1.json", {})
+
+
+def test_v1_7_stage_2_is_rlm_only_and_keeps_the_30_position_numbering():
+    cfg = config()
+    entry = live.locate("pairs", "18", "rlm", cfg)
+    assert (entry["position"], entry["stage"], entry["condition"]) == (8, 2, "rlm")
+    assert live.locate("math", "conditional_easy_6", "rlm", cfg)["position"] == 10
+    assert live.locate("cs", "HM_easy_21", "rlm", cfg)["position"] == 12
+    for task in ("18", "5"):
+        with pytest.raises(PermissionError, match="context only: not run under the RLM-only"):
+            live.locate("pairs", task, "plain", cfg)  # Positions 7 and 13.
+    with pytest.raises(PermissionError, match="Position 9 is context only"):
+        live.locate("math", "conditional_easy_6", "plain", cfg)
+    with pytest.raises(PermissionError, match="Stage 3 is not approved"):
+        live.locate("pairs", "9", "rlm", cfg)  # Position 20.
+
+
+def test_r08_needs_runs_1_to_6_but_not_the_context_only_position_7(tmp_path):
+    attempted(tmp_path, 1, 2, 3, 4, 5)
+    with pytest.raises(PermissionError, match="Earlier runs"):
+        live.require_sequence(8, tmp_path)  # Run 6 is still required.
+    attempted(tmp_path, 6)
+    live.require_sequence(8, tmp_path)  # Position 7 was never attempted.
+    with pytest.raises(PermissionError, match="Earlier runs"):
+        live.require_sequence(10, tmp_path)  # Skipping 9 never skips the RLM run 8.
+    attempted(tmp_path, 8)
+    live.require_sequence(10, tmp_path)
+    attempted(tmp_path, 10)
+    live.require_sequence(12, tmp_path)
+
+
+def test_r08_cannot_be_retried_once_r10_has_started(tmp_path):
+    attempted(tmp_path, 1, 2, 3, 4, 5, 6, 8)
+    live.require_sequence(8, tmp_path)  # R08 may be retried while R10 has not started.
+    attempted(tmp_path, 10)
+    with pytest.raises(PermissionError, match="earlier runs are never repeated"):
+        live.require_sequence(8, tmp_path)
 
 
 def test_plain_live_path_end_to_end(live_dir):
@@ -1004,7 +1050,7 @@ def worker_request(model):
         "request_id": "a" * 32,
         "model": model,
         "prompt": "p",
-        "sampling_args": {"max_tokens": 32768, "reasoning_effort": "high", "seed": 20261210},
+        "sampling_args": {"max_tokens": CAP, "reasoning_effort": "high", "seed": 20261210},
         "node": "n",
         "action": "a",
         "slot": 0,
@@ -1034,6 +1080,16 @@ def test_request_body_routes_each_model_to_its_provider(model, only):
         runner.provider_body({**worker_request(model), "provider": {"only": ["x"]}}, config())
 
 
+@pytest.mark.parametrize("model", ["openai/gpt-5", "openai/gpt-5-mini", "openai/gpt-5.2"])
+def test_host_sends_the_configured_cap_and_refuses_any_other(model):
+    assert runner.provider_body(worker_request(model), config())["max_completion_tokens"] == 65536
+    for other in (32768, 65535, 65537, 125000, "65536", None):
+        request = worker_request(model)
+        request["sampling_args"] = {**request["sampling_args"], "max_tokens": other}
+        with pytest.raises(ValueError, match="Worker changed provisional sampling configuration"):
+            runner.provider_body(request, config())
+
+
 def test_rlm_root_and_helper_requests_go_to_azure(live_dir, scores):
     fake_attempt(live_dir, 1)
     live.record_review(1, live_dir)
@@ -1044,11 +1100,19 @@ def test_rlm_root_and_helper_requests_go_to_azure(live_dir, scores):
     bodies = [e["body"] for e in evidence.jsonl(out / "host.jsonl") if e["kind"] == "dispatch"]
     assert [b["model"] for b in bodies] == ["openai/gpt-5", "openai/gpt-5-mini", "openai/gpt-5"]
     assert all(b["provider"]["only"] == ["azure"] and "service_tier" not in b for b in bodies)
+    # v1.7: the worker asks for 65,536 for root and helper alike, and the host sends it.
+    assert CAP == 65536 and [b["max_completion_tokens"] for b in bodies] == [CAP] * 3
+    requests = [e for e in evidence.jsonl(out / "worker.jsonl") if e["kind"] == "provider_request"]
+    assert [(e["model"], e["sampling_args"]["max_tokens"]) for e in requests] == [
+        ("openai/gpt-5", CAP),
+        ("openai/gpt-5-mini", CAP),
+        ("openai/gpt-5", CAP),
+    ]
     assert transports[0].listings == ["openai/gpt-5", "openai/gpt-5-mini"]
     routing = read_json(live_dir / "locks" / "02-pairs-7-rlm-a1.json")["routing_check"]
     assert [(r["model"], r["output_cap"]) for r in routing] == [
-        ("openai/gpt-5", 32768),
-        ("openai/gpt-5-mini", 32768),
+        ("openai/gpt-5", CAP),
+        ("openai/gpt-5-mini", CAP),
     ]
     _, result = check_pack(outcome, "R02-S1-PAIRS-7-RLM", visualizer=True)
     assert result["served"]["snapshots"] == [
@@ -1061,7 +1125,9 @@ def test_rlm_root_and_helper_requests_go_to_azure(live_dir, scores):
     "model,cap,tag",
     [
         ("openai/gpt-5", 125000, "azure"),
-        ("openai/gpt-5-mini", 32768, "azure"),
+        ("openai/gpt-5-mini", CAP, "azure"),
+        ("openai/gpt-5", CAP, "azure"),  # v1.7: every RLM model listing allows 65,536.
+        ("openai/gpt-5.2", CAP, "openai"),
         (
             "openai/gpt-5.2",
             125000,
@@ -2005,3 +2071,137 @@ def test_harness_fault_retry_rules(live_dir, scores, monkeypatch):
     registered(monkeypatch, [first["run_id"], second["run_id"]])
     with pytest.raises(PermissionError, match="one harness-fault retry"):
         run(live_dir, 2, retry_harness_fault="HF-T", read_key=forbidden)
+
+
+# v1.7: a campaign ledger save that Windows refuses is retried, briefly and visibly
+
+
+def persistent(directory):
+    ledger = live.PersistentLedger(
+        directory / "ledger.json", live.campaign_limits(config()), {"created_utc": "test"}
+    )
+    ledger.save()
+    return ledger
+
+
+def refuse_ledger_replace(monkeypatch, refused):
+    """Path.replace onto ledger.json raises PermissionError on the calls numbered in `refused`
+    (all calls if None), as Windows did once in the full suite. Other files are untouched."""
+    original = Path.replace
+    calls = []
+
+    def replace(self, target):
+        if Path(target).name == "ledger.json":
+            calls.append(self.name)
+            if refused is None or len(calls) in refused:
+                raise PermissionError(13, "Access is denied (synthetic)", str(self))
+        return original(self, target)
+
+    monkeypatch.setattr(Path, "replace", replace)
+    return calls
+
+
+def mini_reply(cost="0.000125"):
+    usage = {
+        "prompt_tokens": 100,
+        "completion_tokens": 50,
+        "total_tokens": 150,
+        "cost": cost,
+        "is_byok": False,
+        "prompt_tokens_details": {"cached_tokens": 0},
+        "completion_tokens_details": {"reasoning_tokens": 10},
+    }
+    return {"id": "gen-test", "model": "openai/gpt-5-mini", "choices": [], "usage": usage}
+
+
+def admitted(directory):
+    ledger = persistent(directory)
+    ledger.start("run")
+    return ledger, ledger.admit("run", "openai/gpt-5-mini", 2539, CAP)
+
+
+def test_a_refused_ledger_save_is_retried_without_repeating_accounting(tmp_path, monkeypatch):
+    ledger, ticket = admitted(tmp_path)
+    sleeps, rows, others = [], [], []
+    monkeypatch.setattr(live.time, "sleep", sleeps.append)
+
+    def other_thread_tries_the_lock():
+        taken = ledger.lock.acquire(blocking=False)
+        others.append(taken)
+        if taken:
+            ledger.lock.release()
+
+    def sink(row):
+        rows.append(row)
+        probe = threading.Thread(target=other_thread_tries_the_lock)
+        probe.start()
+        probe.join()
+
+    ledger.save_retry_sinks.append(sink)
+    calls = refuse_ledger_replace(monkeypatch, {1, 2})
+    ledger.reconcile(ticket, mini_reply())
+    assert calls == ["ledger.json.tmp"] * 3 and sleeps == [0.05, 0.1]
+    assert [(r["attempt"], r["delay_seconds"]) for r in rows] == [(1, 0.05), (2, 0.1)]
+    assert all(r["error"].startswith("PermissionError: [Errno 13] Access is denied") for r in rows)
+    assert others == [False, False]  # The ledger lock was held throughout the retries.
+    saved = read_json(tmp_path / "ledger.json")
+    assert saved["tickets"] == ledger.snapshot()["tickets"]  # The state already in memory.
+    assert saved["tickets"][ticket]["state"] == "reconciled"
+    assert Decimal(saved["tickets"][ticket]["spent"]) == Decimal("0.000125")  # Counted once.
+    assert ledger.runs["run"]["tokens"] == 150 and len(ledger.tickets) == 1
+    assert not (tmp_path / "ledger.json.tmp").exists()
+
+
+def test_a_ledger_save_that_keeps_failing_stops_after_1_55_s_and_fails_closed(
+    tmp_path, monkeypatch
+):
+    ledger, ticket = admitted(tmp_path)
+    before = (tmp_path / "ledger.json").read_bytes()
+    sleeps, rows = [], []
+    monkeypatch.setattr(live.time, "sleep", sleeps.append)
+    ledger.save_retry_sinks.append(rows.append)
+    calls = refuse_ledger_replace(monkeypatch, None)
+    with pytest.raises(PermissionError, match="synthetic"):
+        ledger.reconcile(ticket, mini_reply())
+    assert len(calls) == 6 and sleeps == list(live.SAVE_RETRY_DELAYS)
+    assert sum(sleeps) == pytest.approx(1.55) and [r["attempt"] for r in rows] == [1, 2, 3, 4, 5]
+    assert not (tmp_path / "ledger.json.tmp").exists()  # The temporary file is removed.
+    assert (tmp_path / "ledger.json").read_bytes() == before  # The last good save stands.
+    monkeypatch.undo()
+    # Fail closed: the reservation on disk is still open, so the next load stops the campaign.
+    reloaded = live.load_ledger(tmp_path, config(), persist=False)
+    assert reloaded.tickets[ticket]["state"] == "usage_unknown"
+    assert reloaded.stopped == "unreconciled_after_run_end"
+
+
+def test_only_a_permission_error_is_retried(tmp_path, monkeypatch):
+    ledger, ticket = admitted(tmp_path)
+    rows = []
+    ledger.save_retry_sinks.append(rows.append)
+
+    def replace(self, target):
+        raise FileNotFoundError(2, "synthetic", str(self))
+
+    monkeypatch.setattr(Path, "replace", replace)
+    with pytest.raises(FileNotFoundError):
+        ledger.reconcile(ticket, mini_reply())
+    assert rows == []
+
+
+def test_a_retried_save_during_a_run_is_in_the_host_record_and_console(live_dir, monkeypatch):
+    fake_attempt(live_dir, 1)
+    live.record_review(1, live_dir)
+    calls = refuse_ledger_replace(monkeypatch, {2})  # The save after the first admission.
+    outcome = run(live_dir, 2, texts=HELPER_PROGRAM)
+    assert outcome["status"] == "completed" and len(calls) > 2
+    out = LOCAL / "runs" / outcome["run_id"]
+    events = evidence.jsonl(out / "host.jsonl")
+    (retried,) = [e for e in events if e["kind"] == "ledger_save_retried"]
+    assert (retried["attempt"], retried["delay_seconds"]) == (1, 0.05)
+    assert retried["error"].startswith("PermissionError")
+    console = (Path(outcome["evidence_pack"]) / "console.txt").read_text(encoding="utf-8")
+    assert "Campaign ledger save retried: attempt 1 failed (PermissionError" in console
+    saved = read_json(live_dir / "ledger.json")
+    states = {r["state"] for r in saved["tickets"].values() if r["run_id"] == outcome["run_id"]}
+    assert states == {"reconciled"}
+    assert not (live_dir / "ledger.json.tmp").exists()

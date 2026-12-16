@@ -118,6 +118,8 @@ class RecordingClient(BaseLM):
 def run(request: dict, work: Path, *, transport=None) -> dict:
     configuration = request["config"]
     model = configuration["models"][request.get("domain", "pairs")]
+    # v1.7: the one RLM output cap (root and sub-calls), from the config the host sent and checks.
+    output_cap = configuration["proposed_limits"]["output_tokens"]
     with (work / "events.jsonl").open("x", encoding="utf-8") as stream:
 
         def sink(event):
@@ -148,12 +150,12 @@ def run(request: dict, work: Path, *, transport=None) -> dict:
                     other_backends=["openrouter"],
                     other_backend_kwargs=[{"model_name": model["helper"]}],
                     sampling_args={
-                        "max_tokens": 32768,
+                        "max_tokens": output_cap,
                         "reasoning_effort": model["reasoning_effort"],
                         "seed": 20261210,
                     },
                     sub_sampling_args={
-                        "max_tokens": 32768,
+                        "max_tokens": output_cap,
                         "reasoning_effort": model["reasoning_effort"],
                         "seed": 20261210,
                     },

@@ -12,6 +12,7 @@ import json
 import time
 import types
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,7 @@ from experiments.focused_benchmark.accounting import (
     Ledger,
     Limits,
     ResourceStopped,
+    price,
 )
 from experiments.focused_benchmark.common import LOCAL, config, read_json, write_json
 from experiments.focused_benchmark.evidence import jsonl as evidence_jsonl
@@ -59,6 +61,8 @@ from experiments.focused_benchmark.tests.test_usage_and_dispatch import Echo
 
 FIXTURE = Path(__file__).parent / "fixtures" / "provider_error_openai_502.json"
 MINI, GPT52 = "openai/gpt-5-mini", "openai/gpt-5.2"
+CAP = config()["proposed_limits"]["output_tokens"]  # v1.7: the one RLM output cap, 65,536.
+ONE = price(MINI, 2539, CAP) * Decimal("1.05")  # One helper reservation for "q0" at CAP.
 R04 = "live-04-math-dag_first_easy_2-rlm-a1-20261212T162945Z-4c955363"
 DELAY = 0.05
 REAL_SLEEP = time.sleep  # Kept apart from tests that replace time.sleep.
@@ -354,7 +358,7 @@ def worker(monkeypatch, tmp_path, prompts, actions=None, *, tick=None):
                     "model": MINI,
                     "prompt": prompt,
                     "sampling_args": {
-                        "max_tokens": 32768,
+                        "max_tokens": CAP,
                         "reasoning_effort": "medium",
                         "seed": 20261210,
                     },
@@ -641,8 +645,9 @@ def test_the_deadline_can_expire_while_a_retry_waits(monkeypatch, tmp_path):
 def test_a_denied_retry_admission_keeps_its_resource_classification(monkeypatch, tmp_path):
     worker(monkeypatch, tmp_path, ["q0"])
     # A first request fits; its spend of 0.01 leaves too little for a second reservation.
+    # v1.7: sized from the reservation at CAP (0.075 at 32,768).
     provider = Plan({"q0": [error_reply(cost=0.01)]}, delay=0.01)
-    ledger = Ledger(Limits(run_usd="0.075", requests=1200))
+    ledger = Ledger(Limits(run_usd=str(ONE + Decimal("0.005")), requests=1200))
     run_id, go = isolated(provider, ledger)
     with pytest.raises(AdmissionDenied, match="run_budget"):
         go()
@@ -660,7 +665,8 @@ def test_a_retry_that_does_not_fit_yet_waits_for_in_flight_requests(monkeypatch,
     provider = Plan(
         {"q0": [error_reply()]}, delay=lambda p: 0.5 if p == "q1" else 0.01
     )  # q1 holds its reservation while q0's retry is due.
-    ledger = Ledger(Limits(run_usd="0.10", requests=1200))
+    # v1.7: one reservation fits at a time, sized from CAP (0.10 at 32,768).
+    ledger = Ledger(Limits(run_usd=str(ONE * Decimal("1.44")), requests=1200))
     run_id, go = isolated(provider, ledger)
     result = go()
     assert replies_in(work) == {stem(0): "a:q0", stem(1): "a:q1"}
@@ -1053,7 +1059,7 @@ def test_hf_03_is_registered_with_the_owners_authorisation_for_exactly_one_retry
     assert fault["status"] == "approved" and fault["retry_authorised"] is True
     assert (fault["run_ids"], fault["attempt"]) == ([R04], 1)
     assert fault["fixed_in_tag"] == "focused-benchmark-pilot-v1.5"
-    assert config()["stage_tag"] == "focused-benchmark-pilot-v1.6"
+    assert config()["stage_tag"] == "focused-benchmark-pilot-v1.7"
     assert fault["original_failure"] == "unhandled_eligible_provider_error"
     assert fault["reason"] == "unhandled_eligible_provider_error"  # Not the generic status.
     assert (

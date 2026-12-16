@@ -504,7 +504,7 @@ def provider_body(request, configuration):
     args = request["sampling_args"]
     if (
         set(args) != {"max_tokens", "reasoning_effort", "seed"}
-        or args["max_tokens"] != 32768
+        or args["max_tokens"] != configuration["proposed_limits"]["output_tokens"]
         or args["reasoning_effort"] not in {"medium", "high"}
         or args["seed"] != 20261210
     ):
@@ -912,6 +912,9 @@ def run_isolated(request, transport, *, stage=None, ledger=None, timeout=30, cre
             stream.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
         host_events.append(row)
 
+    # v1.7: the campaign ledger (live.PersistentLedger) records each retried save here too.
+    if hasattr(ledger, "save_retry_sinks"):
+        ledger.save_retry_sinks.append(lambda row: emit("ledger_save_retried", **row))
     result = None
     own_stage = stage is None
     stage = stage or build_stage()
