@@ -2,8 +2,9 @@
 
 # Decision rules — selecting the RootCheck core contribution
 
-**Status:** approved (v0.9 signed off 16 Dec 2026).
-**Version:** 0.9.
+**Status:** v1.0 signed off 22 Dec 2026 (v0.9 signed off 16 Dec 2026).
+**Version:** 1.0, dated 22 December 2026.
+**Tag:** `focused-benchmark-pilot-v1.8`.
 **Target contribution-selection date:** 23 December 2026 (revised from 16 December 2026 in v0.9).
 **Owner:** Lenmini Illangakoon.
 
@@ -129,6 +130,261 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 - Stage 2 starts with R08, R10 and R12. R14, R16 and R18 are run only for research questions still open after the owner review that follows run 12, and only if funded.
 - Owner review checkpoints: after runs 1, 2, 4, 8, 10 and 12.
 
+## Protocol amendment v1.8: environment-fault retry
+
+Dated 22 December 2026. Code version v1.8; stage tag `focused-benchmark-pilot-v1.8`. Owner sign-off: 22 Dec 2026.
+
+**Purpose.** One retry route for runs censored at the host deadline by a documented environment fault. The route is common to every run. It names none.
+
+**The retry rule (POST HOC: thresholds set after the first three Stage 2 timings were seen).** Eligible only if:
+
+1. latest attempt resource_censored at the host deadline (a missing failure.json fails condition 1);
+2. median dispatch-to-headers time at least 10 times the baseline 3.1 s (31 s);
+3. excess waiting at least 10 percent of the run deadline on the decisive path, by the union measure;
+4. fault removed and shown gone: the key check at run start under 1 s.
+
+Conditions 1 to 3 are read from the attempt's own `failure.json` and `host.jsonl` only, never from its answer, score or gold. Condition 4 is measured when the retry starts. The rule is the `environment_fault_rule` block in `config.json`.
+
+"Decisive path" in condition 3 is implemented as the union measure over every timed request, root and helper. There is no separate path analysis.
+
+**Definitions.**
+
+- **Dispatch-to-headers time:** the seconds from a request's dispatch to the arrival of its HTTP response headers, as recorded in `host.jsonl`.
+- **Baseline:** 3.1 s. Source: the Stage 1 median over 27 requests in R04-A1 (13), R04-A2 (8) and R06-A2 (6); computed 3.102 s. No Pairs, Azure or helper request is in the baseline.
+- **Union measure:** the union of per-request spans from dispatch to dispatch plus the excess over baseline, divided by the deadline. Overlapping spans count once. Requests without headers are excluded.
+- **Host deadline:** stop class `deadline`.
+
+The union measure was proposed before the dry run. It was confirmed after seeing all three measures (D1).
+
+**Eligible does not mean retried.**
+
+- Eligibility alone never starts a run.
+- Attempt 1 is kept.
+- The retry adds a second trajectory on the same task.
+- Both outcomes count equally.
+
+**Settings unchanged:** models, prompts, tasks, caps, deadlines, request limits and concurrency.
+
+**Authorisation.**
+
+- Separate from eligibility and write-once. The owner types AUTHORISE.
+- Bound to the position, domain, task, condition, attempt, retry_of, stage tag, caps, deadline and rule hash. Every field must match when the run starts.
+- No date expiry. It ends with the tag: under a new stage tag it no longer matches.
+- Single use: a used marker is written when the retry starts.
+- Command: `authorise-retry POSITION`.
+- One environment-fault retry per run.
+- The used marker is written after the funding check and just before the attempt lock. A crash between them would use up the authorisation without a run. This fails safe; the owner decides what to do.
+
+**Review.** The review after attempt 2 is recorded in owner notes. `review-ok` is unchanged (D4).
+
+**Order exception.** Only an authorised environment-fault retry may follow a later run. Every other route keeps the later-run rule.
+
+**Refusal.** The retry check refuses before the attempt lock and ledger ticket. `active.lock` is taken first and removed afterwards.
+
+**Three kinds of stop, kept apart.**
+
+- **Environment fault:** a documented host-network fault outside the harness code and the provider's replies. Retried only by this route. Never registered or reported as a harness fault.
+- **Harness fault:** a confirmed defect in the harness, registered under `harness_faults` with the tag that fixes it. Retried with `--retry-harness-fault`.
+- **Provider error:** an eligible transient error reply from the provider. Handled per request by the host's provider-error recovery (v0.7). It is not a run retry.
+
+None of the three is reported as a model or strategy failure.
+
+**Eligibility results for R01 to R12** (dry run; confirmed against the production function on 22 December 2026).
+
+| Attempt | Median dispatch-to-headers | Ratio to baseline | Union | Root-only | Per-lane | Eligible |
+| ------- | -------------------------- | ----------------- | ------ | --------- | -------- | -------- |
+| R08-A1  | 45.135 s                   | 14.56             | 0.9506 | 0.0468    | 0.8854   | yes      |
+| R10-A1  | 45.173 s                   | 14.57             | 0.1286 | 0.0935    | 0.1286   | yes      |
+
+All 13 other attempts are not eligible. Nine of them have no `failure.json` and fail condition 1.
+
+**Sensitivity of the three measures.** The rule uses the union measure only. Against the 0.10 threshold:
+
+- R08-A1 passes under union (0.9506) and per-lane (0.8854). It fails under root-only (0.0468).
+- R10-A1 passes under union (0.1286) and per-lane (0.1286). It fails under root-only (0.0935).
+
+Both eligible attempts fail the root-only measure, so their eligibility depends on counting helper requests as well. R10 is borderline: its union share (0.1286) is only just above 0.10. It is not authorised and is not retried.
+
+**Funding facts** (owner figures, 22 December 2026).
+
+- OpenRouter credits available: 9.68 USD.
+- Campaign exposure: 7.12113380 USD.
+- R08-A2 cap: 2 USD.
+- The harness uses the balance typed at the funding check.
+
+**Limits and bias.**
+
+- R01 to R12 were observed before the rule.
+- When the fault started is unknown.
+- A return to normal during a run is not detected.
+- The baseline is from a different model and domain.
+- 8 R08 requests without headers are excluded.
+- The per-lane measure is approximate.
+- The interpreter path changed (an external environment). Python 3.12.4 and the 71 package versions match the run manifests. No wheel hashes were recorded.
+- One existing deadline test is clock dependent. It failed in one full run and three solo reruns, and passed in two later full runs.
+- Six earlier setup-check files were lost on 20 December 2026. From the sealed incident record (`.local/review/incident-venv-loss-20261221.md`, SHA-256 `a99cacf699d0086685ddc8bf60e26b82bbb1a113d5436b5365c527f7296679b1`): a `uv run` command run by Claude Code in the worktree root was followed by the rebuilding of `.venv` as Python 3.11. The rebuild removed the folder `.venv/baseline-verification/`, which held six files. No surviving record states a size or hash for any of the six files. No file has been recovered. Nothing reads the six files. Evidence, runs and the live ledger were not changed. Nothing is claimed as recovered.
+
+### How R08-A2 will be read
+
+### 1. Labels from records only
+
+Use the execution trace, `host.jsonl` and `failure.json` where available. Do not use gold answers or evaluator results when assigning labels.
+
+Set the labels before examining the score. Use the accepted Matrix 1 classifications.
+
+| Mark | Meaning |
+|---|---|
+| ✓ | Confirmed weakness |
+| △ | Suspected weakness |
+| ? | Indeterminate |
+| — | No observed weakness despite an opportunity |
+| N/A | No opportunity to assess |
+| (J) | Classification involves analytical judgement |
+
+Support each classification with an evidence statement and relevant trace sequence numbers or record references.
+
+Write the labels, evidence statements and trace references to a dated file in `.local\review`, with a matching `.sha256` file, before the reviewer opens `evaluation.json` or examines the evaluator score. Any subsequent change must be recorded as a separate, dated reassessment.
+
+The launcher prints the score on its last line, so the owner will see it. The owner does not share that line, the score or `evaluation.json` with the reviewer or Claude Code until the labels are sealed. This is disclosed.
+
+### 2. Consistency across candidates and runs
+
+Assess all five candidates, P1–P5, using the existing Matrix 1 and `DECISION_RULES` definitions. The following rules operationalise those definitions.
+
+Apply the same evidentiary standard to all candidates, regardless of their current scores, eligibility or provisional research priority.
+
+If R08-A2 introduces an interpretation that was not applied to earlier classifications, reassess the relevant earlier runs using the same interpretation. Report this as a disclosed consistency check.
+
+Preserve the original accepted Matrix 1 classifications and record subsequent reassessments separately.
+
+### 3. Distinct-task counting
+
+Attempt 2 is a second trajectory on task R08 (Pairs 18).
+
+It may change the consolidated assessment of R08. It does not constitute an additional distinct task for recurrence.
+
+Count independent origins of weaknesses. A single weakness that propagates into subsequent execution steps is counted once.
+
+### 4. Equal reporting of outcomes
+
+Report every outcome equally, including natural completion, repeated resource censoring or another termination condition.
+
+If the run is censored again, record the timing and execution evidence and do not conduct another retry.
+
+Retain both attempts regardless of their findings.
+
+### 5. P1 — Verification readiness before finalisation
+
+**Confirmed** when all three conditions hold:
+
+- **(a) Identifiable risk.** The proposed answer materially depends on a result for which observable evidence provides a reason to doubt its reliability. A failed or fallback procedure alone is insufficient.
+- **(b) Verification opportunity.** A meaningful and feasible check was available that could address the identified risk without overwriting required execution state or re-solving the entire task.
+- **(c) Missing verification.** No independent validation addressing the identified risk is recorded before `answer["ready"]` is set.
+
+Provide supporting evidence and trace references for each condition separately.
+
+**Suspected** when partial evidence indicates a potentially weak verification decision.
+
+**Indeterminate** when the records cannot establish whether verification was necessary, feasible or adequately performed.
+
+**No observed weakness** when adequate independent verification addressed the identified risk, or when the records establish no material reason for additional verification.
+
+**N/A** when no final answer was proposed.
+
+### 6. P5 — Delegation feasibility and result use
+
+Assess three distinct decision points separately.
+
+| Decision point | Assessment |
+|---|---|
+| A — Before delegation | Feasibility of the proposed delegation strategy |
+| B — After receiving results | Usability and handling of returned results |
+| C — Subsequent adaptation | How the root responds to available execution feedback |
+
+Apply the following rules:
+
+- A large delegation request or batch dispatched without a preliminary trial is **suspected** where this presents an identifiable feasibility risk, consistent with the assessment of R02 and R08-A1.
+- A failed delegation alone does not establish that the original delegation decision was weak.
+- Continuing with the same unsuccessful strategy after receiving observable failure feedback, having a reasonable opportunity to adapt and failing to do so may establish a **confirmed weakness**.
+- Treating explicit error strings such as `"Error: …"` as valid task results constitutes a confirmed result-handling weakness when their use is established by the records.
+- A small trial followed by appropriate adaptation is positive evidence.
+- Explicit all-error batches alone do not establish the need for RootCheck beyond a simple fail-fast mechanism.
+
+**Distinction between automatic execution and root adaptation**
+
+| Situation | Interpretation |
+|---|---|
+| The root receives failure feedback and subsequently chooses to continue the unsuccessful strategy. | Assess as a potential failure to adapt. |
+| Previously generated code automatically continues within the same execution block before the root receives feedback. | Assess the original execution strategy and its error-handling provisions. Do not classify this as the root ignoring feedback. |
+
+Where code continues automatically without checking intermediate results, assess whether the original strategy lacked appropriate validation, stopping conditions or error handling.
+
+Automatic continuation alone is insufficient to confirm a weakness. Confirmation requires evidence that the generated strategy mishandled an observable failure despite a feasible opportunity for the code to respond.
+
+Record separately:
+
+- When the failure occurred.
+- When the failure became observable to the executing code.
+- When feedback became available to the root model.
+- Whether an opportunity to adapt existed.
+- What subsequent action was taken.
+
+Record the delegation form, distinguishing plain helper calls, batched helper calls, genuine recursive delegation and depth-limit fallback.
+
+Do not infer genuine recursive delegation from the `sub_call` role alone.
+
+Mark any classification that depends on these judgements with (J).
+
+### 7. Correctness and execution weaknesses
+
+A wrong answer alone does not establish an execution-strategy weakness. Similarly, a correct answer does not automatically establish that the execution strategy was reliable.
+
+The evaluator score must never determine the initial classification.
+
+After the classifications are recorded, evaluator results may be used separately to assess consequences, subject to the existing evidence rules.
+
+### 8. Infrastructure and experimental constraints
+
+Host timeouts, provider failures, environmental faults and resource censoring do not independently establish a native RLM execution weakness.
+
+Exclude infrastructure restrictions from natural-failure counts in accordance with the applicable `DECISION_RULES` provisions.
+
+Continue to assess:
+
+- Root decisions made before the interruption.
+- Execution strategies already generated.
+- Failure information available to the executing code.
+- How the root responded to feedback it actually received.
+
+Clearly distinguish native execution behaviour, experimental constraints and infrastructure-related consequences.
+
+### 9. Unexpected findings and alternative research directions
+
+Any previously unidentified behaviour or execution weakness observed during R08-A2 must be recorded as a post-hoc exploratory finding, supported by execution evidence.
+
+Such findings may motivate:
+
+- A new candidate.
+- Reassessment of an existing candidate.
+- An alternative technical mechanism.
+- A change in provisional research direction.
+
+Unexpected findings must not retrospectively change the pre-registered definitions.
+
+They may contribute to an exploratory recurrence assessment only after earlier relevant runs have been reassessed using the same definition. Disclose the retrospective nature of that assessment.
+
+Remain equally open to findings that support, weaken or contradict the existing candidate hypotheses.
+
+### 10. Contribution selection remains independent
+
+R08-A2 does not independently determine the research contribution.
+
+A confirmed execution weakness does not automatically establish that RootCheck is necessary or that a proposed mechanism is novel.
+
+Assess all seven contribution-selection criteria separately under §4 of `DECISION_RULES`, and apply the eligibility and ranking requirements under §5.
+
+The final research direction and contribution selection remain with the owner, subject to the agreed research protocol.
+
 ## 8. Evaluation of the selected contribution
 
 - Compare **native RLM** (baseline), the **simplest relevant fix** (comparator) and **RootCheck** (proposed mechanism) under the same conditions.
@@ -172,6 +428,7 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | Lenmini Illangakoon (v0.7) | 13 Dec 2026 | Lenmini Illangakoon |
 | Lenmini Illangakoon (v0.8) | 14 Dec 2026 | Lenmini Illangakoon |
 | Lenmini Illangakoon (v0.9) | 16 Dec 2026 | Lenmini Illangakoon |
+| Lenmini Illangakoon (v1.0) | 22 Dec 2026 | Lenmini Illangakoon |
 
 ## Change log
 
@@ -186,3 +443,4 @@ Tasks are never replaced, skipped or reordered because of results. Every outcome
 | 0.7 | 13 Dec 2026 | Yes: R01 to R04-A1 (R04-A1 RLM, ended rlm_operational_failure after 12 iterations, unscored) | Host provider-error recovery only; three separate items. (a) **Response-handling gap (confirmed):** R04-A1 request-00031 returned HTTP 200 with finish_reason error, error code 502 (provider_unavailable) and null content; the host delivered it as an ordinary reply and native RLM raised TypeError. The external trigger was the provider; the missing handling is in the harness and in native RLM. (b) **Policy amendment:** the host retries ONE eligible provider error per logical request (at most 3 per run, plain, root, helper, batched and recursive requests together) after a fixed 10 s delay that counts against the run deadline, only if the time left is at least the failed attempt's elapsed time plus 10 s (checked again before admission), and only if the retry passes fresh admission under every existing limit. Eligibility is a conservative conjunction (HTTP 200, a verified provider, finish_reason error, a structured transient error, null or empty content, no refusal or content filter; a transient label never overrides an auth, payment, rate or client-error status). Output-token exhaustion, refusals, content filtering, wrong answers, empty successful replies, partial-content errors and unrecognised shapes are not retried. Verified path: OpenAI via OpenRouter only (observed once); Azure (Pairs) has no observed shape and is not covered. Spend is the reported usage.cost; upstream_inference_cost is diagnostic only. A second eligible failure, an exhausted allowance, too little time or a denied admission stops the run with a stated provider or resource reason, never as a model or strategy failure. Both physical attempts are kept. (c) **Retry authorisation (HF-03): AUTHORISED by the owner, 13 Dec 2026.** Exactly ONE fresh retry of R04-A1 (R04-A2, attempt 2, not a continuation) is authorised. This makes it eligible only and does not start it; every identity, evidence, attempt, financial, review and run-order gate still applies, and the operator runs it. It was authorised before the v1.5 tag so that the tagged commit contains it. R04-A1's classification and unscored outcome are unchanged. No change to models, providers, prompts, tasks, sampling, token limits, run caps, request limits, deadlines or native RLM behaviour. Earlier pilot results stay under their original protocols. | R04-A1 ended on a transient provider error that the harness passed to native parsing. Made after results were observed, so it is not independent of R04-A1. Bias is not excluded: consistent recovery does not necessarily remove differential benefit, because a plain run has one request exposed to a transient error and a multi-request RLM run has many. No answer, score or observed strategy was used to change tasks, prompts, models or sampling. Owner sign-off: 13 Dec 2026. |
 | 0.8 | 13 Dec 2026 | Yes: R01 to R06-A1 (R06-A1 RLM, ended rlm_operational_failure after zero provider dispatches, unscored) | Host worker launch and an offline check only; three separate items. (a) **Windows encoding failure (confirmed; not registered as a harness fault, since the zero-dispatch retry route applies):** R06-A1 (cs HM_easy_50, RLM) stopped 3.4 s into the worker, before any provider request (0 requests, 0 tokens, $0, no ledger ticket). Native `LocalREPL.add_context` (`rlm/environments/local_repl.py` lines 439-440) writes a string context with `open(path, "w")`, which uses the Windows default code page (cp1252) in the isolated worker; the task text contains characters cp1252 cannot encode (first at index 1676, reported as 1710 after Windows newline translation), so it raised UnicodeEncodeError. The host builds the worker environment from literals and starts it with `-I`, which ignores `PYTHONUTF8`, so the operator's console is not involved. (b) **Fix (host only):** `-X utf8` is added to the worker command in `isolation.py` (now `-I -B -X utf8`); the restricted environment block, AppContainer, job limits and `rlm/` and `vendor/` are unchanged. It affects Windows only (the launcher is Windows-only). Text that already encoded in cp1252 loads as the identical string; only the bytes on disk of non-ASCII text can differ, and text that previously crashed now loads. (c) **Offline self-test:** a separate `selftest` command (not part of preflight, which still writes nothing) builds the real stage, launches the staged worker with the live flags and loads each of the 15 frozen task contexts through the native `LocalREPL`, checking length and SHA-256; no key, network, provider call or spend; gold is not read. It proves context loading only. **Why preflight did not detect it:** preflight checks admission, identity, ledger, routing, key and funding only; it never starts the worker or opens a task context, and the offline tests used ASCII fixtures. **Affected inputs:** 6 of 15 task inputs (all 5 CS HM tasks and Math conditional_easy_6); 6 of 15 RLM runs, positions 6, 10, 12, 18, 24 and 30, of which 5 remain; plain runs, Pairs and the other 4 Math tasks are unaffected. **Verified offline:** before the fix the self-test fails for exactly those 6 inputs with the R06-A1 error and passes for the other 9; after it all 15 load with identical length and SHA-256, and for the 9 earlier inputs the loaded context and the bytes on disk are identical; the evaluator returns the recorded verdicts on the saved R02-A2, R03-A2 and R05 outputs, with and without non-ASCII text added. R06-A1 stays a separate, unscored operational failure. **Retry authorisation:** the owner authorised ONE fresh retry of R06-A1 on 14 Dec 2026 (R06-A2, attempt 2, not a continuation) through the existing `--retry-zero-dispatch` route (no ledger ticket); every identity, evidence, attempt, financial, review and run-order gate still applies, the operator runs it, and Stage 2 is not authorised. No change to models, providers, prompts, tasks, sampling, token limits, run caps, request limits, deadlines, routing or native RLM behaviour. Earlier results, tags, evidence packs and ledger records are preserved under their original protocols. Proposed stage tag `focused-benchmark-pilot-v1.6` (not yet created); proposed `config.json` SHA-256 `dc0425322112542152bf1e77d00389583f2f4c26ed3102a58af28364855d2537` (v1.5: `d42342c9...876c`). | R06-A1 ended on a harness fault that no earlier run exercised, because earlier RLM inputs were ASCII. Made after results were observed (R01 to R06-A1), so it is not independent of them. It changes no condition: both plain and RLM runs keep the same prompts, models and limits, and the change affects only RLM runs whose context could not previously load. Bias is not excluded: it lets 5 remaining RLM runs start that would otherwise stop, and a retry of R06 follows an unscored attempt. No answer, score or observed strategy was used to change tasks, prompts, models or sampling. Owner sign-off: 14 Dec 2026. |
 | 0.9 | 16 Dec 2026 | Yes: Stage 1 closed, R01 to R06-A2 (final pilot review, 16 Dec 2026) | Protocol scope, RLM output cap, stage gate, selection date and host ledger persistence; six separate items. (a) **RLM-only scope:** plain positions 7, 9, 11, 13, 15 and 17 are context only and never run (`not_run_positions`). The 30-position numbering, the fixed task order and every task are unchanged. `live.py` refuses a listed position, and the "earlier runs attempted" check skips listed positions. The rule that a later run blocks the retry of an earlier one is unchanged. R01-A3, R03-A2 and R05 are kept as context. (b) **RLM output cap 32,768 to 65,536** for every RLM request (root and sub-call, all domains). `proposed_limits.output_tokens` is the single source: the worker reads it from the configuration the host sends, the host refuses any other value, and the routing check still requires each endpoint's maximum to be at least the cap (saved records: GPT-5 128,000, GPT-5-mini 360,000, GPT-5.2 128,000). The ledger's 128,000 hard limit is unchanged, and plain runs keep 125,000. Facts, comparability, the fixed reading for candidate 6.3, and the `length` reading are in §9. (c) **Stage gate and reviews:** `approved_max_stage` 1 to 2; `review_after_runs` 1, 2, 4, 8, 10 and 12. `approved_spending_usd` stays $18. The worst case for R08, R10 and R12 at their run caps is $11 ($2 + $4.50 + $4.50), so exposure would reach about $15.77 of $18 (exposure at the close of Stage 1: $4.76902370). R14, R16 and R18 are held back by the owner review after run 12 and by spending. (d) **Reasoning effort unchanged** (Pairs medium; Mathematics and CS high), recorded as a known difference from the paper (medium). (e) **Contribution-selection target** moved from 16 to 23 December 2026. C7's milestone moves from 27 December 2026 to the IPD deadline, 28 January 2027. The feasibility requirement itself is unchanged, and no other intermediate deadline is introduced. (f) **Host ledger persistence:** a campaign ledger save that Windows refuses with PermissionError (seen once under concurrent dispatch in the offline suite, never in a live run) is retried up to 5 times, 1.55 s in all. Only the write and replace of the state already in memory is retried, under the ledger lock throughout. No reconciliation, reservation or settlement step runs again. Each retry is recorded in the run's console and, for RLM runs, in `host.jsonl` (`ledger_save_retried`). If the last attempt fails, the temporary file is removed and the error stops the run as before (fail closed). No change to tasks, prompts, models, reasoning effort, run caps ($2 Pairs; $4.50 Mathematics and CS), deadlines, request limits, seed, routing or native `rlm/` and `vendor/` files. Earlier results, tags, evidence packs and ledger records are preserved under their original protocols. Proposed stage tag `focused-benchmark-pilot-v1.7` (not yet created); proposed `config.json` SHA-256 `70906ae0978b3e4abdf8cef0346ad70261de9f29495a54f8e11761f5eebf3ead` (v1.6: `dc042532...2537`). | (a) Owner decision of 16 Dec 2026 on the research objective (native RLM execution weaknesses and a RootCheck contribution), not observed results. Dropping plain positions is a scope decision under §7. (b) R04-A2 ended on the 32,768 cap. That cap had no written rationale, and native RLM sends none. Made after results were observed (R01 to R06-A2), so it is not independent of them: the cap change follows R04-A2's resource stop. Bias is not excluded: a larger cap may favour long reasoning turns, and it brings run-budget denial and deadline stops closer. Pilot RLM evidence (32,768) is reported separately. No answer or score was used to change tasks, prompts or models. Owner sign-off: 16 Dec 2026. |
+| 1.0 | 22 Dec 2026 | Yes: R01 to R12 observed before | Protocol amendment v1.8 (code v1.8, stage tag `focused-benchmark-pilot-v1.8`); two separate items. (a) **Environment-fault retry route:** one retry, common to every run and naming none, for a run censored at the host deadline by a documented environment fault, under the POST HOC rule, separate write-once owner authorisation and order exception in the section "Protocol amendment v1.8: environment-fault retry". (b) **Record of lost setup files:** six setup-check files lost on 20 December 2026, as stated in the sealed incident record (`.local/review/incident-venv-loss-20261221.md`, SHA-256 `a99cacf699d0086685ddc8bf60e26b82bbb1a113d5436b5365c527f7296679b1`); nothing is claimed as recovered. No change to any experimental condition: models, prompts, tasks, caps, deadlines, request limits and concurrency are unchanged. | R08-A1 and R10-A1 were censored at the host deadline while their median dispatch-to-headers times were about 14.6 times the Stage 1 baseline. Made after results were observed (R01 to R12), so the thresholds are POST HOC and not independent of them. Bias is not excluded; see "Limits and bias" in the amendment. Owner sign-off: 22 Dec 2026. |

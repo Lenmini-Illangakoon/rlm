@@ -29,7 +29,7 @@ from rlm.logger import RLMLogger
 CAP = config()["proposed_limits"]["output_tokens"]  # v1.7: the one RLM output cap, 65,536.
 
 KEY = "synthetic-live-key-0123456789abcdef"
-TAG = "focused-benchmark-pilot-v1.7"
+TAG = "focused-benchmark-pilot-v1.8"
 PREFIX = "offline-live-check"
 RLM_PROGRAM = [
     "```repl\nprint(len(context))\n```",

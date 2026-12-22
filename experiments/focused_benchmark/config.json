@@ -6,7 +6,7 @@
   "live_enabled": true,
   "approved_spending_usd": "18",
   "approved_max_stage": 2,
-  "stage_tag": "focused-benchmark-pilot-v1.7",
+  "stage_tag": "focused-benchmark-pilot-v1.8",
   "review_after_runs": [
     1,
     2,
@@ -148,11 +148,20 @@
       "fixed_in_tag": "focused-benchmark-pilot-v1.5"
     }
   },
+  "environment_fault_rule": {
+    "description": "v1.8 (DECISION_RULES v1.0). Post hoc: thresholds set after the timings of the first three Stage 2 runs were seen. A run whose latest attempt is resource_censored with stop class deadline (a missing failure.json fails), whose median dispatch-to-headers time is at least 10 times the baseline, and whose excess waiting (the union measure) is at least 10% of the run deadline, may be retried once, only with a separate write-once owner authorisation (live.py authorise-retry) bound to the stage tag and this rule's hash; the key check at the start must take under 1 s. Common to every run; names none. Not a harness fault.",
+    "baseline_dispatch_to_headers_seconds": "3.1",
+    "baseline_source": "Stage 1 median of dispatch-to-headers time over 27 root requests (GPT-5.2) in R04-A1 (13), R04-A2 (8) and R06-A2 (6); computed median 3.102 s (owner dry run, 20 Dec 2026). No Pairs, Azure or helper request is in the baseline.",
+    "min_ratio_to_baseline": 10,
+    "min_share_of_deadline": "0.10",
+    "share_measure": "union of per-request spans [dispatch, dispatch + (dispatch-to-headers - baseline)], divided by the run deadline; requests without headers are excluded",
+    "max_key_check_seconds": 1
+  },
   "mathematics_fallback": false,
   "sampling_controls": {
     "seed": 20261210,
     "temperature": null,
     "top_p": null
   },
-  "warning": "Stage 1 approved on 2026-12-11 and closed. v1.7 (DECISION_RULES v0.9, owner sign-off pending): Stage 2 is RLM-only; positions 7, 9, 11, 13, 15 and 17 (plain) are context only and never run. RLM output cap 65,536 for every root and sub-call request. Campaign ledger ceiling stays $18 (exposure $4.76902370 at the close of Stage 1). Worst case for R08, R10 and R12 at their run caps is $11 ($2 + $4.50 + $4.50), so exposure would reach about $15.77 of $18. R14, R16 and R18 are held back by the owner review after run 12 and by spending: their worst case ($11 more) does not fit the ceiling or the OpenRouter credit. Runs only from the clean commit tagged stage_tag via live.py. The $85 full-investigation ceiling remains provisional."
+  "warning": "Stage 1 approved on 2026-12-11 and closed. v1.7 (DECISION_RULES v0.9, owner sign-off pending): Stage 2 is RLM-only; positions 7, 9, 11, 13, 15 and 17 (plain) are context only and never run. RLM output cap 65,536 for every root and sub-call request. Campaign ledger ceiling stays $18 (exposure $4.76902370 at the close of Stage 1). Worst case for R08, R10 and R12 at their run caps is $11 ($2 + $4.50 + $4.50), so exposure would reach about $15.77 of $18. R14, R16 and R18 are held back by the owner review after run 12 and by spending: their worst case ($11 more) does not fit the ceiling or the OpenRouter credit. Runs only from the clean commit tagged stage_tag via live.py. The $85 full-investigation ceiling remains provisional. v1.8 (DECISION_RULES v1.0): adds the environment-fault retry route (environment_fault_rule); a retry needs a separate owner authorisation per run and attempt, and the funding check; no model, provider, prompt, task, cap, deadline, request limit or concurrency changes."
 }

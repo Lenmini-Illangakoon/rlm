@@ -1059,7 +1059,7 @@ def test_hf_03_is_registered_with_the_owners_authorisation_for_exactly_one_retry
     assert fault["status"] == "approved" and fault["retry_authorised"] is True
     assert (fault["run_ids"], fault["attempt"]) == ([R04], 1)
     assert fault["fixed_in_tag"] == "focused-benchmark-pilot-v1.5"
-    assert config()["stage_tag"] == "focused-benchmark-pilot-v1.7"
+    assert config()["stage_tag"] == "focused-benchmark-pilot-v1.8"
     assert fault["original_failure"] == "unhandled_eligible_provider_error"
     assert fault["reason"] == "unhandled_eligible_provider_error"  # Not the generic status.
     assert (

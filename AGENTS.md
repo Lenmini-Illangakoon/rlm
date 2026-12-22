@@ -2,6 +2,14 @@
 
 This guide covers best practices for contributing to the core Recursive Language Models `rlm` library and developing new environments (in `rlm/environments/`) and LM clients (in `rlm/clients/`).
 
+## This worktree (RootCheck focused benchmark)
+
+These rules apply in this worktree and take precedence over the `uv` instructions below.
+
+- Do not run `uv run` or `uv sync`. Do not run bare `python`. Use the full interpreter path with `-I -B`: `D:\iit\4th Year\FYP\RLM\envs\rootcheck-py312\Scripts\python.exe`.
+- Do not write test code outside `tests/`.
+- Never print or open the key file or any environment value.
+
 ## Setup
 
 We use `uv` for developing `rlm`.
@@ -68,7 +76,7 @@ uv run pre-commit install
 - Exception: tiny deps that simplify widely-used code
 
 ### Testing
-- `uv run pytest` with discovery under `tests/`
+- `"D:\iit\4th Year\FYP\RLM\envs\rootcheck-py312\Scripts\python.exe" -I -B -m pytest` with discovery under `tests/`
 - Write simple, deterministic unit tests
 - Update tests when changing functionality
 - For isolated environments, mock external services
@@ -88,14 +96,16 @@ uv run pre-commit install
 
 Before a PR:
 
-```bash
+```powershell
+$py = "D:\iit\4th Year\FYP\RLM\envs\rootcheck-py312\Scripts\python.exe"
+
 # Run style + lint checks:
-uv run ruff check --fix .
-uv run ruff format .
-uv run pre-commit run --all-files
+& $py -I -B -m ruff check --fix .
+& $py -I -B -m ruff format .
+& $py -I -B -m pre_commit run --all-files
 
 # Run tests:
-uv run pytest
+& $py -I -B -m pytest
 ```
 
 Ensure docs and tests are updated if necessary, and dead code is deleted. Strive for minimal, surgical diffs.

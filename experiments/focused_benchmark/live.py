@@ -4,12 +4,13 @@ import argparse
 import getpass
 import json
 import os
+import statistics
 import subprocess
 import sys
 import time
 import uuid
 import warnings
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import partial
 from pathlib import Path
@@ -47,6 +48,9 @@ MAX_ATTEMPTS = 3  # Per run, whatever the retry grounds.
 ZERO_DISPATCH = "zero_provider_dispatches"
 PRE_MODEL_REFUSAL = "pre_model_refusal"
 HARNESS_FAULT = "harness_fault"
+# v1.8: a documented host-network fault. Never registered or reported as a harness fault.
+ENVIRONMENT_FAULT = "environment_fault"
+AUTHORISATIONS = "retry-authorisations"  # Owner records under .local/live; runs only read them.
 INPUT_BOUND = 272000  # The largest prompt bound the host admits (accounting.input_bounds).
 TOKEN_PARAMETERS = {"max_completion_tokens", "max_tokens"}  # OpenRouter accepts either name.
 
@@ -500,31 +504,207 @@ def harness_fault_retry(previous: list[Path], history: list[dict], fault_id: str
     }
 
 
+def rule_sha256(cfg: dict) -> str:
+    """The hash an owner authorisation is bound to: the common rule's exact criterion."""
+    return sha(json.dumps(cfg["environment_fault_rule"], sort_keys=True).encode())
+
+
+def request_timings(run: Path) -> tuple[list[tuple[datetime, float]], int]:
+    """Dispatch time and dispatch-to-headers seconds of each request whose headers arrived, and
+    the number of requests that never received headers (excluded from medians and shares)."""
+    traces = {
+        e["request"]["ticket"]: e["request"]
+        for e in jsonl(run / "host.jsonl")
+        if isinstance(e.get("request"), dict) and "ticket" in e["request"]
+    }
+    timings = []
+    for trace in traces.values():
+        if trace.get("headers_received"):
+            sent = datetime.fromisoformat(trace["dispatch_utc"])
+            gap = (datetime.fromisoformat(trace["headers_utc"]) - sent).total_seconds()
+            timings.append((sent, gap))
+    return timings, len(traces) - len(timings)
+
+
+def excess_wait_seconds(timings: list[tuple[datetime, float]], baseline: float) -> float:
+    """Wall-clock time in which at least one request waited beyond the baseline; overlapping
+    waits count once."""
+    spans = sorted((s, s + timedelta(seconds=g - baseline)) for s, g in timings if g > baseline)
+    total, reached = 0.0, None
+    for start, end in spans:
+        begin = start if reached is None else max(start, reached)
+        if end > begin:
+            total += (end - begin).total_seconds()
+            reached = end
+    return total
+
+
+def environment_fault_eligibility(earlier: dict, cfg: dict) -> dict:
+    """The common rule (DECISION_RULES v1.0, post hoc), conditions 1 to 3, from the attempt's own
+    failure.json and host.jsonl only: never its answer, score or gold. It names no run and never
+    admits one; condition 4 is measured when the retry starts. A missing failure.json fails
+    condition 1."""
+    rule = cfg["environment_fault_rule"]
+    run = LOCAL / "runs" / earlier["run_id"]
+    failure = read_json(run / "failure.json") if (run / "failure.json").exists() else {}
+    timings, without_headers = request_timings(run)
+    baseline = float(rule["baseline_dispatch_to_headers_seconds"])
+    median = statistics.median(g for _, g in timings) if timings else 0.0  # None timed: ineligible.
+    deadline = cfg["proposed_limits"]["seconds"][earlier["domain"]]
+    share = excess_wait_seconds(timings, baseline) / deadline
+    checks = {
+        "censored_at_deadline": (failure.get("status"), failure.get("stop_class"))
+        == ("resource_censored", "deadline"),
+        "fault_active": median >= rule["min_ratio_to_baseline"] * baseline,
+        "fault_share": share >= float(rule["min_share_of_deadline"]),
+    }
+    return {
+        "rule_sha256": rule_sha256(cfg),
+        "requests_timed": len(timings),
+        "requests_without_headers": without_headers,
+        "median_dispatch_to_headers_seconds": round(median, 3),
+        "excess_wait_share_of_deadline": round(share, 4),
+        "checks": checks,
+        "eligible": all(checks.values()),
+    }
+
+
+def authorisation_path(live_dir: Path, position: int, attempt: int) -> Path:
+    return live_dir / AUTHORISATIONS / f"{position:02d}-a{attempt}.json"
+
+
+def used_path(path: Path) -> Path:
+    return path.with_name(path.stem + ".used.json")
+
+
+def authorisation_terms(earlier: dict, attempt: int, cfg: dict) -> dict:
+    """What one authorisation binds (tag and rule hash, no date expiry); every field must match
+    when the run starts."""
+    caps = "plain_run_usd" if earlier["condition"] == "plain" else "run_usd"
+    return {
+        "position": earlier["position"],
+        "domain": earlier["domain"],
+        "task_id": earlier["task_id"],
+        "condition": earlier["condition"],
+        "retry_of": earlier["run_id"],
+        "attempt": attempt,
+        "stage_tag": cfg["stage_tag"],
+        "run_cap_usd": cfg["proposed_limits"][caps][earlier["domain"]],
+        "deadline_seconds": cfg["proposed_limits"]["seconds"][earlier["domain"]],
+        "rule_sha256": rule_sha256(cfg),
+    }
+
+
+def confirm_authorise() -> bool:
+    return input("Type AUTHORISE to authorise exactly this one retry: ").strip() == "AUTHORISE"
+
+
+def authorise_retry(
+    position: int, live_dir: Path = LIVE, *, confirm=confirm_authorise, show=print
+) -> Path | None:
+    """The owner's write-once authorisation of one environment-fault retry of one run."""
+    cfg = config()
+    previous = attempts(live_dir, position)
+    if not previous:
+        raise PermissionError("This run has not been attempted")
+    earlier = read_json(previous[-1])
+    eligibility = environment_fault_eligibility(earlier, cfg)
+    if not eligibility["eligible"]:
+        raise PermissionError(f"Not eligible under the environment-fault rule: {eligibility}")
+    record = {**authorisation_terms(earlier, len(previous) + 1, cfg), "eligibility": eligibility}
+    show(json.dumps(record, indent=2))
+    if not confirm():
+        show("Not authorised.")
+        return None
+    path = authorisation_path(live_dir, position, record["attempt"])
+    create_exclusive(path, {**record, "authorised_utc": now(), "authorised_by": "owner"})
+    return path
+
+
+def environment_fault_retry(previous: list[Path], history: list[dict], live_dir: Path) -> dict:
+    """Once per run: the owner's unused authorisation for exactly this attempt, and the common
+    rule still met by the latest attempt's records."""
+    cfg = config()
+    if any((read_json(p).get("retry") or {}).get("reason") == ENVIRONMENT_FAULT for p in previous):
+        raise PermissionError("This run has already had its one environment-fault retry")
+    earlier, attempt = read_json(previous[-1]), len(previous) + 1
+    path = authorisation_path(live_dir, earlier["position"], attempt)
+    if not path.exists():
+        raise PermissionError(
+            "There is no owner authorisation for this retry; eligibility alone never starts a run"
+        )
+    if used_path(path).exists():
+        raise PermissionError("This owner authorisation has already been used")
+    record = read_json(path)
+    terms = authorisation_terms(earlier, attempt, cfg)
+    differ = [k for k, v in terms.items() if record.get(k) != v]
+    if differ:
+        raise PermissionError(f"The owner authorisation does not match this retry: {differ}")
+    eligibility = environment_fault_eligibility(earlier, cfg)
+    if not eligibility["eligible"]:
+        raise PermissionError(
+            f"Not eligible under the environment-fault rule: {eligibility['checks']}"
+        )
+    return {
+        "retry_of": earlier["run_id"],
+        "reason": ENVIRONMENT_FAULT,
+        "attempt": attempt,
+        "dispatches": history[-1]["dispatches"],
+        "earlier_attempts": history,
+        "eligibility": eligibility,
+        "authorisation": {"file": path.name, "sha256": sha(path.read_bytes())},
+    }
+
+
+def timed_key_check(transport, key_source: str) -> dict:
+    """The free key check, timed with its own fresh connection (v1.8: recorded for every run)."""
+    started = time.monotonic()
+    key_check = require_key(transport, key_source)
+    key_check["seconds"] = round(time.monotonic() - started, 3)
+    return key_check
+
+
+def require_fault_removed(key_check: dict, cfg: dict) -> None:
+    """Condition 4, measured at the start: the key check, its connection included, under the
+    bound; so the connection itself was under it too."""
+    bound = cfg["environment_fault_rule"]["max_key_check_seconds"]
+    if key_check["seconds"] >= bound:
+        raise PermissionError(
+            f"The key check took {key_check['seconds']} s, not under {bound} s: "
+            "the environment fault is not shown to be gone"
+        )
+
+
 def retry_record(
     previous: list[Path],
     ledger,
     zero_dispatch: bool,
     pre_model_refusal: bool,
     harness_fault: str | None = None,
+    environment_fault: bool = False,
+    live_dir: Path = LIVE,
 ) -> dict | None:
     """A permitted retry (at most 3 attempts per run), or None for a first attempt.
 
     Every earlier attempt must have had no dispatch or only pre-model refusals, unless the retry
-    is the run's one harness-fault retry. Never automatic.
+    is the run's one harness-fault or environment-fault retry. Never automatic.
     """
-    if sum(map(bool, (zero_dispatch, pre_model_refusal, harness_fault))) > 1:
+    reasons = (zero_dispatch, pre_model_refusal, harness_fault, environment_fault)
+    if sum(map(bool, reasons)) > 1:
         raise ValueError("Choose one retry reason")
     if not previous:
-        if zero_dispatch or pre_model_refusal or harness_fault:
+        if any(reasons):
             raise ValueError("There is no earlier attempt to retry")
         return None
-    if not (zero_dispatch or pre_model_refusal or harness_fault):
+    if not any(reasons):
         raise PermissionError("This run was already attempted; there is no automatic retry")
     if len(previous) >= MAX_ATTEMPTS:
         raise PermissionError(f"This run has used all {MAX_ATTEMPTS} attempts")
     history = [attempt_record(read_json(path), ledger) for path in previous]
     if harness_fault:
         return harness_fault_retry(previous, history, harness_fault)
+    if environment_fault:
+        return environment_fault_retry(previous, history, live_dir)
     for record in history:
         if retry_ground(record) is None:
             raise PermissionError(
@@ -574,7 +754,9 @@ def require_code(tag: str, identity) -> dict:
     return code
 
 
-def require_sequence(position: int, live_dir: Path) -> None:
+def require_sequence(position: int, live_dir: Path, *, environment_fault: bool = False) -> None:
+    """The fixed order. Only an environment-fault retry may follow a later run; retry_record then
+    refuses it, before any lock or ticket, unless the owner authorised exactly that attempt."""
     order = run_order()
     skipped = config()["not_run_positions"]  # v1.7: never attempted, so never required.
     if any(
@@ -583,7 +765,7 @@ def require_sequence(position: int, live_dir: Path) -> None:
         if r["position"] not in skipped
     ):
         raise PermissionError("Earlier runs in the fixed order have not been attempted")
-    if any(attempts(live_dir, r["position"]) for r in order[position:]):
+    if not environment_fault and any(attempts(live_dir, r["position"]) for r in order[position:]):
         raise PermissionError("A later run has started; earlier runs are never repeated")
 
 
@@ -712,6 +894,7 @@ def preflight(
     retry_zero_dispatch: bool = False,
     retry_pre_model_refusal: bool = False,
     retry_harness_fault: str | None = None,
+    retry_environment_fault: bool = False,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -742,7 +925,13 @@ def preflight(
         gates = check("Gates (live_enabled, approved spending)", transport.authorize)
         entry = check("Order and stage", lambda: locate(domain, task_id, condition, cfg), gates)
         check("HEAD is the stage tag", lambda: require_code(cfg["stage_tag"], identity), gates)
-        check("Run sequence", lambda: require_sequence(entry["position"], live_dir), entry)
+        check(
+            "Run sequence",
+            lambda: require_sequence(
+                entry["position"], live_dir, environment_fault=retry_environment_fault
+            ),
+            entry,
+        )
         check("Owner reviews", lambda: require_reviews(entry["position"], live_dir, cfg), entry)
 
         def no_active_run():
@@ -765,6 +954,8 @@ def preflight(
                 retry_zero_dispatch,
                 retry_pre_model_refusal,
                 retry_harness_fault,
+                retry_environment_fault,
+                live_dir,
             ),
             entry,
             ledger,
@@ -784,7 +975,9 @@ def preflight(
             nonlocal key
             key, source = obtain_key(read_key)
             validate_entry(key)
-            require_key(transport, source)
+            key_check = timed_key_check(transport, source)
+            if retry_environment_fault:
+                require_fault_removed(key_check, cfg)
 
         recognised = check("Key", key_recognised, gates)
         check(
@@ -818,6 +1011,7 @@ def run_one(
     retry_zero_dispatch: bool = False,
     retry_pre_model_refusal: bool = False,
     retry_harness_fault: str | None = None,
+    retry_environment_fault: bool = False,
     transport_factory=OpenRouterHTTP,
     identity=code_identity,
     live_dir: Path = LIVE,
@@ -830,7 +1024,7 @@ def run_one(
     position = entry["position"]
     tag = cfg["stage_tag"]
     code = require_code(tag, identity)
-    require_sequence(position, live_dir)
+    require_sequence(position, live_dir, environment_fault=retry_environment_fault)
     require_reviews(position, live_dir, cfg)
     if not (live_dir / "ledger.json").exists():
         raise FileNotFoundError("Run init-ledger first")
@@ -856,6 +1050,8 @@ def run_one(
             retry_zero_dispatch,
             retry_pre_model_refusal,
             retry_harness_fault,
+            retry_environment_fault,
+            live_dir,
         )
         attempt = 1 if retry is None else retry["attempt"]
         console = Console()
@@ -883,14 +1079,25 @@ def run_one(
             + ("read from the key file" if key_source == "file" else "entered")
             + " (hidden; held in memory only)"
         )
-        key_check = require_key(transport, key_source)
-        console.say("OpenRouter recognised the key (GET /api/v1/key: free, no model call)")
+        key_check = timed_key_check(transport, key_source)
+        console.say(
+            "OpenRouter recognised the key (GET /api/v1/key: free, no model call) in "
+            f"{key_check['seconds']} s"
+        )
+        if retry_environment_fault:
+            require_fault_removed(key_check, cfg)
         credits = entered_credits(read_balance)
         console.say(f"Available credits entered: {credits['available_usd']} USD")
         require_run_funding(transport, ledger, cap, credits)  # Refuses before the run is locked.
         # The random suffix keeps run directories unique even within one second.
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
         run_id = f"{prefix}-{position:02d}-{domain}-{task_id}-{condition}-a{attempt}-{stamp}"
+        if retry_environment_fault:
+            # Consumed just before the attempt's lock: one authorisation starts at most one run.
+            create_exclusive(
+                used_path(authorisation_path(live_dir, position, attempt)),
+                {"run_id": run_id, "used_utc": now()},
+            )
         lock = {
             **entry,
             "attempt": attempt,
@@ -1019,6 +1226,8 @@ def main(argv=None) -> int:
     commands.add_parser("init-ledger")
     review = commands.add_parser("review-ok")
     review.add_argument("position", type=int)
+    authorise = commands.add_parser("authorise-retry")
+    authorise.add_argument("position", type=int)
     for name in ("run", "preflight"):
         run = commands.add_parser(name)
         run.add_argument("domain", choices=DOMAINS)
@@ -1028,6 +1237,7 @@ def main(argv=None) -> int:
         retry.add_argument("--retry-zero-dispatch", action="store_true")
         retry.add_argument("--retry-pre-model-refusal", action="store_true")
         retry.add_argument("--retry-harness-fault", metavar="FAULT_ID")
+        retry.add_argument("--retry-environment-fault", action="store_true")
     reconcile = commands.add_parser("reconcile")
     reconcile.add_argument("ticket")
     reconcile.add_argument("--actual-usd", required=True)
@@ -1062,6 +1272,10 @@ def main(argv=None) -> int:
         ledger = init_ledger()
         print(json.dumps({"ledger": str(ledger.path), "exposure_usd": str(ledger.exposure())}))
         return 0
+    if args.command == "authorise-retry":
+        path = authorise_retry(args.position)
+        print(json.dumps({"authorisation": None if path is None else str(path)}))
+        return 0 if path is not None else 1
     if args.command == "review-ok":
         print(json.dumps({"review": str(record_review(args.position))}))
         return 0
@@ -1075,6 +1289,7 @@ def main(argv=None) -> int:
                 retry_zero_dispatch=args.retry_zero_dispatch,
                 retry_pre_model_refusal=args.retry_pre_model_refusal,
                 retry_harness_fault=args.retry_harness_fault,
+                retry_environment_fault=args.retry_environment_fault,
             )
             else 1
         )
@@ -1085,6 +1300,7 @@ def main(argv=None) -> int:
         retry_zero_dispatch=args.retry_zero_dispatch,
         retry_pre_model_refusal=args.retry_pre_model_refusal,
         retry_harness_fault=args.retry_harness_fault,
+        retry_environment_fault=args.retry_environment_fault,
     )
     print(
         json.dumps(

@@ -221,18 +221,21 @@ Before any future live run, full-run admission requires explicit actual spending
 
 ## Live runs (Stage 1 approved)
 
-Live runs start only from the clean commit tagged with the tag in `stage_tag`, which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console:
+Live runs start only from the clean commit tagged with the tag in `stage_tag`, which also contains the owner-signed `DECISION_RULES.md`. The operator runs each command in their own PowerShell console from the worktree root, because the hidden key prompt needs a real console.
+
+**Rule (v1.8).** Virtual environments are disposable. Experimental evidence, verification records and reproducibility artefacts must be stored independently of virtual environments. Never run uv run, uv sync or bare python in this worktree. Use the full interpreter path.
 
 ```powershell
+$py = "D:\iit\4th Year\FYP\RLM\envs\rootcheck-py312\Scripts\python.exe"
 $live = "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.live import main; raise SystemExit(main())"
-.\.venv\Scripts\python.exe -I -B -c $live order            # all 30 runs, approval and attempt state
-.\.venv\Scripts\python.exe -I -B -c $live init-ledger      # once only
-.\.venv\Scripts\python.exe -I -B -c $live preflight pairs 7 plain   # every check, nothing written
-.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain
-.\.venv\Scripts\python.exe -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2, 4, 8, 10 and 12 (v1.7)
-.\.venv\Scripts\python.exe -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
-.\.venv\Scripts\python.exe -I -B -c $live recover-stale-lock   # only after a crash; asks first
-.\.venv\Scripts\python.exe -I -B -c $live selftest [TASK_ID ...]   # v1.6: offline, no key, no cost; run before preflight
+& $py -I -B -c $live order            # all 30 runs, approval and attempt state
+& $py -I -B -c $live init-ledger      # once only
+& $py -I -B -c $live preflight pairs 7 plain   # every check, nothing written
+& $py -I -B -c $live run pairs 7 plain
+& $py -I -B -c $live review-ok 1      # owner sign-off after runs 1, 2, 4, 8, 10 and 12 (v1.7)
+& $py -I -B -c $live reconcile request-00002 --actual-usd 0.0213 --note "Activity page"
+& $py -I -B -c $live recover-stale-lock   # only after a crash; asks first
+& $py -I -B -c $live selftest [TASK_ID ...]   # v1.6: offline, no key, no cost; run before preflight
 ```
 
 The last two are the operator's recovery path; see "If a run stops the campaign". Neither runs automatically.
@@ -285,7 +288,7 @@ Content-filter events are a provider safety filter, not a strategy fault, and ar
 
 ```powershell
 $env:ROOTCHECK_KEY_FILE = "D:\iit\4th Year\FYP\secrets\openrouter-key.txt"   # outside the repo
-.\.venv\Scripts\python.exe -I -B -c $live run pairs 7 plain --retry-pre-model-refusal
+& $py -I -B -c $live run pairs 7 plain --retry-pre-model-refusal
 Remove-Item Env:ROOTCHECK_KEY_FILE                                              # when finished
 ```
 
@@ -297,11 +300,20 @@ Remove-Item Env:ROOTCHECK_KEY_FILE                                              
 
 **Ledger.** `.local/live/ledger.json` is the one shared campaign ledger; its ceiling follows `approved_spending_usd`. `init-ledger` carries the unresolved $0.016128 connectivity reservation from `.local/connectivity-20261210/ledger.json` as an outstanding reservation; it is never released automatically. The ledger is saved after every change, so a reservation is on disk before each provider dispatch. An open reservation found on loading (a run that ended without reconciling) is marked unknown and stops the campaign.
 
-**Retries.** There is no automatic retry. A run has at most **3 attempts** in total, and is retried only if no later run has started, on one of three grounds the operator names for the latest attempt:
+**Retries.** There is no automatic retry. A run has at most **3 attempts** in total, and is retried only if no later run has started (except an authorised environment-fault retry, below), on one of four grounds the operator names for the latest attempt:
 
 - `--retry-zero-dispatch`: the latest attempt made zero provider dispatches (no ledger reservation for it).
 - `--retry-pre-model-refusal`: every reply of the latest attempt was a retryable refusal before model work (the rows marked `--retry-pre-model-refusal` under "Provider replies").
 - `--retry-harness-fault ID` (v1.3): the latest attempt is listed under `harness_faults[ID].run_ids` in `config.json` and its `failure.json` reason equals the fault's `reason`; the current `stage_tag` equals the fault's `fixed_in_tag`; and the run has not had a harness-fault retry before. It is allowed once per run, may follow model work, and still needs a reconciled ledger and a funded run cap. The retry records `"reason": "harness_fault"` and the fault ID. Registered faults: HF-01 (run 2 attempt 1, fixed in `focused-benchmark-pilot-v1.3`) and HF-02 (run 3 attempt 1, fixed in `focused-benchmark-pilot-v1.4`) and HF-03 (run 4 attempt 1, the R04-A1 provider-error failure, fixed in `focused-benchmark-pilot-v1.5`).
+- `--retry-environment-fault` (v1.8): the latest attempt meets the common environment-fault rule (`environment_fault_rule` in `config.json`; `DECISION_RULES.md` v1.0, "Protocol amendment v1.8"), and the owner has authorised exactly this attempt with `authorise-retry`. Eligibility alone never starts a run. At most one environment-fault retry per run. It is the only route that may follow a later run. At the start, the key check must take under 1 s, or the run is refused. An environment fault is never registered or reported as a harness fault.
+
+The owner's authorisation is separate and write-once. `authorise-retry` prints the terms and the eligibility result, and writes `.local/live/retry-authorisations/<position>-a<attempt>.json` only after the owner types AUTHORISE. It is bound to the position, domain, task, condition, attempt, `retry_of`, stage tag, run cap, deadline and rule hash. It is used once: a `.used.json` marker is written after the funding check and just before the attempt lock. Run `preflight` with the same flag first:
+
+```powershell
+& $py -I -B -c $live authorise-retry POSITION                                 # owner only; asks for AUTHORISE
+& $py -I -B -c $live preflight DOMAIN TASK CONDITION --retry-environment-fault   # every check, nothing written
+& $py -I -B -c $live run DOMAIN TASK CONDITION --retry-environment-fault
+```
 
 For the first two grounds, every earlier attempt must also have been one of them. This is judged from the saved replies (`response.json`, or `provider_response` lines in `host.jsonl`), not from the recorded status, so it also works for run 1's attempts, recorded before v1.1 and v1.2. Apart from a registered harness fault, a run with any reply that had usage or choices, or a content-filter refusal, is never retried.
 
@@ -415,10 +427,10 @@ Initial implementation evidence: `.local/verification/deddbb8b2f8f44889bd6d4bdbd
 - Run export scans found no synthetic parent-secret or token-pattern leakage. Ruff check and format check passed for all 17 authored/adapted Python files; unchanged vendored sources are deliberately excluded. `uv pip check` confirmed all 71 packages compatible.
 - The original research checkout remains on `feature/rootcheck-h2-poc` at `bc261c7b6db58cc1d95a5847f7bc4cbd82b2bc08`, with no tracked changes and the previously observed 83 untracked files. No writes were directed there. This is a Git/inventory preservation check, not a byte-by-byte audit of all historical artifacts.
 
-To repeat the offline checks from this worktree with the prepared environment:
+To repeat the offline checks from this worktree with the prepared environment (`$py` as defined under "Live runs"):
 
 ```powershell
-.\.venv\Scripts\python.exe -I -B -c "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.verify import main; raise SystemExit(main())"
+& $py -I -B -c "import sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); from experiments.focused_benchmark.verify import main; raise SystemExit(main())"
 ```
 
 `acquire.py` is an explicit public-download operation, not part of offline verification. It refuses to overwrite finalized source/sample manifests. Reacquisition belongs in a fresh copy and should be compared against these pins/hashes. `execute_offline_task` provides the small prepared RLM/plain plus independent-evaluation path using scripted outputs and an explicitly shared ledger; synthetic outputs are never benchmark evidence.

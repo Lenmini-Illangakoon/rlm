@@ -157,7 +157,7 @@ def test_v1_5_changes_only_the_retry_policy_tag_and_hf_03_over_v1_4():
     hf02 = cfg["harness_faults"]["HF-02"]
     assert hf02["fixed_in_tag"] == "focused-benchmark-pilot-v1.4"
     assert cfg["harness_faults"]["HF-03"]["fixed_in_tag"] == "focused-benchmark-pilot-v1.5"
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.7"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.8"
     assert hf02["reason"] == "IncompleteRead" and hf02["attribution"] == "strongly_supported"
     assert hf02["run_ids"] == ["live-03-math-dag_first_easy_2-plain-a1-20261212T041150Z-cfd3aebd"]
     assert cfg["provider"] == {"allow_fallbacks": False, "require_parameters": True}
@@ -186,6 +186,7 @@ def test_v1_5_changes_only_the_retry_policy_tag_and_hf_03_over_v1_4():
             "request_advisory_seconds",
             "provider_error_retry",
             "not_run_positions",  # v1.7: new key.
+            "environment_fault_rule",  # v1.8: new key.
         }
     }
     # v1.3 values set back to v1.2's: the rest must hash exactly as before.
@@ -217,7 +218,7 @@ def test_live_gate_and_scanner(tmp_path):
     assert cfg["live_enabled"] is True
     assert cfg["approved_spending_usd"] == cfg["proposed_limits"]["pilot_usd"] == "18"
     assert cfg["approved_max_stage"] == 2
-    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.7"
+    assert cfg["stage_tag"] == "focused-benchmark-pilot-v1.8"
     assert cfg["review_after_runs"] == [1, 2, 4, 8, 10, 12]
     assert cfg["proposed_limits"]["run_usd"] == {"pairs": "2", "math": "4.50", "cs": "4.50"}
     with pytest.raises(PermissionError, match="not authorized"):
