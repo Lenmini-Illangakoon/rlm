@@ -1,0 +1,42 @@
+{
+  "exposure_threshold": { "numerator": 1, "denominator": 4 },
+  "sample_size_cap": 10,
+  "sampling": {
+    "method": "random.Random(seed).sample(sorted_indices, size)",
+    "seed": 20261225
+  },
+  "index_convention": "zero_based_position_in_applicable_records",
+  "hold_condition": { "a": "YES", "b": "YES", "c": "UNCHECKED", "d": "YES" },
+  "holds_per_run": 1,
+  "risks_per_message": 3,
+  "message_limit_tokens": 600,
+  "tokenizer": {
+    "package": "tiktoken",
+    "version": "0.12.0",
+    "encoding": "o200k_base",
+    "cache_file": "fb374d419588a4632f3f557e76b4b70aebbca790",
+    "cache_directory": ".local/tokenizer"
+  },
+  "recognised_libraries": [
+    "builtins",
+    "re",
+    "datetime",
+    "collections",
+    "json",
+    "sys",
+    "typing",
+    "dataclasses",
+    "copy",
+    "math",
+    "textwrap"
+  ],
+  "recognised_harness_calls": ["llm_query", "SHOW_VARS"],
+  "shadow_replay": false,
+  "simulated_resources": {
+    "time_seconds": { "limit": 1800, "used": 600, "reserve": 300 },
+    "cost_usd": { "limit": 2.00, "used": 0.80, "reserve": 0.40 },
+    "total_tokens": { "limit": 1000000, "used": 300000, "reserve": 100000 },
+    "requests": { "limit": 1200, "used": 20, "reserve": 2 },
+    "root_iterations": { "limit": 30, "used": 6, "reserve": 1 }
+  }
+}

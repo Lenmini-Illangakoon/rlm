@@ -1,0 +1,28 @@
+{
+  "inputs": [
+    {
+      "id": "R02-A2",
+      "kind": "recorded_trace",
+      "path": ".local/evidence/R02-S1-PAIRS-7-RLM-A2/trace.jsonl",
+      "sha256": "d77d391353a28238872a31ef39b4c6ee21db17009d194794800ddab0051c395c"
+    },
+    {
+      "id": "R06-A2",
+      "kind": "recorded_trace",
+      "path": ".local/evidence/R06-S1-CS-HM_easy_50-RLM-A2/trace.jsonl",
+      "sha256": "7284faaa15cc10e413c4c1df57c938c3480b280d048598b33504f92774c0935f"
+    },
+    {
+      "id": "R12",
+      "kind": "recorded_trace",
+      "path": ".local/evidence/R12-S2-CS-HM_easy_21-RLM/trace.jsonl",
+      "sha256": "8dde104834974594da87ca0d08f2feb5a148f746065f11989e9ae28f4da0ef87"
+    },
+    {
+      "id": "tokenizer",
+      "kind": "tokenizer",
+      "path": ".local/tokenizer/fb374d419588a4632f3f557e76b4b70aebbca790",
+      "sha256": "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
+    }
+  ]
+}
