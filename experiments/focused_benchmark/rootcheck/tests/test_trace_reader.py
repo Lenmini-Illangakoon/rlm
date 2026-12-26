@@ -11,7 +11,16 @@ import socket
 
 import pytest
 
-from experiments.focused_benchmark.rootcheck import models, trace_reader
+from experiments.focused_benchmark.rootcheck import (
+    bindings,
+    ledger,
+    models,
+    names,
+    program,
+    search,
+    trace_reader,
+    versions,
+)
 from experiments.focused_benchmark.rootcheck.models import CheckStatus, load_policy
 from experiments.focused_benchmark.rootcheck.trace_reader import (
     MANIFEST_PATH,
@@ -240,7 +249,11 @@ def test_recorded_tokenizer_verifies():
     assert TraceReader().tokenizer_directory("tokenizer").name == "tokenizer"
 
 
-@pytest.mark.parametrize("module", [models, trace_reader], ids=lambda module: module.__name__)
+@pytest.mark.parametrize(
+    "module",
+    [bindings, ledger, models, names, program, search, trace_reader, versions],
+    ids=lambda module: module.__name__,
+)
 def test_code_contains_no_evidence_identity(module):
     source = open(module.__file__, encoding="utf-8").read()
     for entry in json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["inputs"]:

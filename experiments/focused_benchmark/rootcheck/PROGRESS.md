@@ -8,26 +8,35 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | Step | Scope | State |
 |---|---|---|
 | 0 | Preflight | Passed on 25 December 2026, no mismatches |
-| 1 | Models, settings and trace reader | Built and tested, awaiting owner review |
-| 2 | Evidence ledger | Not started |
+| 1 | Models, settings and trace reader | Accepted by the owner |
+| 2 | Evidence ledger and versions | Accepted provisionally by the owner, skipped revision numbers included |
+| 2a | Supported code, in-place changes and aliases, search completeness | Accepted provisionally. Closing items done, awaiting owner review |
 
 ## Interpretations
 
-Owner rulings made after Step 0. They settle points the records leave open and change no frozen value.
+Owner rulings made after Steps 0 and 1. They settle points the records leave open and change no frozen value.
 
 | Topic | Ruling | Source |
 |---|---|---|
 | Iteration reserve | The current turn counts as used, so a turn must remain after it. | v3.3 §6.4 |
 | Combined plan | Add the per-risk reserves for time, cost, tokens and requests. Keep the iteration reserve at 1, because one hold means one message and one further turn. | Phase 0 §6 |
-| Closing sentence | Use the Phase 0 text exactly. | Phase 0 §7 |
+| Closing sentence | Use the Phase 0 text exactly. Keep it as a constant in `decide.py`, with a test that it matches. | Phase 0 §7 |
+| Fit failures | Use `message_too_long` only when the top risk alone exceeds the message limit. Use `NO_CONFIRMED_FIT` for other combined-fit failures. | Phase 0 §7, v3.3 §6.6 |
+| Simulated iterations | The simulated 6 iterations include the current turn. | Phase 0 §8 |
+| Three-risk cost | Step 8 adds a unit test for the three-risk plan that needs exactly the remaining $1.20. | Phase 0 §6, §8 |
 | Sampling | Use zero-based positions. Feedback also shows each record's identifying details. | Phase 0 §8 |
 | Later check in the same turn | D is `NO` with the reason logged. C keeps its state at capture. | v3.3 §6.4, §3.1 |
 | Unrecognised helper calls | `llm_query_batched`, `rlm_query` and `rlm_query_batched` are not recognised. If their results affect a required assessment, the result is `INDETERMINATE`. Never treat an opaque or error result as verified or risk-free. | Phase 0 §8, §2.2 |
+| Conditional append (26 December 2026) | Support `if condition:` with no else or elif when the condition and body use only supported operations. Reason: §2.1 covers "only the forms needed by R02-A2", and this form combines two listed patterns. Statement order and branch semantics are kept, so what follows the `if` does not depend on it. The condition's inputs are control dependencies of what the body changes. An unresolved branch outcome, input version or execution gives `INDETERMINATE`. General control flow stays out of scope. | Owner interpretation of Phase 0 §2.1. v3.3 §6.1 |
+| Proven alias (26 December 2026) | After `y = x`, a supported change to `x` also gives `y` a new version. Any other possible alias stays `INDETERMINATE`. | Phase 0 §2.1, v3.3 §3.5 |
+| Appends (26 December 2026) | An evidenced append gives a settled new version. | Phase 0 §2.1 |
+| Subscript writes (26 December 2026) | `x[k] = v` is unsupported. This replaces the Step 2a request, item 2. Only `answer["content"]` and `answer["ready"]` stay supported, as the final submission. | Phase 0 §2.1 |
+| Key scans (26 December 2026) | Scan output with the pattern `sk-o[r]-`, so a scan cannot match its own command. Print nothing when the count is above 0. | Owner ruling |
 | Ledger (Step 2) | Store node, parent and depth for each event. Analyse only root blocks. Confirm a real child run by `node_start`, not by the route label. | Owner ruling |
 
 ## Step 1: models, settings and trace reader
 
-- **Base revision:** `1bc931b`, tag `focused-benchmark-pilot-v1.8`. Nothing is committed.
+- **Base revision:** `1bc931b`, tag `focused-benchmark-pilot-v1.8`. Committed by the owner as `b22eeb9`.
 - **Sources:** Phase 0 §1.1, §1.3, §3–§8. v3.3 §3.4–§3.6, §6.3, §6.6. Skill §3, §5, §6.
 
 | File | Content |
@@ -59,6 +68,151 @@ Owner rulings made after Step 0. They settle points the records leave open and c
 
 - The recorded traces were verified and parsed as JSON lines. Event types, order and fields are Step 2 work.
 - The manifest accepts recorded traces and the tokenizer only. Constructed cases need their own input kind in Step 9.
-- The closing sentence belongs to Phase 0 §7, so it is not in `settings.json`. Step 8 must place it.
+- The closing sentence belongs to Phase 0 §7, so it is not in `settings.json`. Step 8 places it.
 
-**Next gate:** owner review of Step 1, then Step 2.
+## Step 2: evidence ledger and versions
+
+- **Base revision:** `b22eeb9`.
+- **Sources:** Phase 0 §2.2, §2.4, §2.5, §2.7. v3.3 §3.1 to §3.6. `observation.py`, `rlm.py` 420 to 549, `local_repl.py` 47 to 53 and 530 to 604.
+
+| File | Content |
+|---|---|
+| `ledger.py` | Events, nodes, turns, blocks, proposals, versions and the frozen prefix |
+| `bindings.py` | Assignment targets and in-place changes found in block source text |
+| `tests/` | `made_up_trace.py` (event writer) and `test_ledger.py` |
+
+**Behaviour to know**
+
+- `Event.raw` is the read-only recorded evidence. All other ledger values are derived.
+- Observed turns count from 1. The native loop counts from 0. Each turn stores both.
+- A prefix is rebuilt from the events up to the capture, so later evidence cannot take part.
+- Revision numbers follow source order. A skipped number is an assignment whose execution is not evidenced. This keeps identifiers equal before and after later evidence arrives.
+- `NO_RECORDED_CHANGE` is weaker than proof. Function bodies, call effects and real aliases are not inspected yet.
+- Possible aliases are over-reported on purpose. Step 2a may rule some out.
+
+**Native behaviour the ledger relies on**
+
+| Fact | Source |
+|---|---|
+| A failed block's rebindings never reach the REPL. In-place changes and captures do. | `local_repl.py` 576 to 603 |
+| Names starting with `_` are dropped after a block. `context` and `history` are restored. | `local_repl.py` 582, 556 to 559 |
+| `del` does not remove a name for later blocks. | `local_repl.py` 581 to 583 |
+| Each block runs in a new namespace, so a function keeps the global values of the block that defined it. Step 2a and Question A must respect this. | `local_repl.py` 577 to 578 |
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 221 passed, 0 failed, 0 skipped |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Gaps in the recorded traces**
+
+- Host events have no event ID, node, action or slot, and all follow the worker events in the file. They are kept apart and never ordered against the run.
+- No other gap was found.
+
+**Limitations**
+
+- No recorded trace contains a child run, a default answer or a replacement dictionary. Only made-up traces test them.
+- At a live CP5 the current turn has no `iteration_selection` yet. Step 10 must pass that turn in explicitly, after the native limit check.
+
+## Step 2a: code reading
+
+- **Base revision:** `b22eeb9`, with Step 2 uncommitted.
+- **Sources:** Phase 0 §2.1, §2.2, §2.5 and §8 (recognised calls). `local_repl.py` 530 to 604, `rlm.py` 475 to 480.
+
+**Code facts confirmed by the owner**
+
+| Fact | Source |
+|---|---|
+| Each block runs in a fresh combined copy of globals and locals. A function keeps the globals of its defining block. In-place changes to shared objects stay visible. | `local_repl.py` 577 to 578 |
+| A failed block's new bindings never persist, even those before the error. Its in-place changes and captures do. | `local_repl.py` 576 to 603 |
+| `del` does not remove a name. | `local_repl.py` 580 to 583 |
+| Names starting with `_` and scaffold names never persist. | `local_repl.py` 530 to 561, 582 |
+| A failed block's capture can still be selected natively, so the ledger mirrors it. | `rlm.py` 475 to 480 |
+
+| File | Content |
+|---|---|
+| `names.py` | What a name can mean, definitions with their returns, call resolution from the settings |
+| `bindings.py` | Reads one block or function body. Names the §2.1 patterns and every unsupported form |
+| `program.py` | Function bodies, reachable definitions and what a call may change |
+| `versions.py` | Versions, aliases and unresolved changes, tracked per object |
+| `search.py` | Search completeness and its gap reasons |
+| `ledger.py` | Connects the above. `build_ledger` now also takes the policy |
+| `tests/` | `test_versions.py`, `test_search.py`, with changes to `test_ledger.py` and `test_trace_reader.py` |
+
+**Behaviour to know**
+
+- A supported in-place change gets a revision only when its execution is evidenced. Evidence is an unconditional statement in a completed block or before the capture, a loop over a list observed to be non-empty, or observed growth that only one statement can explain.
+- Only `b = a` proves an alias. `a = b = value`, containers, loop items, saved methods, defaults and closures are possible aliases, and give `INDETERMINATE` if the object changes.
+- No statement in a failed block is taken as run, except those before a recorded capture. A block that could not compile ran nothing.
+- An unsupported form affects only the results it produces or governs. It does not make the search incomplete.
+- `complete` describes visibility. It never means verified or risk-free.
+- Four Step 2 tests changed. The table under "Closing Step 2a" compares them.
+
+**Recorded traces, at the proposal**
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Search complete | Yes | Yes | Yes |
+| Search gaps | 0 | 0 | 0 |
+| Function definitions | 8 | 105 | 96 |
+| Class definitions | 0 | 30 | 18 |
+| Result names `INDETERMINATE` | 11 of 37 (17 before the ruling) | 22 of 27 | 13 of 19 |
+
+Import, function and class names are not counted as results.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 438 passed, 0 failed, 0 skipped (383 before closing) |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations**
+
+- `resolve` settles one name at its current version. It does not check the inputs of that version. After `x = sorted(x)`, uncertainty about the earlier `x` is not shown. Step 3 must check inputs at the revision that was read.
+- Lists built in the submitting block have no later snapshot inside the prefix, so their loop changes can stay unproven.
+- A list that is filled and then rebound from itself in one block, such as `x = sorted(x)`, never shows its earlier content. In R02-A2 one conditional append behind the answer is unproven for this reason. Deriving it from the later value is Step 3 work (Phase 0 §2.4).
+- A `try … continue` skip records no control dependency.
+- `defaultdict` contents are not observed. Deriving them is Step 3 work (Phase 0 §2.4).
+- Search gap details can name trace content, so they stay private.
+
+### Closing Step 2a (26 December 2026)
+
+**Conditional changes**
+
+- A version stores `controls` (names the conditions read) and `control_calls` (definitions they call). The `if … continue` filter records them too, for everything after it.
+- A branch is shown to have run when the list grew and nothing else in the block could have changed it. It is shown not to have run when the list kept its length under the same rule. The second case is stored as a `SkippedChange`, because the unchanged content still depends on the condition.
+- `CONTROL_UNRESOLVED` marks a change whose condition read an unsettled input.
+- A statement that must come before an evidenced one is evidenced too.
+
+**Function globals**
+
+- One fault was found and fixed. `resolve_global` used the last value in the defining block, so a rebinding after the call was reported as what the function saw. It now takes the call and resolves names at that point.
+- A call in a loop that later changes the global gives `INDETERMINATE`.
+
+**The four changed Step 2 tests**
+
+| Test | Old expectation | New expectation | Justification | Direction |
+|---|---|---|---|---|
+| `test_in_place_change_is_unresolved_not_a_new_revision`, now `test_unsupported_in_place_…` | `x.append(2)` and `x[0] = 2` give `INDETERMINATE` with `MUTATED_UNRESOLVED` at revision 1 | `x[0] = 2` is back with its old expectation. `x.append(2)` settles at revision 2, tested in `test_supported_change_makes_a_revision`. `x.extend([2])` and `x.sort()` were added | Phase 0 §2.1 (append) | **Looser** for the append, accepted by the owner. Same for the subscript write |
+| `test_reassignment_after_a_change_starts_clean` | Revision 2, settled | Revision 3, settled | Phase 0 §2.1 and §2.5. The append is now revision 2 | Same. Only the number changed |
+| `test_unknown_alias_is_indeterminate` with `y = x`, now two tests named `test_proven_alias_…` | After `y = x`, both changes to `x` give `y` exactly `{POSSIBLE_ALIAS}` | An append settles `y` at revision 2. `x += [2]` still gives exactly `{POSSIBLE_ALIAS}`. `test_unknown_alias_is_indeterminate` now covers `x or other`, a list item, a dict item and a function return, each with exact reasons | Phase 0 §2.1 (direct binding), v3.3 §3.5 | **Looser** for the append, accepted by the owner |
+| `test_missing_result_is_a_gap_and_proves_no_new_names` | Exactly `{NO_ROOT_PRODUCER}` | Exactly `{EXECUTION_UNKNOWN}`, and no version of `x` | v3.3 §6.1 item 2 (an observed output or an unambiguous executed path) | Result same, `INDETERMINATE`, with a more specific reason. The version check is new |
+
+Two assertions had been weakened from `==` to `in`. Both use `==` again.
+
+**Subscript writes in the evidence**
+
+| Input | Writes to `answer` | Other writes |
+|---|---|---|
+| R02-A2 | 2 | 0 |
+| R06-A2 | 2 | 46, all inside function bodies |
+| R12 | 2 | 25, all inside function bodies |
+
+No Phase 0 §9 case specifies another subscript write. The code for T04, T19, T20a and T20b is not written yet, so its fixtures must avoid the form.
+
+**Next gate:** owner review, then Step 3.
