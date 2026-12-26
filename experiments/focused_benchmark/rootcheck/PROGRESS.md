@@ -11,7 +11,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 1 | Models, settings and trace reader | Accepted by the owner |
 | 2 | Evidence ledger and versions | Accepted provisionally by the owner, skipped revision numbers included |
 | 2a | Supported code, in-place changes and aliases, search completeness | Closed by the owner on 26 December 2026 |
-| 3 | Candidates, provisional rows and fallback attribution | Accepted provisionally on 26 December 2026. Closing items done, awaiting owner review |
+| 3 | Candidates, provisional rows and fallback attribution | Accepted by the owner with its documented limitations, 26 December 2026 |
+| 4a | Unobserved-value derivation and possible reuse | Accepted provisionally. §2.6 rulings of 26 December 2026 applied, awaiting owner review |
 
 ## Interpretations
 
@@ -305,4 +306,85 @@ A failed block that starts with `x = []` and then changes `x` no longer casts do
 | `test_anything_else_is_named_as_unsupported`, function call | One-line function | Two-statement function | Helper ruling |
 | `test_loss_through_a_skipping_try_is_indeterminate`, now `test_skip_that_can_be_rebuilt_is_pending` | `ALIGNMENT_LOSS` | Exactly "pending Step 4 derivation" | Record skip ruling. Still `INDETERMINATE` |
 
-**Next gate:** owner review, then Step 4.
+Committed by the owner as `d80eb97`.
+
+## Step 4a: derivation and possible reuse
+
+- **Base revision:** `d80eb97`. The three review records matched their full SHA-256 hashes.
+- **Sources:** Phase 0 §2.1, §2.3, §2.4, §2.6 and §8. v3.3 §6.1 and §6.2. `observation.py` 18 to 32, `rlm/utils/parsing.py` 25 to 107, `local_repl.py` 576 to 603.
+- **Owner instruction (26 December 2026):** do not widen the supported Python scope. Scratch scripts and trace-derived output go only in `.local/rootcheck`.
+
+| File | Content |
+|---|---|
+| `evaluator.py` | Restricted evaluator: a closed list of §2.1 operations and recognised library calls |
+| `derivation.py` | Reads the blocks in order, derives values, compares them with snapshots and records inputs and evidence IDs |
+| `reuse.py` | Possible reuse for answers typed as literals |
+| `candidates.py`, `alignment.py` | Settle items left pending by Step 3 when a derivation is supplied. New status `SKIPPED` |
+| `bindings.py` | Keeps each block's parsed tree |
+| `tests/` | `test_derivation.py`, `test_reuse.py`, with small additions to `made_up_trace.py` and `test_trace_reader.py` |
+
+**Behaviour to know**
+
+- Recorded code is never executed or compiled. Unsupported syntax, files, network, clock and random calls are refused. A block stops after 5,000,000 steps.
+- The classifier is never replayed, because shadow replay is off. Its category stays unknown until a snapshot shows it.
+- A statement that cannot be evaluated makes unknown everything the ledger says it could touch.
+- Every value is compared with the next snapshot that shows it. A disagreement makes that object, and all that was derived from it, `INDETERMINATE`. An attribution row on such an object gets `DERIVATION_DISAGREES`.
+- The observer stores tuples as lists and drops dictionary keys that are not text. A visible list keeps an open type, and a visible dictionary is never taken as complete.
+- The order of a set is never assumed.
+- A skip is known only when the derivation names each skipped record and accounts for every missing one. The status is then `SKIPPED` with the positions.
+- `extract_candidates(prefix)` still reports "pending Step 4 derivation". With a derivation it reports the settled result or `DERIVATION_UNRESOLVED`.
+- Reuse searches earlier responses and earlier output as the prompt showed it, at most 20,000 characters per block. Nothing from the submitting turn is searched, its earlier blocks included.
+
+**Owner rulings on §2.6 (26 December 2026)**
+
+- "Typed by hand" means the answer is made only of constants written in the submitting response.
+- A recognised wrapper is one plain identifier followed by `=` at the start of the text, directly before a JSON object or list. Dots, brackets and other code are not recognised, and neither is a wrapper lower down in the text.
+- Field matching covers both answer formats. The fields of a JSON answer are the values inside it. The fields of a plain-text answer are its non-empty lines and the values after its labels.
+- A field matches a value inside earlier printed JSON, a whole printed line, or what follows a printed label. Only complete fields match. True, false, null (also printed as `None`) and empty text are ignored.
+- Each match keeps the event ID of its output. It is possible reuse only and shows no dependency or verification.
+
+**Field extraction, checked before the change**
+
+- A plain-text answer was already split into lines. A labelled line gave only its value, a single line without a label gave no field, and true, false and null were not ignored. All three now follow the ruling.
+- This was not why R12 shows no computed field. Its answer is JSON and gives 48 fields. None is a complete field of its 7 earlier outputs, 5 of them non-empty. The count is still 0 after the change, and by the owner's instruction nothing was adjusted further.
+- The wrapper ruling lowered the R06-A2 count from 241 to 149. Four earlier outputs hold a wrapped document below their first line, which is no longer read as JSON. All 48 fields still match, in 4 outputs instead of 8.
+
+**Disclosure on the Step 3 count.** A later search of v3.3 for another term displayed the line that gives its own figure of 306 of 787 attributed to the fallback. The Step 3 count had already been computed and reported by then, and it was not changed afterwards.
+
+**Recorded traces, at the proposal**
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Values derived | 34 | 10 | 11 |
+| Checked, agrees | 13 | 6 | 6 |
+| Checked, disagrees | 0 | 0 | 0 |
+| Derived, no visible value for that version | 21 | 4 | 5 |
+| Not derived, `INDETERMINATE` | 0 | 8 | 1 |
+| Derived answer text against the recorded write | Agrees | Not derived | Agrees |
+| Step 3 pending items, resolved and still pending | 0 and 0 | 0 and 0 | 0 and 0 |
+| Reuse status | `NOT_TYPED` | `POSSIBLE_REUSE` | `POSSIBLE_REUSE` |
+| `OUTPUT_TEXT` | 0 | 0 | 0 |
+| `OUTPUT_JSON` | 0 | 3 | 0 |
+| `COMPUTED_FIELD` | 0 | 149, for 48 fields in 4 outputs | 0 |
+| `MODEL_RESPONSE` | 0 | 0 | 1 |
+
+Two of the eight R06-A2 values agree in their visible part only. In R02-A2, 8 derived values settle changes that the ledger alone could not show. Step 4b can use them.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 723 passed, 0 failed, 0 skipped (598 before Step 4a) |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations**
+
+- A classifier call inside a `try` leaves the skip unresolved, because an error inside the classifier cannot be excluded.
+- One unsupported line inside a loop makes the whole loop unresolved.
+- Skips are identified only for a loop at the top level of a block.
+- Dictionaries printed in Python form are not JSON, so they are not matched.
+- JSON after a wrapper lower down in an output is not read, so reuse from it can be missed.
+- Short fields can match by coincidence. A match is only a possible source.
+
+**Next gate:** owner review, then Step 4b (Question A).

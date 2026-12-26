@@ -191,6 +191,7 @@ class Scope(Namespace):
     closures: dict[str, dict[str, Meanings]] = field(default_factory=dict)
     declared: set[str] = field(default_factory=set)  # global or nonlocal here
     answer_escapes: bool = False
+    tree: ast.Module | None = field(default=None, repr=False)  # the parsed block, never run
 
 
 def loaded_names(*nodes: ast.AST | None) -> tuple[str, ...]:
@@ -1256,6 +1257,7 @@ def read_block(
         collector.visit(statement)
     scope = collector.scope
     scope.answer_escapes = answer_escapes(tree, scope.sites)
+    scope.tree = tree
     return scope
 
 

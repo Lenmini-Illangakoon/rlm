@@ -9,9 +9,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import cached_property
+from typing import Any
 
 from .alignment import Alignment, AlignmentStatus, align_items, align_lines, part_of
 from .bindings import Container, IterationForm, SiteKind
+from .derivation import Deriver
+from .evaluator import Unknown, holds
 from .ledger import ProposalPrefix
 from .lineage import InputKind, Lineage, Reading, Source, Trace
 from .models import ResultVersion
@@ -59,6 +62,8 @@ class AttributionStatus(StrEnum):
 
 class AttributionReason(StrEnum):
     PENDING_DERIVATION = "pending Step 4 derivation"  # P0 §2.4
+    DERIVATION_UNRESOLVED = "DERIVATION_UNRESOLVED"  # derivation ran and could not settle it
+    DERIVATION_DISAGREES = "DERIVATION_DISAGREES"  # a snapshot contradicts the derived value
     UNSETTLED_VERSION = "UNSETTLED_VERSION"  # the result itself
     UNSETTLED_INPUT = "UNSETTLED_INPUT"  # something it was built from
     SEVERAL_PRODUCERS = "SEVERAL_PRODUCERS"
@@ -71,7 +76,6 @@ class AttributionReason(StrEnum):
 ALIGNMENT_REASONS = {
     AlignmentStatus.LOSS: AttributionReason.ALIGNMENT_LOSS,
     AlignmentStatus.UNRESOLVED: AttributionReason.ALIGNMENT_UNRESOLVED,
-    AlignmentStatus.PENDING: AttributionReason.PENDING_DERIVATION,
 }
 
 
@@ -171,8 +175,8 @@ def structure_problems(definition: Definition, node: ast.AST) -> list[CandidateR
 
 
 class Extractor:
-    def __init__(self, prefix: ProposalPrefix):
-        self.prefix, self.ledger = prefix, prefix.ledger
+    def __init__(self, prefix: ProposalPrefix, deriver: Deriver | None = None):
+        self.prefix, self.ledger, self.deriver = prefix, prefix.ledger, deriver
         self.lineage = Lineage(prefix.ledger)
         self.catalogue = self.ledger.program.catalogue
         self.search = search_window(self.ledger)
@@ -237,6 +241,22 @@ class Extractor:
             return None
         trace = self.lineage.trace(self.lineage.inputs(last))
         return None if UNKNOWN_CODE & set(trace.reasons) else trace
+
+    def known(self, object_id: str, limit: tuple[int, int]) -> Any | None:
+        """The recorded value at one revision, or else the derived one."""
+        found = self.lineage.observed(object_id, limit)
+        if found is None and self.deriver is not None:
+            return self.deriver.value(object_id, limit)
+        return found
+
+    @property
+    def pending(self) -> AttributionReason:
+        """Why a value is missing: derivation has not run yet, or it ran and failed."""
+        waiting, failed = (
+            AttributionReason.PENDING_DERIVATION,
+            AttributionReason.DERIVATION_UNRESOLVED,
+        )
+        return waiting if self.deriver is None else failed
 
     def current(self, object_id: str) -> bool:
         """Whether a name still points to the object when the answer is captured."""
@@ -396,6 +416,11 @@ class CandidateResults:
 
         steps = self.alignment(object_id, limit, path)
         reasons |= {ALIGNMENT_REASONS[s.status] for s in steps if s.status in ALIGNMENT_REASONS}
+        if any(step.status is AlignmentStatus.PENDING for step in steps):
+            reasons.add(self.extractor.pending)
+        deriver = self.extractor.deriver
+        if deriver is not None and not deriver.agrees(object_id):
+            reasons.add(AttributionReason.DERIVATION_DISAGREES)
 
         values = self.values(object_id, makers, limit, path, reasons)
         version = self.lineage.latest(object_id, limit)
@@ -455,20 +480,20 @@ class CandidateResults:
         if path is None:
             return None
         repeated = not any(s.in_place for s in makers) and any(s.site.at.in_loop for s in makers)
-        observed = self.lineage.observed(object_id, limit)
+        observed = self.extractor.known(object_id, limit)
         if observed is None or repeated:  # a loop variable only shows its last value
-            reasons.add(AttributionReason.PENDING_DERIVATION)
+            reasons.add(self.extractor.pending)
             return None
         items = observed if any(source.in_place for source in makers) else (observed,)
         try:
             values = [part_of(item, path) for item in items]
         except (LookupError, TypeError):
-            reasons.add(AttributionReason.PENDING_DERIVATION)
+            reasons.add(self.extractor.pending)
             return None
         if any(value not in self.texts for value in values if isinstance(value, str)):
             reasons.add(AttributionReason.VALUE_NOT_RETURNED)
         if not all(isinstance(value, str) for value in values):
-            reasons.add(AttributionReason.PENDING_DERIVATION)
+            reasons.add(self.extractor.pending)
             return None
         return values
 
@@ -514,9 +539,10 @@ class CandidateResults:
         reading = self.lineage.read(loop, iterates.name, InputKind.DATA)
         if len(reading.object_ids) != 1:
             return unresolved, None
-        source = self.lineage.observed(reading.object_ids[0], reading.limit)
-        items = self.lineage.observed(object_id, limit)
-        if source is None or not isinstance(items, tuple):
+        source = self.extractor.known(reading.object_ids[0], reading.limit)
+        items = self.extractor.known(object_id, limit)
+        partial = holds([source, items], Unknown)
+        if source is None or partial or not isinstance(items, tuple):
             return Alignment(AlignmentStatus.PENDING), reading
         if iterates.form is IterationForm.TEXT_LINES or self.cut_from_text(reading):
             lines = source.splitlines() if isinstance(source, str) else source
@@ -549,7 +575,19 @@ class CandidateResults:
         controls = [r for r in self.lineage.inputs(store) if r.kind is not InputKind.DATA]
         if not skip.rebuildable or self.lineage.trace(controls).reasons:
             return step
-        return replace(step, status=AlignmentStatus.PENDING)
+        return self.rebuilt(replace(step, status=AlignmentStatus.PENDING), store, loop)
+
+    def rebuilt(self, step: Alignment, store: Source, loop: Source) -> Alignment:
+        """Name the skipped records when the derivation accounts for every missing one."""
+        deriver, at = self.extractor.deriver, store.site.at
+        found = deriver and deriver.loop(store.block_id, at.statement, store.site.name)
+        if not found or len(loop.site.at.path) != 1 or len(found.stored) != step.outputs:
+            return step
+        missing = set(range(found.records)) - set(found.stored)
+        filtered = self.is_filtered(store, loop)
+        if not found.skipped or not (filtered or missing <= set(found.skipped)):
+            return step
+        return replace(step, status=AlignmentStatus.SKIPPED, skipped=found.skipped)
 
     def loop_targets(self, store: Source) -> list[Source]:
         path = store.site.at.path
@@ -592,6 +630,9 @@ class CandidateResults:
         return found
 
 
-def extract_candidates(prefix: ProposalPrefix) -> Extraction:
-    """Candidates and provisional attribution for one proposal, from its frozen prefix only."""
-    return Extractor(prefix).extract()
+def extract_candidates(prefix: ProposalPrefix, deriver: Deriver | None = None) -> Extraction:
+    """Candidates and provisional attribution for one proposal, from its frozen prefix only.
+
+    Without a deriver, values that the observer did not record are left pending.
+    """
+    return Extractor(prefix, deriver).extract()

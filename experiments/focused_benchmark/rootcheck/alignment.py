@@ -11,6 +11,7 @@ class AlignmentStatus(StrEnum):
     FILTER = "FILTER"  # an explicit condition drops records on purpose, so counts may differ
     LOSS = "LOSS"  # records are missing and nothing explains it
     UNRESOLVED = "UNRESOLVED"
+    SKIPPED = "SKIPPED"  # exceptions dropped records, and each one is identified
     PENDING = "PENDING"  # needs a value the observer did not record (P0 §2.4)
 
 
@@ -20,6 +21,7 @@ class Alignment:
     records: int | None = None
     outputs: int | None = None
     set_aside: int = 0  # headers, instructions and blank lines
+    skipped: tuple[int, ...] = ()  # positions of the records an exception dropped
 
 
 def field_texts(item: Any) -> list[str]:

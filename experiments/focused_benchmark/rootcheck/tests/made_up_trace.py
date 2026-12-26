@@ -36,13 +36,15 @@ class MadeUpTrace:
         self.rows.append({"source": "worker", "event": event})
         return event["event_id"]
 
-    def result(self, start, phase="execution", stderr="", final_answer=None, node="root", **new):
+    def result(
+        self, start, phase="execution", stderr="", final_answer=None, node="root", stdout="", **new
+    ):
         self.locals.update(new)
         return self.emit(
             "python_result",
             node=node,
             action=start,
-            stdout="",
+            stdout=stdout,
             stderr=stderr,
             phase=phase,
             execution_time=0.0,
@@ -57,14 +59,15 @@ class MadeUpTrace:
     def capture(self, start, content, **data):
         return self.emit("candidate_capture", action=start, content=content, **data)
 
-    def block(self, code, captures=(), stderr="", **new):
+    def block(self, code, captures=(), stderr="", stdout="", **new):
         """Run one root block. Each capture is one truthy ready write."""
         start = self.emit("python_start", code=code, phase="execution")
         for content in captures:
             self.write(start, "content", content)
             self.write(start, "ready", True)
             self.capture(start, content)
-        self.result(start, stderr=stderr, final_answer=captures[-1] if captures else None, **new)
+        final = captures[-1] if captures else None
+        self.result(start, stderr=stderr, stdout=stdout, final_answer=final, **new)
         self.blocks_in_turn += 1
         return start
 
