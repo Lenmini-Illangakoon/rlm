@@ -479,7 +479,7 @@ def test_proven_alias_of_an_unsupported_change_is_indeterminate(trace):
         ("y = x or other", set()),
         ("box = [x]\ny = box[0]", set()),
         ("box = {'k': x}\ny = box.get('k', [])", set()),
-        ("def same(v):\n    return v\ny = same(x)", {ChangeReason.UNSUPPORTED_OPERATION}),
+        ("def same(v):\n    return v\ny = same(x)", set()),
     ],
     ids=["either-of-two", "list-item", "dict-item", "function-return"],
 )

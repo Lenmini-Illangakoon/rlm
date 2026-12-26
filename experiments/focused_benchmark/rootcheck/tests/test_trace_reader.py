@@ -12,8 +12,12 @@ import socket
 import pytest
 
 from experiments.focused_benchmark.rootcheck import (
+    alignment,
     bindings,
+    candidates,
+    helpers,
     ledger,
+    lineage,
     models,
     names,
     program,
@@ -251,7 +255,20 @@ def test_recorded_tokenizer_verifies():
 
 @pytest.mark.parametrize(
     "module",
-    [bindings, ledger, models, names, program, search, trace_reader, versions],
+    [
+        alignment,
+        bindings,
+        candidates,
+        helpers,
+        ledger,
+        lineage,
+        models,
+        names,
+        program,
+        search,
+        trace_reader,
+        versions,
+    ],
     ids=lambda module: module.__name__,
 )
 def test_code_contains_no_evidence_identity(module):

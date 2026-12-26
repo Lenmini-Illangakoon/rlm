@@ -4,7 +4,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from .bindings import (
-    MUTATING_METHODS,
     Call,
     Scope,
     Sharing,
@@ -17,12 +16,16 @@ from .bindings import (
 from .models import Policy
 from .names import (
     KNOWN_CALLS,
+    MUTATING_METHODS,
+    OPAQUE,
+    VALUE,
     CallKind,
     Catalogue,
     Definition,
     DefinitionKind,
     Meanings,
     Target,
+    free_names,
 )
 
 # Known built-ins that change an argument.
@@ -54,8 +57,10 @@ class Program:
         self.blocks: dict[str, Scope] = {}
         self.bodies: dict[str, Scope] = {}
 
-    def add_block(self, block_id: str, code: str, env: dict[str, Meanings]) -> Scope:
-        self.blocks[block_id] = read_block(code, block_id, self.catalogue, env)
+    def add_block(
+        self, block_id: str, code: str, env: dict[str, Meanings], established: set[str]
+    ) -> Scope:
+        self.blocks[block_id] = read_block(code, block_id, self.catalogue, env, established)
         self.bodies.clear()  # a new class can add targets to a method call in an old body
         return self.blocks[block_id]
 
@@ -168,6 +173,17 @@ class Program:
         inner = self.local_names(definition_id) | self.enclosing_names(definition_id)
         block_id = self.catalogue.definitions[definition_id].block_id
         return {(block_id, name) for name in names if name not in inner}
+
+    def global_reads(self, definition_ids: Iterable[str]) -> set[tuple[str, str]]:
+        """Data names these functions could read from their defining blocks."""
+        found = set()
+        for item in self.functions(definition_ids):
+            node, env = self.catalogue.nodes[item], self.body(item).env
+            body = node.body if isinstance(node.body, list) else [node.body]
+            names = {name for statement in body for name in free_names(statement)}
+            data = {n for n in names if self.catalogue.lookup(n, env) <= VALUE | OPAQUE}
+            found |= self.outer_names(item, data)
+        return found
 
     def own_objects(self, definition_id: str) -> dict[str, int | None]:
         """Local names that only ever hold new objects, with the depth of any outside object."""

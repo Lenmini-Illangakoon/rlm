@@ -6,9 +6,11 @@ meanings when its binding is conditional. An unknown meaning is never guessed.
 
 import ast
 import builtins
+import datetime
 import importlib
+import re
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from .models import Policy
@@ -31,6 +33,27 @@ OPAQUE_BUILTINS = {
     "builtins.vars",
 }
 
+# Method names that change a built-in container.
+MUTATING_METHODS = {
+    *("add", "append", "appendleft", "clear", "discard", "extend", "extendleft", "insert"),
+    *("pop", "popitem", "popleft", "remove", "reverse", "rotate", "setdefault", "sort", "update"),
+    *("difference_update", "intersection_update", "subtract", "symmetric_difference_update"),
+}
+
+# Known roles of recognised calls: does the result share an object with an argument?
+FRESH_RESULTS = {
+    *("abs", "all", "any", "bool", "chr", "float", "format", "frozenset", "hash", "id", "int"),
+    *("isinstance", "len", "ord", "print", "range", "repr", "round", "set", "str", "type"),
+}
+SHALLOW_COPIES = {"list", "reversed", "sorted", "tuple"}
+FRESH_LIBRARIES = {"datetime", "json", "math", "re", "textwrap"}
+FRESH_MEMBERS = {"collections.Counter", "copy.deepcopy"}
+FRESH_METHODS = {
+    name
+    for kind in (str, re.Match, re.Pattern, datetime.datetime, datetime.timedelta)
+    for name in dir(kind)
+}
+
 
 class MeaningKind(StrEnum):
     MODULE = "MODULE"
@@ -51,6 +74,16 @@ VALUE = frozenset({Meaning(MeaningKind.VALUE)})
 OPAQUE = frozenset({Meaning(MeaningKind.OPAQUE)})
 Meanings = frozenset[Meaning]
 Environment = Mapping[str, Meanings]
+
+
+@dataclass
+class Namespace:
+    """What the names of one block can mean while its code is read."""
+
+    env: dict[str, Meanings] = field(default_factory=dict)
+    # Names whose current binding is shown to have run. None when hidden code could rebind any.
+    established: set[str] | None = None
+    shared: set[str] = field(default_factory=set)  # declared global inside a function
 
 
 class CallKind(StrEnum):
@@ -142,6 +175,22 @@ def own_nodes(node: ast.AST) -> Iterator[ast.AST]:
             yield from own_nodes(child)
 
 
+def free_names(node: ast.AST, inner: frozenset[str] = frozenset()) -> set[str]:
+    """Names an expression reads from outside, without its own comprehension variables."""
+    if isinstance(node, ast.Name):
+        return {node.id} - inner
+    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+        first = free_names(node.generators[0].iter, inner)
+        targets = [name for item in node.generators for name in ast.walk(item.target)]
+        inner |= {name.id for name in targets if isinstance(name, ast.Name)}
+        return first.union(*(free_names(child, inner) for child in ast.iter_child_nodes(node)))
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return set()  # a nested definition is read on its own
+    if isinstance(node, ast.Lambda):
+        inner |= {child.arg for child in ast.walk(node.args) if isinstance(child, ast.arg)}
+    return set().union(*(free_names(child, inner) for child in ast.iter_child_nodes(node)))
+
+
 def read_returns(node: ast.AST) -> tuple[Return, ...]:
     def text(value: ast.expr | None) -> str | None:
         constant = isinstance(value, ast.Constant) and isinstance(value.value, str)
@@ -168,6 +217,8 @@ class Catalogue:
         self.nodes: dict[str, ast.AST] = {}
         self.ids: dict[ast.AST, str] = {}
         self.methods: dict[str, list[str]] = {}
+        self.namespaces: dict[str, Namespace] = {}  # by block, live while a block is read
+        self.patched = False  # code writes to an imported name's or a function's attributes
         self.library_methods = {
             name
             for library in policy.recognised_libraries

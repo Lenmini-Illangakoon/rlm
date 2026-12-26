@@ -240,11 +240,21 @@ class Ledger:
 
     def global_at(self, block_id: str, name: str, call: CallRecord, position: int) -> Resolution:
         """Resolve a name of `block_id` using only what came before a position of the call."""
+        binding = self.binding_at(name, block_id, call.block_id, position)
+        return self.resolve_before(name, binding, (call.order[0], position))
+
+    def binding_at(self, name: str, inside: str, reader: str, position: int) -> Binding | None:
+        """What a name of block `inside` points to at a source position of block `reader`."""
         binding = None
-        for item in self.history.get(block_id, ()):
-            if item.name == name and (call.block_id != block_id or item.order < position):
+        for item in self.history.get(inside, ()):
+            if item.name == name and (reader != inside or item.order < position):
                 binding = item.binding
-        limit = (call.order[0], position)
+        return binding
+
+    def resolve_before(
+        self, name: str, binding: Binding | None, limit: tuple[int, int]
+    ) -> Resolution:
+        """Resolve a binding from the versions and changes that came before `limit`."""
         return resolve_binding(
             name,
             binding,
@@ -622,6 +632,7 @@ class LedgerBuilder:
     def read_bindings(self) -> None:
         """Read the code of each root block in order and track what it binds and changes."""
         env: dict[str, Meanings] = {}
+        established: set[str] = set()  # names whose binding is shown to have run
         escaped = False
         for ordinal, block in enumerate(self.blocks):
             code = self.by_id[block.id].raw.get("code")
@@ -629,7 +640,7 @@ class LedgerBuilder:
             scope = None
             if type(code) is str:
                 try:
-                    scope = self.program.add_block(block.id, code, env)
+                    scope = self.program.add_block(block.id, code, env, established)
                 except (SyntaxError, ValueError):
                     if result and COMPILE_ERROR.search(result.raw.get("stderr") or ""):
                         self.not_run.append(block.id)  # the REPL could not compile it either
@@ -658,9 +669,11 @@ class LedgerBuilder:
             self.block_facts.append(facts)
             if scope is not None:
                 self.tracker.add_block(scope, facts)
-                env = self.carried_names(env, scope, block, after)
+                following = self.carried_names(env, scope, block, after)
+                established = self.carried_evidence(established, env, scope, block, after)
+                env = following
             elif block.id not in self.not_run:
-                escaped = True
+                escaped, established = True, set()
                 self.gap(GapCode.CODE_UNAVAILABLE, block.id)
                 self.tracker.unreadable_block(facts, ChangeReason.CODE_UNAVAILABLE)
 
@@ -679,6 +692,22 @@ class LedgerBuilder:
             return env | kept
         merged = {name: value | env.get(name, frozenset()) for name, value in kept.items()}
         return env | merged
+
+    def carried_evidence(
+        self,
+        established: set[str],
+        env: dict[str, Meanings],
+        scope: CodeScope,
+        block: Block,
+        after: Mapping[str, Any] | None,
+    ) -> set[str]:
+        """Names whose binding is still shown to have run when the next block starts."""
+        if block.status is BlockStatus.FAILED:
+            return established
+        shown = {name for name in scope.established or () if name_persists(name, after)}
+        if block.status is BlockStatus.COMPLETED:
+            return shown
+        return {name for name in shown & established if scope.env.get(name) == env.get(name)}
 
     def capture_order(self, block: Block, scope: CodeScope, escaped: bool) -> int | None:
         """Source order of the write behind the last capture, or None when it is unclear."""

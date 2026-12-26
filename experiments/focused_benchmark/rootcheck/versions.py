@@ -11,6 +11,7 @@ from enum import StrEnum
 from typing import Any
 
 from .bindings import Call, Container, Link, Operation, Position, Scope, Sharing, Site, SiteKind
+from .helpers import UNRESOLVED_HELPER
 from .models import ResultVersion
 from .names import HARNESS_NAMES, CallKind
 from .program import Program
@@ -40,6 +41,7 @@ class ChangeReason(StrEnum):
     CODE_UNAVAILABLE = "CODE_UNAVAILABLE"
     OPAQUE_CODE = "OPAQUE_CODE"
     CONTROL_UNRESOLVED = "CONTROL_UNRESOLVED"  # an input of a governing condition is unsettled
+    HELPER_UNRESOLVED = "HELPER_UNRESOLVED"  # a fact about a one-line helper is not established
     NO_ROOT_PRODUCER = "NO_ROOT_PRODUCER"
 
 
@@ -219,10 +221,13 @@ class VersionTracker:
         if item.at.needs is not None and not item.at.optional and (finished or before_capture):
             if all(self.was_filled(scope, block, name, item.at) for name in item.at.needs):
                 return True
-        if not finished or not isinstance(item, Site) or item.name is None:
+        if not isinstance(item, Site) or item.name is None:
             return False
-        if item.kind is SiteKind.IN_PLACE:
-            return item.operation is not None and self.grew(scope, block, item)
+        if item.kind is SiteKind.IN_PLACE:  # a failed block keeps its changes to older objects
+            ended = finished or block.status is BlockStatus.FAILED
+            return ended and item.operation is not None and self.grew(scope, block, item)
+        if not finished:
+            return False
         # A name that first appears after this block came from its only binding site.
         before, after = block.names_before, block.names_after
         sites = [s for s in scope.sites if s.name == item.name and s.kind is not SiteKind.IN_PLACE]
@@ -266,6 +271,8 @@ class VersionTracker:
         bound = [s for s in scope.sites if s.name == item.name and s.kind is not SiteKind.IN_PLACE]
         if self.changed_elsewhere(scope, item.name):
             return None
+        if bound and block.status is BlockStatus.FAILED:
+            return None  # the snapshot shows the older object, not the one bound here
         if bound:
             start = bound[0]
             simple = len(bound) == 1 and start.at.needs == () and start.empty
@@ -497,7 +504,9 @@ class VersionTracker:
             return
         reason = ChangeReason.EXECUTION_UNKNOWN
         self.changes.append(UnresolvedChange(site.name, reason, block.id, order, ()))
-        names[site.name] = self.unsettled(names.get(site.name), new, reason)
+        # A later statement of the block can only run after an unconditional binding.
+        old = None if site.at.needs == () else names.get(site.name)
+        names[site.name] = self.unsettled(old, new, reason)
 
     def observed_container(self, block: BlockFacts, site: Site) -> Container | None:
         """Container type of the block's final value, used only with a supported operation."""
@@ -759,7 +768,9 @@ def resolve_binding(
     if version is None:
         reasons = reasons or {ChangeReason.NO_ROOT_PRODUCER}
     else:
-        if version.unsupported:
+        if UNRESOLVED_HELPER in version.unsupported:
+            reasons.add(ChangeReason.HELPER_UNRESOLVED)
+        if set(version.unsupported) - {UNRESOLVED_HELPER}:
             reasons.add(ChangeReason.UNSUPPORTED_OPERATION)
         if version.opaque:
             reasons.add(ChangeReason.UNRESOLVED_CALL)

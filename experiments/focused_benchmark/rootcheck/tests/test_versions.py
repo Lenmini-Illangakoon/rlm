@@ -100,7 +100,7 @@ def test_supported_pattern(pattern):
         ("if a[1:]:\n    b.append(1)", "Slice"),
         ("if missing(a):\n    b.append(1)", "UNRESOLVED"),
         ("class A:\n    pass", "ClassDef"),
-        ("def f(a):\n    return a\nx = f(1)", "OtherFunctionCall"),
+        ("def f(a):\n    b = a\n    return b\nx = f(1)", "OtherFunctionCall"),
         ("import numpy\nx = numpy.array(a)", "UNRECOGNISED_LIBRARY"),
     ],
 )
@@ -721,6 +721,55 @@ def test_failed_block_changes_are_unproven(trace):
     # The shared list may have changed. The new bindings are lost either way.
     assert ledger.resolve("x").reasons == (ChangeReason.MUTATED_UNRESOLVED,)
     assert settled(ledger.resolve("y"))
+
+
+def test_failed_block_that_rebinds_first_leaves_the_old_object_alone(trace):
+    trace.block("x = [1]\ny = [1]", x=[1], y=[1])
+    trace.block("x = []\nx.append(2)\nif flag:\n    y = []\ny.append(2)\nfail()", stderr=FAILURE)
+    ledger = build(trace.rows)
+    assert settled(ledger.resolve("x"))
+    # The rebinding of `y` was conditional, so the append may have reached the old list.
+    assert ledger.resolve("y").reasons == (ChangeReason.MUTATED_UNRESOLVED,)
+
+
+def test_failed_block_rebinding_then_changing_leaves_the_old_object_settled(trace):
+    trace.block("x = [1]", x=[1])
+    trace.block("x = []\nx.append(2)\nfail()", stderr=FAILURE)
+    ledger = build(trace.rows)
+    assert settled(ledger.resolve("x")) and revisions(ledger, "x") == [1]
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["x.append(2)\nfail()", "y = x\ny.append(2)\nfail()", "y = x\ny[0] = 2\nfail()"],
+    ids=["direct", "through-an-alias", "unsupported-write-through-an-alias"],
+)
+def test_failed_block_that_may_have_changed_an_existing_object(trace, code):
+    trace.block("x = [1]", x=[1])
+    trace.block(code, stderr=FAILURE)
+    ledger = build(trace.rows)
+    assert ledger.blocks[1].status is BlockStatus.FAILED
+    assert ledger.resolve("x").reasons == (ChangeReason.MUTATED_UNRESOLVED,)
+
+
+def test_failed_block_change_shown_by_the_snapshot_is_a_new_version(trace):
+    trace.block("x = [1]", x=[1])
+    block = trace.block("x.append(2)\nfail()", stderr=FAILURE, x=[1, 2])
+    ledger = build(trace.rows)
+    found = ledger.resolve("x")
+    assert settled(found)
+    assert (found.version.id.event, found.version.id.revision) == (block, 2)
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["x.append(2)\nx.append(3)\nfail()", "y = x\ny.append(2)\nfail()", "x += [2]\nfail()"],
+    ids=["two-statements", "through-an-alias", "unsupported"],
+)
+def test_failed_block_change_that_cannot_be_placed_stays_indeterminate(trace, code):
+    trace.block("x = [1]", x=[1])
+    trace.block(code, stderr=FAILURE, x=[1, 2])
+    assert not settled(build(trace.rows).resolve("x"))
 
 
 def test_failed_block_with_a_capture(trace):

@@ -5,18 +5,24 @@ Only the forms in P0 §2.1 count as supported. Everything else is named as unsup
 """
 
 import ast
-import datetime
-import re
 import warnings
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
+from .helpers import OUTSIDE_LIMITS, UNRESOLVED_HELPER, place
 from .names import (
     ANY_NAME,
+    FRESH_LIBRARIES,
+    FRESH_MEMBERS,
+    FRESH_METHODS,
+    FRESH_RESULTS,
     KNOWN_CALLS,
+    MUTATING_METHODS,
     OPAQUE,
+    OPAQUE_BUILTINS,
+    SHALLOW_COPIES,
     VALUE,
     CallKind,
     Catalogue,
@@ -24,30 +30,10 @@ from .names import (
     Meaning,
     MeaningKind,
     Meanings,
+    Namespace,
     Target,
+    free_names,
 )
-
-# Method names that change a built-in container.
-MUTATING_METHODS = {
-    *("add", "append", "appendleft", "clear", "discard", "extend", "extendleft", "insert"),
-    *("pop", "popitem", "popleft", "remove", "reverse", "rotate", "setdefault", "sort", "update"),
-    *("difference_update", "intersection_update", "subtract", "symmetric_difference_update"),
-}
-
-# Known roles of recognised calls: does the result share an object with an argument?
-FRESH_RESULTS = {
-    *("abs", "all", "any", "bool", "chr", "float", "format", "frozenset", "hash", "id", "int"),
-    *("isinstance", "len", "ord", "print", "range", "repr", "round", "set", "str", "type"),
-}
-SHALLOW_COPIES = {"list", "reversed", "sorted", "tuple"}
-FRESH_LIBRARIES = {"datetime", "json", "math", "re", "textwrap"}
-FRESH_MEMBERS = {"collections.Counter", "copy.deepcopy"}
-FRESH_METHODS = {
-    name
-    for kind in (str, re.Match, re.Pattern, datetime.datetime, datetime.timedelta)
-    for name in dir(kind)
-}
-
 
 ANSWER_KEYS = {"content", "ready"}  # the submission, the only subscript write in P0 §2.1
 
@@ -117,6 +103,15 @@ class Link:
 
 
 @dataclass(frozen=True)
+class Skip:
+    """An earlier `try/except … continue` in the same loop. The text does not show who skipped."""
+
+    reads: tuple[str, ...]
+    called: tuple[str, ...]
+    rebuildable: bool  # the tried statements use supported operations only
+
+
+@dataclass(frozen=True)
 class Position:
     """Where something sits in a block, and what its execution depends on."""
 
@@ -129,6 +124,28 @@ class Position:
     path: tuple[int, ...] = ()  # enclosing branches and loop bodies, outermost first
     controls: tuple[str, ...] = ()  # names that decide whether this runs (v3.3 §6.1)
     control_calls: tuple[str, ...] = ()  # definitions called by those conditions
+    skip: Skip | None = None  # an exception could have ended the iteration before this
+
+
+@dataclass(frozen=True)
+class Part:
+    """One place inside a stored value that holds exactly a name or one function's result."""
+
+    path: tuple[int | str, ...]  # positions and text keys, outermost first
+    name: str | None = None
+    definition_id: str | None = None
+
+
+class IterationForm(StrEnum):
+    ITEMS = "ITEMS"  # for item in name
+    NUMBERED = "NUMBERED"  # enumerate(name) or range(len(name))
+    TEXT_LINES = "TEXT_LINES"  # name.splitlines() or name.split("\n")
+
+
+@dataclass(frozen=True)
+class Iteration:
+    name: str
+    form: IterationForm
 
 
 @dataclass(frozen=True)
@@ -145,6 +162,10 @@ class Site:
     key: str | None = None  # constant subscript key, needed to locate answer["ready"]
     unsupported: tuple[str, ...] = ()
     opaque: bool = False  # an unresolved call takes part
+    parts: tuple[Part, ...] = ()  # of the assigned value, or of the item added
+    called: tuple[str, ...] = ()  # definitions called or passed on by the value
+    iterates: Iteration | None = None  # what a loop goes through, or lines cut from a text
+    index: tuple[int, ...] = ()  # place of an unpacked loop target, empty for the whole item
 
 
 @dataclass(frozen=True)
@@ -158,7 +179,7 @@ class Call:
 
 
 @dataclass
-class Scope:
+class Scope(Namespace):
     """Everything found in one block or one function body."""
 
     sites: list[Site] = field(default_factory=list)
@@ -167,7 +188,6 @@ class Scope:
     attributes: set[str] = field(default_factory=set)
     patterns: set[Pattern] = field(default_factory=set)
     unsupported: list[str] = field(default_factory=list)
-    env: dict[str, Meanings] = field(default_factory=dict)
     closures: dict[str, dict[str, Meanings]] = field(default_factory=dict)
     declared: set[str] = field(default_factory=set)  # global or nonlocal here
     answer_escapes: bool = False
@@ -182,18 +202,6 @@ def loaded_names(*nodes: ast.AST | None) -> tuple[str, ...]:
         if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load)
     }
     return tuple(sorted(names))
-
-
-def free_names(node: ast.AST, inner: frozenset[str] = frozenset()) -> set[str]:
-    """Names an expression reads from outside, without its own comprehension variables."""
-    if isinstance(node, ast.Name):
-        return {node.id} - inner
-    if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
-        first = free_names(node.generators[0].iter, inner)
-        targets = [name for item in node.generators for name in ast.walk(item.target)]
-        inner |= {name.id for name in targets if isinstance(name, ast.Name)}
-        return first.union(*(free_names(child, inner) for child in ast.iter_child_nodes(node)))
-    return set().union(*(free_names(child, inner) for child in ast.iter_child_nodes(node)))
 
 
 def base_and_depth(node: ast.AST) -> tuple[str | None, int]:
@@ -229,9 +237,10 @@ def is_group_unpack(node: ast.expr | None) -> bool:
 
 
 class Collector:
-    def __init__(self, catalogue: Catalogue, env: Environment):
+    def __init__(self, catalogue: Catalogue, env: Environment, established: set[str] | None = None):
         self.catalogue = catalogue
-        self.scope = Scope(env=dict(env))
+        self.scope = Scope(env=dict(env), established=established)
+        self.maybe_calls: set[ast.Call] = set()  # inside an expression that may be skipped
         self.recording = True
         self.counter = 0
         self.at = Position(0, 0, 0, (), False, False)
@@ -248,8 +257,13 @@ class Collector:
         return self.catalogue.lookup(name, self.scope.env)
 
     def bind(self, name: str, meanings: Meanings) -> None:
-        env = self.scope.env
-        env[name] = meanings if self.at.needs == () else meanings | self.lookup(name)
+        env, before = self.scope.env, self.lookup(name)
+        env[name] = meanings if self.at.needs == () else meanings | before
+        if self.scope.established is not None:
+            if self.at.needs == () and name not in self.scope.shared:
+                self.scope.established.add(name)
+            elif env[name] != before:
+                self.scope.established.discard(name)
         for closure in self.scope.closures.values():  # a function sees later bindings too
             closure[name] = closure.get(name, frozenset()) | env[name]
 
@@ -277,21 +291,117 @@ class Collector:
 
     def controlled(self, test: ast.expr) -> Position:
         """The current position, with the inputs of a condition as control dependencies."""
-        env = self.scope.env
-        data = {name for name in free_names(test) if self.lookup(name) <= VALUE | OPAQUE}
-        called = {
-            target.name
-            for child in ast.walk(test)
-            if isinstance(child, ast.Call)
-            for target in self.catalogue.targets(child.func, env)
-            | self.catalogue.callbacks(child, env)
-            if target.kind is CallKind.DEFINITION
-        }
         return replace(
             self.at,
-            controls=tuple(sorted({*self.at.controls, *data})),
-            control_calls=tuple(sorted({*self.at.control_calls, *called})),
+            controls=tuple(sorted({*self.at.controls, *self.data_names(test)})),
+            control_calls=tuple(sorted({*self.at.control_calls, *self.called(test)})),
         )
+
+    # Root helpers
+
+    def helper(self, node: ast.AST | None) -> ast.expr | str | None:
+        """The expression a root helper stands for, why it is not supported, or None."""
+        if not isinstance(node, ast.Call):
+            return None
+        targets = self.catalogue.targets(node.func, self.scope.env)
+        written = [
+            target.name
+            for target in targets
+            if target.kind is CallKind.DEFINITION
+            and not self.catalogue.definitions[target.name].returns_category
+        ]
+        if not written:
+            return None
+        placed = [place(name, node, self.catalogue) for name in written]
+        if OUTSIDE_LIMITS in placed or not isinstance(node.func, ast.Name):
+            return OUTSIDE_LIMITS
+        shown = self.scope.established is not None and node.func.id in self.scope.established
+        if len(targets) > 1 or isinstance(placed[0], str) or not shown:
+            return UNRESOLVED_HELPER
+        if node in self.maybe_calls or self.catalogue.patched:
+            return UNRESOLVED_HELPER
+        expression, meanings = placed[0]
+        self.scope.env.update(meanings)
+        return expression
+
+    def inspected(self, node: ast.expr | None) -> ast.expr | None:
+        """The expression to inspect, which for a supported helper call is what it returns."""
+        found = self.helper(node)
+        return found if isinstance(found, ast.expr) else node
+
+    # What a value is made of
+
+    def data_names(self, *nodes: ast.AST | None) -> tuple[str, ...]:
+        """Outside names a value reads, without functions, modules and built-ins."""
+        names = {name for node in nodes if node is not None for name in free_names(node)}
+        return tuple(sorted(name for name in names if self.lookup(name) <= VALUE | OPAQUE))
+
+    def called(self, *nodes: ast.AST | None) -> tuple[str, ...]:
+        env = self.scope.env
+        return tuple(
+            sorted(
+                {
+                    target.name
+                    for node in nodes
+                    if node is not None
+                    for child in ast.walk(node)
+                    if isinstance(child, ast.Call)
+                    for target in self.catalogue.targets(child.func, env)
+                    | self.catalogue.callbacks(child, env)
+                    if target.kind is CallKind.DEFINITION
+                }
+            )
+        )
+
+    def parts(self, node: ast.expr | None, path: tuple[int | str, ...] = ()) -> tuple[Part, ...]:
+        node = self.inspected(node)
+        if isinstance(node, ast.Name):
+            return (Part(path, name=node.id),) if self.data_names(node) else ()
+        if isinstance(node, ast.Call):
+            targets = list(self.catalogue.targets(node.func, self.scope.env))
+            single = len(targets) == 1 and targets[0].kind is CallKind.DEFINITION
+            return (Part(path, definition_id=targets[0].name),) if single else ()
+        items: list[tuple[int | str, ast.expr]] = []
+        if isinstance(node, (ast.Tuple, ast.List)):
+            if not any(isinstance(item, ast.Starred) for item in node.elts):
+                items = list(enumerate(node.elts))
+        elif isinstance(node, ast.Dict):
+            keys = [key.value if isinstance(key, ast.Constant) else None for key in node.keys]
+            if all(isinstance(key, str) for key in keys) and len(set(keys)) == len(keys):
+                items = list(zip(keys, node.values, strict=True))
+        return tuple(part for key, item in items for part in self.parts(item, (*path, key)))
+
+    def iteration(self, node: ast.expr) -> Iteration | None:
+        node = self.inspected(node)
+        if isinstance(node, ast.Name):
+            return Iteration(node.id, IterationForm.ITEMS)
+        if not isinstance(node, ast.Call) or node.keywords:
+            return None
+        names = {target.name for target in self.catalogue.targets(node.func, self.scope.env)}
+        inner = node.args[0] if len(node.args) == 1 else None
+        if names == {"builtins.enumerate"} and isinstance(inner, ast.Name):
+            return Iteration(inner.id, IterationForm.NUMBERED)
+        if names == {"builtins.range"} and isinstance(inner, ast.Call) and len(inner.args) == 1:
+            sizes = {target.name for target in self.catalogue.targets(inner.func, self.scope.env)}
+            if sizes == {"builtins.len"} and isinstance(inner.args[0], ast.Name):
+                return Iteration(inner.args[0].id, IterationForm.NUMBERED)
+        return self.text_lines(node, names)
+
+    @staticmethod
+    def text_lines(node: ast.Call, names: set[str]) -> Iteration | None:
+        by_newline = [getattr(item, "value", None) for item in node.args] == ["\n"]
+        if names != {"splitlines"} and not (names == {"split"} and by_newline):
+            return None
+        text = node.func.value
+        while (
+            isinstance(text, ast.Call)
+            and isinstance(text.func, ast.Attribute)
+            and text.func.attr == "strip"
+            and not text.args
+        ):
+            text = text.func.value
+        lines = isinstance(text, ast.Name)
+        return Iteration(text.id, IterationForm.TEXT_LINES) if lines else None
 
     @contextmanager
     def optional(self) -> Iterator[None]:
@@ -311,6 +421,9 @@ class Collector:
 
     def links(self, node: ast.expr | None) -> tuple[Link, ...]:
         """Which existing objects the result may share. An empty result is a new object."""
+        returned = self.helper(node)
+        if isinstance(returned, ast.expr):  # only `y = x` proves an alias, not a function's result
+            return self.maybe(self.links(returned))
         match node:
             case None | ast.Constant() | ast.JoinedStr() | ast.Compare() | ast.UnaryOp():
                 return ()
@@ -419,6 +532,7 @@ class Collector:
         return tuple(dict.fromkeys(found))
 
     def container(self, node: ast.expr) -> Container | None:
+        node = self.inspected(node)
         if isinstance(node, (ast.List, ast.ListComp)):
             return Container.LIST
         if isinstance(node, ast.Dict):
@@ -440,6 +554,7 @@ class Collector:
 
     def filled_by(self, node: ast.expr) -> str | None:
         """A name that must be non-empty for a loop over this expression to run."""
+        node = self.inspected(node)
         if isinstance(node, ast.Name):
             return node.id
         if isinstance(node, ast.Call) and len(node.args) == 1:
@@ -505,6 +620,10 @@ class Collector:
 
     def call_problems(self, node: ast.Call) -> list[str]:
         seen = self.scope.patterns
+        helper = self.helper(node)
+        if isinstance(helper, ast.expr):
+            passed = [*node.args, *(keyword.value for keyword in node.keywords)]
+            return [p for value in (helper, *passed) for p in self.problems(value)]
         targets = self.catalogue.targets(node.func, self.scope.env)
         callbacks = self.catalogue.callbacks(node, self.scope.env)
         found = [str(t.kind) for t in targets | callbacks if t.kind not in KNOWN_CALLS]
@@ -527,7 +646,7 @@ class Collector:
                 if self.catalogue.definitions[target.name].returns_category:
                     seen.add(Pattern.CATEGORY_CALL)
                 else:
-                    found.append("OtherFunctionCall")
+                    found.append(helper or OUTSIDE_LIMITS)
         if names == {"builtins.all"} and len(values) == 1:
             if isinstance(values[0], ast.GeneratorExp):
                 seen.add(Pattern.ALL_GENERATOR)
@@ -564,12 +683,16 @@ class Collector:
             self.bind(node.target.id, self.catalogue.meaning(node.value, self.scope.env))
         elif isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
             self.comprehension(node)
-        elif isinstance(node, (ast.BoolOp, ast.IfExp)):
-            first = node.values[0] if isinstance(node, ast.BoolOp) else node.test
-            self.expression(first)
+        elif isinstance(node, (ast.BoolOp, ast.IfExp, ast.Compare)):
+            if isinstance(node, ast.Compare):  # `a < b < c` may stop before `c`
+                always = [node.left, node.comparators[0]]
+            else:
+                always = [node.values[0] if isinstance(node, ast.BoolOp) else node.test]
+            for child in always:
+                self.expression(child)
             with self.optional():
                 for child in ast.iter_child_nodes(node):
-                    if child is not first:
+                    if child not in always:
                         self.expression(child)
         else:
             for child in ast.iter_child_nodes(node):
@@ -592,6 +715,8 @@ class Collector:
         self.scope.env = outer
 
     def call(self, node: ast.Call, used: bool) -> None:
+        if self.at.optional:
+            self.maybe_calls.add(node)
         targets = self.catalogue.targets(node.func, self.scope.env)
         values = [*node.args, *(keyword.value for keyword in node.keywords)]
         receiver = None
@@ -644,10 +769,12 @@ class Collector:
         self.add_site(
             name,
             SiteKind.IN_PLACE,
-            reads=loaded_names(node),
+            reads=self.data_names(node),
             links=links,
             operation=operation,
             depth=depth,
+            parts=self.parts(values[0]) if operation else (),
+            called=self.called(node),
             unsupported=self.site_problems([receiver, *values]) if operation else (),
             opaque=self.catalogue.is_opaque(node, self.scope.env),
         )
@@ -669,12 +796,19 @@ class Collector:
         links: tuple[Link, ...],
         meanings: Meanings,
         problems: tuple[str, ...],
+        index: tuple[int, ...] = (),
     ) -> None:
-        details = {"reads": loaded_names(value), "links": links, "unsupported": problems}
-        details["opaque"] = OPAQUE <= meanings
+        details = {"reads": self.data_names(value), "links": links, "unsupported": problems}
+        details |= {"opaque": OPAQUE <= meanings, "called": self.called(value)}
         if isinstance(node, ast.Name):
             if kind is SiteKind.ASSIGN and value is not None:
-                details |= {"container": self.container(value), "empty": is_empty(value)}
+                details |= {
+                    "container": self.container(value),
+                    "empty": is_empty(self.inspected(value)),
+                }
+                details["parts"] = self.parts(value)
+            if kind in (SiteKind.ASSIGN, SiteKind.FOR_TARGET) and value is not None:
+                details |= {"iterates": self.iteration(value), "index": index}
             self.add_site(node.id, kind, **details)
             self.bind(node.id, meanings)
         elif isinstance(node, (ast.Tuple, ast.List)):
@@ -686,8 +820,9 @@ class Collector:
                     problems = (*problems, "Unpack")
             elif any(not isinstance(element, ast.Name) for element in node.elts):
                 links = self.weaken(links)
-            for element in node.elts:
-                self.target(element, kind, value, links, meanings, problems)
+            for position, element in enumerate(node.elts):
+                place = (*index, position)
+                self.target(element, kind, value, links, meanings, problems, place)
         elif isinstance(node, ast.Starred):
             self.target(node.value, kind, value, self.weaken(links), meanings, problems)
         else:
@@ -707,7 +842,8 @@ class Collector:
             self.add_site(
                 name,
                 SiteKind.IN_PLACE,
-                reads=tuple(sorted({*details["reads"], *loaded_names(node)})),
+                reads=tuple(sorted({*details["reads"], *self.data_names(node)})),
+                called=details["called"],
                 links=links,
                 operation=Operation.ANSWER_WRITE if supported else None,
                 depth=max(depth - 1, 0),
@@ -738,9 +874,33 @@ class Collector:
                     # What follows runs only for items this statement did not skip.
                     if isinstance(statement, ast.If):
                         self.at = self.controlled(statement.test)
-                    self.at = replace(self.at, needs=None)
+                    skip = self.skip(statement) if isinstance(statement, ast.Try) else self.at.skip
+                    self.at = replace(self.at, needs=None, skip=skip)
                     self.context = (*self.context, *self.skip_problems(statement))
         self.context = outer
+
+    def skip(self, node: ast.Try) -> Skip:
+        """What decides whether an exception ends the iteration, with any earlier skip."""
+        earlier = self.at.skip or Skip((), (), True)
+        reads = set(self.data_names(*node.body)) & set(loaded_names(*node.body))
+        caught = [handler.type for handler in node.handlers if handler.type is not None]
+        types = [
+            t for item in caught for t in (item.elts if isinstance(item, ast.Tuple) else [item])
+        ]
+        known = all(
+            meaning.kind is MeaningKind.MEMBER
+            and meaning.target.split(".")[0] in self.catalogue.libraries
+            for item in types
+            for meaning in self.catalogue.meaning(item, self.scope.env)
+        )
+        return Skip(
+            tuple(sorted({*earlier.reads, *reads})),
+            tuple(sorted({*earlier.called, *self.called(*node.body)})),
+            earlier.rebuildable
+            and known
+            and not self.try_problems(node)
+            and self.supports(node.body),
+        )
 
     def skip_problems(self, node: ast.stmt) -> list[str]:
         if isinstance(node, ast.If):
@@ -768,7 +928,8 @@ class Collector:
 
     def supports(self, statements: list[ast.stmt]) -> bool:
         """Whether every statement is a supported operation, read apart from this scope."""
-        trial = Collector(self.catalogue, self.scope.env)
+        known = self.scope.established
+        trial = Collector(self.catalogue, self.scope.env, None if known is None else set(known))
         trial.body(statements)
         return not trial.scope.unsupported and all(
             not site.unsupported
@@ -829,9 +990,15 @@ class Collector:
                 self.at = replace(outer, leaf=self.at.leaf)
             case ast.Try() | ast.TryStar():
                 problems = self.note(self.try_problems(node))
+                outer = self.at
+                if skips_rest(node):  # a statement inside can be cut off as well
+                    earlier = outer.skip or Skip((), (), True)
+                    whole = self.skip(node).rebuildable
+                    self.at = replace(outer, skip=replace(earlier, rebuildable=whole))
                 with self.governed(problems):
                     # Past a skipping `try`, its body must have completed.
                     self.body(node.body, path=None if problems else self.at.path)
+                    self.at = replace(outer, leaf=self.at.leaf)
                     for handler in node.handlers:
                         self.expression(handler.type)
                         if handler.name:
@@ -930,6 +1097,7 @@ class Collector:
             # Class-level names are visible neither outside the class nor inside its methods.
             scope, outer, sites = self.scope, dict(self.scope.env), len(self.scope.sites)
             closures, scope.closures = scope.closures, {}
+            known = None if scope.established is None else set(scope.established)
             for statement in node.body:
                 self.visit(statement)
             del scope.sites[sites:]
@@ -937,7 +1105,7 @@ class Collector:
             for name in loaded_names(*kept):  # a class attribute can share the object
                 if self.lookup(name) <= VALUE | OPAQUE:
                     self.add_site(name, SiteKind.IN_PLACE, depth=None)
-            scope.env = outer
+            scope.env, scope.established = outer, known
             scope.closures = closures | {item: dict(outer) for item in scope.closures}
         else:
             for default in (*node.args.defaults, *node.args.kw_defaults):
@@ -1024,13 +1192,65 @@ def answer_escapes(tree: ast.Module, sites: list[Site]) -> bool:
     return loose or written > visible
 
 
-def read_block(code: str, block_id: str, catalogue: Catalogue, env: Environment) -> Scope:
+def hides_changes(tree: ast.Module) -> bool:
+    """Whether code could rebind names without a visible assignment."""
+    hidden = {name.removeprefix("builtins.") for name in OPAQUE_BUILTINS}
+    return any(
+        (isinstance(node, ast.Name) and node.id in hidden)
+        or (isinstance(node, ast.Attribute) and node.attr in ("__dict__", "__globals__"))
+        for node in ast.walk(tree)
+    )
+
+
+def patches_code(tree: ast.Module, catalogue: Catalogue, env: Environment) -> bool:
+    """Whether code writes an attribute of an imported name, a function or a class."""
+    named = {
+        (alias.asname or alias.name).split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        for alias in node.names
+    } | {
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    }
+    written = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)
+    ]
+    written += [
+        node.args[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in ("delattr", "setattr")
+        and node.args
+    ]
+    bases = {base_and_depth(node)[0] for node in written} - {None}
+    return any(name in named or not catalogue.lookup(name, env) <= VALUE | OPAQUE for name in bases)
+
+
+def read_block(
+    code: str,
+    block_id: str,
+    catalogue: Catalogue,
+    env: Environment,
+    established: Iterable[str] = (),
+) -> Scope:
     """Read one block. Raise SyntaxError or ValueError when the text does not parse."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # parser warnings would quote private trace code
         tree = ast.parse(code)
     catalogue.add_block(block_id, tree)
-    collector = Collector(catalogue, env)
+    catalogue.patched = catalogue.patched or patches_code(tree, catalogue, env)
+    collector = Collector(catalogue, env, None if hides_changes(tree) else set(established))
+    catalogue.namespaces[block_id] = collector.scope
+    # A function that declares a name global can rebind it whenever it is called.
+    declared = [node for node in ast.walk(tree) if isinstance(node, ast.Global)]
+    collector.scope.shared = {name for node in declared for name in node.names}
+    if collector.scope.established is not None:
+        collector.scope.established -= collector.scope.shared
     for index, statement in enumerate(tree.body):
         collector.at = replace(collector.at, statement=index)
         collector.visit(statement)

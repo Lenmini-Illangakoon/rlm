@@ -10,7 +10,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 0 | Preflight | Passed on 25 December 2026, no mismatches |
 | 1 | Models, settings and trace reader | Accepted by the owner |
 | 2 | Evidence ledger and versions | Accepted provisionally by the owner, skipped revision numbers included |
-| 2a | Supported code, in-place changes and aliases, search completeness | Accepted provisionally. Closing items done, awaiting owner review |
+| 2a | Supported code, in-place changes and aliases, search completeness | Closed by the owner on 26 December 2026 |
+| 3 | Candidates, provisional rows and fallback attribution | Accepted provisionally on 26 December 2026. Closing items done, awaiting owner review |
 
 ## Interpretations
 
@@ -32,6 +33,9 @@ Owner rulings made after Steps 0 and 1. They settle points the records leave ope
 | Appends (26 December 2026) | An evidenced append gives a settled new version. | Phase 0 §2.1 |
 | Subscript writes (26 December 2026) | `x[k] = v` is unsupported. This replaces the Step 2a request, item 2. Only `answer["content"]` and `answer["ready"]` stay supported, as the final submission. | Phase 0 §2.1 |
 | Key scans (26 December 2026) | Scan output with the pattern `sk-o[r]-`, so a scan cannot match its own command. Print nothing when the count is above 0. | Owner ruling |
+| One-line helper (26 December 2026) | Support a call to a root-written helper by inspecting its return expression with the arguments mapped, as if written at the call. Its definition and call are evidenced. Its body is one `return` of supported operations. It reads only its parameters and recognised library names with established bindings in its own namespace. It has no side effects, no mutable defaults and does not call itself. Anything else gives `INDETERMINATE`. Never trust a name and never run recorded Python. Reason: §2.1 covers "only the forms needed by R02-A2", and this form combines two listed patterns, a call to a root function and date parsing. `datetime` is a recognised library in §8. | Owner interpretation of Phase 0 §2.1 |
+| Failed blocks (26 December 2026) | Keep the rebinding fix. A change to an existing object before the error casts doubt on it, also through an alias. Record a new version where the change is established, otherwise `INDETERMINATE`. | Owner ruling. `local_repl.py` 576 to 603 |
+| Record skips (26 December 2026) | A `try/except … continue` is a known skip only when execution evidence establishes it. A skip that supported operations can rebuild is "pending Step 4 derivation". Other loss stays `INDETERMINATE`. | Owner ruling on Phase 0 §2.3 and §2.4 |
 | Ledger (Step 2) | Store node, parent and depth for each event. Analyse only root blocks. Confirm a real child run by `node_start`, not by the route label. | Owner ruling |
 
 ## Step 1: models, settings and trace reader
@@ -119,7 +123,7 @@ Owner rulings made after Steps 0 and 1. They settle points the records leave ope
 
 ## Step 2a: code reading
 
-- **Base revision:** `b22eeb9`, with Step 2 uncommitted.
+- **Base revision:** `b22eeb9`, with Step 2 uncommitted. Both committed by the owner as `84f81a4`.
 - **Sources:** Phase 0 §2.1, §2.2, §2.5 and §8 (recognised calls). `local_repl.py` 530 to 604, `rlm.py` 475 to 480.
 
 **Code facts confirmed by the owner**
@@ -175,9 +179,9 @@ Import, function and class names are not counted as results.
 
 - `resolve` settles one name at its current version. It does not check the inputs of that version. After `x = sorted(x)`, uncertainty about the earlier `x` is not shown. Step 3 must check inputs at the revision that was read.
 - Lists built in the submitting block have no later snapshot inside the prefix, so their loop changes can stay unproven.
-- A list that is filled and then rebound from itself in one block, such as `x = sorted(x)`, never shows its earlier content. In R02-A2 one conditional append behind the answer is unproven for this reason. Deriving it from the later value is Step 3 work (Phase 0 §2.4).
-- A `try … continue` skip records no control dependency.
-- `defaultdict` contents are not observed. Deriving them is Step 3 work (Phase 0 §2.4).
+- A list that is filled and then rebound from itself in one block, such as `x = sorted(x)`, never shows its earlier content. In R02-A2 one conditional append behind the answer is unproven for this reason. Deriving it from the later value is Step 4 work (Phase 0 §2.4).
+- A `try … continue` skip records no control dependency. Fixed when closing Step 3.
+- `defaultdict` contents are not observed. Deriving them is Step 4 work (Phase 0 §2.4).
 - Search gap details can name trace content, so they stay private.
 
 ### Closing Step 2a (26 December 2026)
@@ -215,4 +219,90 @@ Two assertions had been weakened from `==` to `in`. Both use `==` again.
 
 No Phase 0 §9 case specifies another subscript write. The code for T04, T19, T20a and T20b is not written yet, so its fixtures must avoid the form.
 
-**Next gate:** owner review, then Step 3.
+## Step 3: candidates and attribution
+
+- **Base revision:** `84f81a4`.
+- **Sources:** Phase 0 §2.2, §2.3, §2.5 and §4 (conditions 1, 2, 3 and 5). v3.3 §3.1, §3.5, §3.6 and §6.2.
+
+| File | Content |
+|---|---|
+| `helpers.py` | The one-line helper ruling: form, names, argument mapping |
+| `candidates.py` | Candidate functions, provisional rows, attribution and set-aside results |
+| `lineage.py` | What each statement read, at the revision it read, and the doubts carried from earlier versions |
+| `alignment.py` | Matching of source records to outputs |
+| `bindings.py`, `program.py`, `ledger.py` | Extra facts for the above: reads, calls, stored parts, loop form and global reads |
+| `versions.py` | One precision fix, described below |
+| `tests/` | `test_candidates.py`, with additions to `test_versions.py` and `test_trace_reader.py` |
+
+**Behaviour to know**
+
+- A function that returns string constants is recorded as a candidate with a status: `QUALIFIES`, `REJECTED` or `UNCERTAIN`. Every failed condition is listed.
+- The set is `EMPTY` only when the search is complete and every candidate is rejected. An uncertain candidate or an incomplete search gives `INDETERMINATE`.
+- There is one row per candidate and per revision that later code read. A second name for a result (`y = x`) is not a use and makes no row.
+- `ESTABLISHED` needs the structure, one producer, settled versions, settled inputs, an observed snapshot, values the function can return, and resolved alignment. Attributed positions are given only then.
+- Doubt about an input is checked at the revision that was read, and is carried into everything built from it.
+- Results overwritten before use, stale or unused are listed separately with that reason. They never produce a row.
+- Values the observer did not record give `INDETERMINATE` with the reason "pending Step 4 derivation".
+
+**Change to Step 2a code**
+
+A failed block that starts with `x = []` and then changes `x` no longer casts doubt on the older `x`. The change touched the new object only, and the failed block's binding never persisted. The new test is `test_failed_block_that_rebinds_first_leaves_the_old_object_alone`. No earlier expectation changed.
+
+**Recorded traces, at the proposal**
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Search complete | Yes | Yes | Yes |
+| Candidate functions | 1 | 6 | 1 |
+| Qualifying | 1 | 0 | 0 |
+| Candidate set | `FOUND` | `EMPTY` | `EMPTY` |
+| Provisional rows | 1 | 0 | 0 |
+| Attribution | `ESTABLISHED` (`INDETERMINATE` before the helper ruling) | None | None |
+| Items attributed to a default return | 306 of 787 (0 before the ruling) | 0 | 0 |
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 598 passed, 0 failed, 0 skipped (438 before Step 3, 519 before closing) |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations**
+
+- Categories stored through a comprehension or `map`, or by a classifier called inside another function, give `OUTPUT_NOT_STORED`.
+- Results built in the submitting block have no later snapshot, so they are pending Step 4.
+- Text lines are matched to records by the tokens the matched lines share. An unclear layout gives `INDETERMINATE`.
+- Conditions 4 and 6 are not checked, so a qualifying candidate is not yet a risk.
+
+### Closing Step 3 (26 December 2026)
+
+**One-line helpers**
+
+- An unsupported helper gives `UNSUPPORTED_OPERATION`. A helper with an unproven fact gives the new reason `HELPER_UNRESOLVED`.
+- A helper that returns its own argument is still only a possible alias, because only `y = x` proves one.
+- Code that can hide a rebinding (`exec`, `globals`, a function with `global`) or writes attributes of imported names or functions stops this support where it could matter.
+- Stricter than the ruling: a docstring counts as a second statement, defaults must be plain constants, and clock reads such as `datetime.now()` are refused.
+
+**Failed blocks**
+
+- A change is established when the snapshot after the failed block shows growth that only one supported append can explain. It is then a new version.
+- A change through an alias made in the same failed block stays `INDETERMINATE`, because the snapshot does not show which name was used.
+
+**Record skips**
+
+- The observer records no caught exception, so no recorded evidence can establish a skip yet. No loss is treated as a known skip.
+- A loss is "pending Step 4 derivation" only when the tried statements are supported, their inputs are settled and the exception type is known.
+- A filter in the same loop no longer explains a loss when a skipping `try` could also have caused it.
+- What the `try` reads is now a control input of everything after it.
+- When records are missing, the stored items must still match the source order.
+
+**Changed expectations**
+
+| Test | Old | New | Reason |
+|---|---|---|---|
+| `test_unknown_alias_is_indeterminate`, function return | `POSSIBLE_ALIAS` and `UNSUPPORTED_OPERATION` | Exactly `POSSIBLE_ALIAS` | Helper ruling. Still `INDETERMINATE` |
+| `test_anything_else_is_named_as_unsupported`, function call | One-line function | Two-statement function | Helper ruling |
+| `test_loss_through_a_skipping_try_is_indeterminate`, now `test_skip_that_can_be_rebuilt_is_pending` | `ALIGNMENT_LOSS` | Exactly "pending Step 4 derivation" | Record skip ruling. Still `INDETERMINATE` |
+
+**Next gate:** owner review, then Step 4.
