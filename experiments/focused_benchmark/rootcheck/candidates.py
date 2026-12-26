@@ -5,6 +5,7 @@ means. Rules follow structure and execution evidence, never a label or a name.
 """
 
 import ast
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -13,12 +14,12 @@ from typing import Any
 
 from .alignment import Alignment, AlignmentStatus, align_items, align_lines, part_of
 from .bindings import Container, IterationForm, SiteKind
-from .derivation import Deriver
+from .derivation import SUBMISSION, Deriver
 from .evaluator import Unknown, holds
 from .ledger import ProposalPrefix
 from .lineage import InputKind, Lineage, Reading, Source, Trace
 from .models import ResultVersion
-from .names import Definition, DefinitionKind, own_nodes
+from .names import CallKind, Definition, DefinitionKind, Target, own_nodes
 from .search import Search, search_window
 from .versions import BlockStatus, ChangeReason
 
@@ -117,7 +118,10 @@ class SetAsideReason(StrEnum):
 
 @dataclass(frozen=True)
 class SetAside:
-    """A classifier's result that is not a producer for the current proposal (P0 §2.5)."""
+    """A settled result that is not a producer for the current proposal (P0 §2.5).
+
+    A result with an uncertain attribution or version keeps its row (v3.3 §6.1 step 1).
+    """
 
     candidate_id: str
     version: ResultVersion | None
@@ -284,6 +288,7 @@ class CandidateResults:
         self.set_aside: list[SetAside] = []
         for object_id in dict.fromkeys(i for source in self.outputs for i in source.object_ids):
             self.follow(object_id)
+        self.keep_unstored()
 
     def locate(self, source: Source, seen: tuple[Source, ...]) -> list[Output]:
         """Every place where a statement stores this candidate's result."""
@@ -332,17 +337,61 @@ class CandidateResults:
                         version = self.lineage.latest(object_id, reading.limit)
                         key = version.order if version else None
                         readers.setdefault(key, []).append((source, reading))
-        if not readers:
-            if not self.stored_elsewhere(object_id):
-                self.put_aside(object_id, None)
+        if not readers and self.stored_elsewhere(object_id):
             return
+        rows = [self.row(object_id, found) for found in readers.values() or [[]]]
         answer = self.extractor.answer
         behind = answer is None or object_id in answer.object_ids
-        if not behind and not self.extractor.current(object_id):
-            self.put_aside(object_id, SetAsideReason.STALE)
+        if readers and (behind or self.extractor.current(object_id)):
+            self.rows += rows
             return
-        for found in readers.values():
-            self.rows.append(self.row(object_id, found))
+        lost = all(source.block.status is BlockStatus.FAILED for source in makers)
+        uncertain = [row for row in rows if row.status is AttributionStatus.INDETERMINATE]
+        if uncertain and not lost:  # setting it aside would hide a possible risk
+            self.rows += uncertain
+        else:
+            self.put_aside(object_id, SetAsideReason.STALE if readers else None)
+
+    def keep_unstored(self) -> None:
+        """Keep a row for calls whose result no statement stores, such as `print(f(x))`."""
+        stored = {(source.block_id, source.site.at.statement) for source in self.outputs}
+        blocks = [
+            block
+            for block in self.ledger.block_facts
+            if block.status is not BlockStatus.FAILED and block.id in self.ledger.program.blocks
+        ]
+        found = [
+            block
+            for block in blocks
+            for call in self.ledger.program.blocks[block.id].calls
+            if (block.id, call.at.statement) not in stored
+            and (block.has_result or block.reached is None or call.at.order <= block.reached)
+            and self.extractor.reaches(
+                tuple(sorted(t.name for t in call.targets | call.callbacks if self.written(t))),
+                self.candidate_id,
+            )
+        ]
+        if not found and (self.rows or self.set_aside or self.outputs):
+            return
+        self.rows.append(
+            ResultRow(
+                candidate_id=self.candidate_id,
+                version=None,
+                status=AttributionStatus.INDETERMINATE,
+                reasons=(AttributionReason.OUTPUT_NOT_STORED,),
+                doubts=(),
+                path=None,
+                items=None,
+                fallback_positions=None,
+                alignment=(),
+                read_by=(),
+                evidence_ids=tuple(sorted({i for block in found for i in block.evidence_ids})),
+            )
+        )
+
+    @staticmethod
+    def written(target: Target) -> bool:
+        return target.kind is CallKind.DEFINITION
 
     def passes_on(self, source: Source, reading: Reading, object_id: str) -> bool:
         """Whether a reader only stores the result in a container, which gets its own row."""
@@ -394,7 +443,8 @@ class CandidateResults:
     # One row
 
     def row(self, object_id: str, readers: list[tuple[Source, Reading]]) -> ResultRow:
-        limit = min(reading.limit for _, reading in readers)
+        unread = self.unread(object_id)
+        limit = min((reading.limit for _, reading in readers), default=unread.limit)
         makers = [
             s
             for s in self.lineage.by_object[object_id]
@@ -404,7 +454,7 @@ class CandidateResults:
         path = self.single_path(object_id, makers, reasons)
 
         doubts: set[ChangeReason] = set()
-        for _, reading in readers:
+        for reading in [reading for _, reading in readers] or [unread]:
             own = self.lineage.resolution(reading, object_id).reasons
             doubts.update(own, reading.reasons)
         if doubts:
@@ -442,6 +492,15 @@ class CandidateResults:
             read_by=tuple(sorted({(s.block_id, s.site.at.order) for s, _ in readers})),
             evidence_ids=tuple(sorted(evidence)),
         )
+
+    def unread(self, object_id: str) -> Reading:
+        """The result as it stands at the proposal, or at the content write it was put in."""
+        limit = (len(self.ledger.block_facts) - 1, sys.maxsize)
+        if object_id == SUBMISSION:
+            last = max(s.order for s in self.lineage.by_object[object_id] if s in self.outputs)
+            limit = (last[0], last[1] + 1)
+        name = object_id.rpartition("#")[0]
+        return Reading(name, InputKind.DATA, (object_id,), limit, ())
 
     def single_path(
         self, object_id: str, makers: list[Source], reasons: set[AttributionReason]

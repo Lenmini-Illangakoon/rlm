@@ -267,8 +267,9 @@ def test_overwrite_of_each_value_before_it_is_stored(trace):
     classified(trace, code, labels=["rest"] * 4, kind="rest")
     used(trace)
     found = extract(trace)
-    assert found.rows == ()
-    assert found.set_aside[0].reason is SetAsideReason.OVERWRITTEN_BEFORE_USE
+    row = only_row(found)  # no evidence shows the overwritten values, so the row is kept
+    assert (row.status, row.read_by) == (AttributionStatus.INDETERMINATE, ())
+    assert row.fallback_positions is None and found.set_aside == ()
 
 
 def test_possible_override_is_indeterminate(trace):

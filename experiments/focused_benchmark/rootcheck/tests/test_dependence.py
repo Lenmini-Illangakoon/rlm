@@ -415,6 +415,56 @@ def test_no_candidate_leaves_the_question_unevaluated():
     assert found.reason is RelevanceReason.EMPTY_CANDIDATE_SET
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        'if "x" in q:\n        return "one"\n    return "rest"',
+        'if "x" in q:\n        return "one"\n    if "y" in q:\n        return "two"\n    return q',
+        'if "x" in q:\n        return "one"\n    if "y" in q:\n        return "rest"\n'
+        '    if "z" in q:\n        return "two"\n    return "rest"',
+    ],
+    ids=["condition-2", "condition-1", "condition-3"],
+)
+def test_function_that_is_no_fallback_classifier_gets_no_row(body):
+    """Case (a) of the owner ruling: P0 §4 conditions 1 to 3 fail."""
+    trace = MadeUpTrace()
+    trace.block(f"def tag(q):\n    {body}\nkind = tag('x')\nword = kind", kind="one", word="one")
+    found = assess(trace, "one", 'answer["content"] = word\nanswer["ready"] = True\n')
+    assert (found.rows, found.state) == ((), RelevanceState.NOT_EVALUATED)
+    assert found.reason is RelevanceReason.EMPTY_CANDIDATE_SET
+
+
+IMPOSSIBLE = [["a", "odd"], ["b", "one"], ["c", "two"], ["d", "one"]]
+WRITE = 'answer["content"] = {}\nanswer["ready"] = True\n'
+
+
+@pytest.mark.parametrize(
+    ("blocks", "submit", "state"),
+    [
+        ([(CLASSIFY, {"marked": IMPOSSIBLE})], '"rest"', RelevanceState.NO_PATH),
+        ([("if flag:\n    kind = tag('q')", {})], '"rest"', RelevanceState.INDETERMINATE),
+        (
+            [(CLASSIFY, {"marked": marked(ROWS)}), ("import other\nother.change(marked)", {})],
+            '"rest"',
+            RelevanceState.INDETERMINATE,
+        ),
+        ([("print(tag('q'))", {})], '"rest"', RelevanceState.INDETERMINATE),
+        ([], "tag('q')", RelevanceState.INDETERMINATE),
+    ],
+    ids=["attribution", "execution", "version", "never-stored", "submitted-directly"],
+)
+def test_uncertain_result_keeps_its_row_although_nothing_reads_it(blocks, submit, state):
+    """Case (b) of the owner ruling: the candidate qualifies, so it is always assessed."""
+    trace = MadeUpTrace()
+    trace.block(f"{TAG}rows = {ROWS}", rows=ROWS)
+    for code, shown in blocks:
+        trace.block(code, **shown)
+    found = assess(trace, "rest", WRITE.format(submit))
+    assert (found.state, found.reason) == (None, None)
+    row = only(found)
+    assert counts(row) == (state, None, None) and row.edges == ()
+
+
 # Exposure
 
 

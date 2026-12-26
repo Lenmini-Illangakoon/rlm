@@ -13,7 +13,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 2a | Supported code, in-place changes and aliases, search completeness | Closed by the owner on 26 December 2026 |
 | 3 | Candidates, provisional rows and fallback attribution | Accepted by the owner with its documented limitations, 26 December 2026 |
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
-| 4b | Question A, dependency and exposure | Built, awaiting owner review |
+| 4b | Question A, dependency and exposure | Accepted by the owner. Ruling on results set aside applied, awaiting owner review |
 
 ## Interpretations
 
@@ -418,7 +418,7 @@ Committed by the owner as `0035802`.
 - With no provisional row, A is `NOT_EVALUATED` for the proposal, with the reason.
 - The unit is "distinct members of the filtered list that enters pair construction". Members that the filter excluded earlier are not counted.
 
-**Interpretations, for the owner to confirm**
+**Interpretations, accepted by the owner with Step 4b (the third is replaced by the ruling below)**
 
 - A derived value that no snapshot shows has no comparison to agree with. Its edges are accepted as an executed path, not as an agreeing derivation.
 - A typed answer has no computational path. If earlier output could have shown the root something built from the result, absence is not proven and A is `INDETERMINATE`. Otherwise it is `NO_PATH`.
@@ -451,5 +451,30 @@ Committed by the owner as `0035802`.
 - A name that some iterations rebind and others do not stays unresolved inside that loop.
 - An intermediate value that the root typed by hand after seeing output is treated as a constant. Only a typed answer is examined for a possible copy.
 - Exposure shows possible relevance only. It does not show that other categories would change the answer.
+
+Committed by the owner as `c50d874`.
+
+### Ruling on results set aside (26 December 2026)
+
+- **Case (a):** the function fails Phase 0 §4 conditions 1 to 3. It gets no row. If no candidate remains, A is `NOT_EVALUATED` for the proposal with the reason `EMPTY_CANDIDATE_SET`.
+- **Case (b):** the candidate qualifies, but its attribution or version is uncertain. Its row is kept (v3.3 §6.1 step 1) and Question A assesses it. It is never `NOT_EVALUATED`.
+
+**What the code did before.** "Set aside" was never case (a). It meant that a qualifying candidate had a result that nothing recorded used: unused, overwritten before use, or stale. Whether the attribution or version was settled was not checked, so case (b) was hidden as `NOT_EVALUATED`. A call whose result no statement stored left no record at all.
+
+**What changed**
+
+- `candidates.py`: a result is set aside only when its attribution and version are settled, or when a failed block lost it. Otherwise the row is kept. A call whose result is never stored gets a row with `OUTPUT_NOT_STORED`.
+- `dependence.py`: a classifier call written directly into the answer gives `INDETERMINATE`, because the result itself is the content.
+- `NO_CURRENT_RESULT` remains for settled results that nothing recorded used.
+
+**Changed expectation.** `test_overwrite_of_each_value_before_it_is_stored` expected a result set aside. No evidence shows the overwritten values, so it is case (b) and the row is now kept as `INDETERMINATE`.
+
+| Check | Result |
+|---|---|
+| Tests | 782 passed, 0 failed, 0 skipped (774 before) |
+| Ruff check and format | Clean |
+| Recorded traces | No change in any outcome |
+
+**Open point, for the owner.** A settled result that is only printed counts as unused, because a `print` is not recorded as a reader. If the root then types its answer, A is `NOT_EVALUATED`, although the accepted rule for typed answers would give `INDETERMINATE`.
 
 **Next gate:** owner review, then Step 5 (Question B).

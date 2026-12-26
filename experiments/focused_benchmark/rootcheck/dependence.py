@@ -49,7 +49,7 @@ class RelevanceReason(StrEnum):
     # No row to assess
     EMPTY_CANDIDATE_SET = "EMPTY_CANDIDATE_SET"
     SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # P0 §2.2
-    NO_CURRENT_RESULT = "NO_CURRENT_RESULT"  # every result was set aside in Step 3
+    NO_CURRENT_RESULT = "NO_CURRENT_RESULT"  # Step 3 set aside every result, each one settled
     # The path
     VERSION_NOT_EVIDENCED = "VERSION_NOT_EVIDENCED"
     SUBMISSION_UNRESOLVED = "SUBMISSION_UNRESOLVED"
@@ -742,6 +742,12 @@ def assess_row(behind: Slice, row: ResultRow, complete: bool) -> RelevanceRow:
         return result(*unresolved, RelevanceReason.SUBMISSION_UNRESOLVED, doubts=doubts)
 
     settled = Spread(behind, row, settled_only=True)
+    if settled.origin.order == behind.submission.order:  # the call itself is the content
+        return result(
+            *unresolved,
+            RelevanceReason.DEFINITION_UNRESOLVED,
+            doubts=[str(reason) for reason in row.reasons],
+        )
     if not settled.contribution(behind.submission):
         possible = Spread(behind, row, settled_only=False)
         _, doubts = behind.behind()
