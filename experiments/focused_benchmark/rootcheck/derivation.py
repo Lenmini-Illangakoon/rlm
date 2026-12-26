@@ -19,6 +19,7 @@ from .evaluator import (
     Evaluator,
     Function,
     Library,
+    LoopRun,
     Recorded,
     Unknown,
     Unresolved,
@@ -89,6 +90,14 @@ class LoopResult:
 
 
 @dataclass(frozen=True)
+class ExecutedPath:
+    """What ran inside one top-level statement whose every condition could be evaluated."""
+
+    ran: frozenset[ast.stmt]
+    loop: LoopRun | None  # the statement itself, when it is a loop
+
+
+@dataclass(frozen=True)
 class Statement:
     """The recorded facts about one top-level statement."""
 
@@ -108,6 +117,7 @@ class Deriver:
         self.disagreed: set[str] = set()
         self.depends: dict[str, set[str]] = {}
         self.loops: dict[tuple[str, int, str], LoopResult] = {}
+        self.paths: dict[tuple[str, int], ExecutedPath] = {}
         self.recovered: dict[str, Any] = {}  # values taken from this block's snapshot, by object
         for facts in self.ledger.block_facts:
             self.read_block(facts)
@@ -200,6 +210,9 @@ class Deriver:
         else:
             self.forget_loose_aliases(facts, statement)
             self.note_loop(facts, statement)
+            loop = self.evaluator.loops.get(statement.node)
+            path = ExecutedPath(frozenset(self.evaluator.ran), loop)
+            self.paths[(facts.id, statement.index)] = path
         if done:
             self.note_points(facts, statement, inputs, reason)
 

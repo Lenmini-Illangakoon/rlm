@@ -201,6 +201,7 @@ class Ledger:
     repl: Mapping[str, Binding]  # names a next block would see
     namespaces: Mapping[str, Mapping[str, Binding]]  # names inside each block at its end
     history: Mapping[str, tuple[NameChange, ...]]  # how those names changed inside the block
+    revisions: Mapping[tuple[int, int], Mapping[str, int]]  # by position, evidenced or not
     block_facts: tuple[BlockFacts, ...] = field(repr=False)
     program: Program = field(repr=False, compare=False)
     policy: Policy = field(repr=False)
@@ -388,6 +389,7 @@ class LedgerBuilder:
             repl=freeze(self.tracker.repl),
             namespaces=freeze(self.tracker.namespaces),
             history=freeze(self.tracker.history),
+            revisions=freeze(self.tracker.numbers),
             block_facts=tuple(self.block_facts),
             program=self.program,
             policy=self.policy,

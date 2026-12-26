@@ -112,6 +112,15 @@ class Skip:
 
 
 @dataclass(frozen=True)
+class Condition:
+    """One test that decides whether a statement runs, and the point where it is evaluated."""
+
+    node: ast.expr
+    order: int  # it reads what was bound before this position
+    path: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class Position:
     """Where something sits in a block, and what its execution depends on."""
 
@@ -125,6 +134,8 @@ class Position:
     controls: tuple[str, ...] = ()  # names that decide whether this runs (v3.3 §6.1)
     control_calls: tuple[str, ...] = ()  # definitions called by those conditions
     skip: Skip | None = None  # an exception could have ended the iteration before this
+    conditions: tuple[Condition, ...] = field(default=(), repr=False, compare=False)
+    node: ast.stmt | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -296,6 +307,10 @@ class Collector:
             self.at,
             controls=tuple(sorted({*self.at.controls, *self.data_names(test)})),
             control_calls=tuple(sorted({*self.at.control_calls, *self.called(test)})),
+            conditions=(
+                *self.at.conditions,
+                Condition(test, self.counter + 1, self.at.path),
+            ),
         )
 
     # Root helpers
@@ -956,7 +971,7 @@ class Collector:
 
     def visit(self, node: ast.stmt) -> None:
         if self.recording:
-            self.at = replace(self.at, leaf=self.at.leaf + 1)
+            self.at = replace(self.at, leaf=self.at.leaf + 1, node=node)
         match node:
             case ast.Assign() | ast.AnnAssign() if node.value is not None:
                 self.assign(node)

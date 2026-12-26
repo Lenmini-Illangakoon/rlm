@@ -151,6 +151,7 @@ class LoopRun:
     skipped: list[int] = field(default_factory=list)  # ended by a caught exception
     filtered: list[int] = field(default_factory=list)  # ended by `if … continue`
     stored: list[tuple[list, int]] = field(default_factory=list)  # (list, record position)
+    seen: dict[ast.expr, set[int]] = field(default_factory=dict)  # records that evaluated it
 
 
 @dataclass
@@ -254,13 +255,14 @@ class Evaluator:
         self.active: list[tuple[LoopRun, int]] = []
         self.loops: dict[ast.For, LoopRun] = {}
         self.written: dict[str, Any] = {}  # the submission
+        self.ran: set[ast.stmt] = set()  # simple statements, and loops that had a record
 
     def start_block(self, block_id: str) -> None:
         self.block_id, self.steps, self.written = block_id, 0, {}
 
     def run(self, statement: ast.stmt) -> None:
         """Run one top-level statement of the current block, or say why that is impossible."""
-        self.trying, self.active = 0, []
+        self.trying, self.active, self.ran = 0, [], set()
         try:
             self.execute(statement)
         except RaisedInCode as error:
@@ -308,6 +310,8 @@ class Evaluator:
                 pass
             case _:
                 raise Refused(type(node).__name__)
+        if not isinstance(node, ast.For):
+            self.ran.add(node)
         return None
 
     @staticmethod
@@ -360,6 +364,7 @@ class Evaluator:
         for position, item in enumerate(self.iterate(self.evaluate(node.iter))):
             self.tick()
             run.records = position + 1
+            self.ran.add(node)
             self.active.append((run, position))
             self.unpack(node.target, item)
             ended = self.body(node.body)
@@ -473,6 +478,9 @@ class Evaluator:
 
     def evaluate(self, node: ast.expr, frame: Frame | None = None) -> Any:
         self.tick()
+        if self.active:
+            run, position = self.active[0]
+            run.seen.setdefault(node, set()).add(position)
         match node:
             case ast.Constant():
                 return node.value

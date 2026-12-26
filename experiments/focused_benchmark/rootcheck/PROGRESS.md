@@ -12,7 +12,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 2 | Evidence ledger and versions | Accepted provisionally by the owner, skipped revision numbers included |
 | 2a | Supported code, in-place changes and aliases, search completeness | Closed by the owner on 26 December 2026 |
 | 3 | Candidates, provisional rows and fallback attribution | Accepted by the owner with its documented limitations, 26 December 2026 |
-| 4a | Unobserved-value derivation and possible reuse | Accepted provisionally. §2.6 rulings of 26 December 2026 applied, awaiting owner review |
+| 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
+| 4b | Question A, dependency and exposure | Built, awaiting owner review |
 
 ## Interpretations
 
@@ -386,5 +387,69 @@ Two of the eight R06-A2 values agree in their visible part only. In R02-A2, 8 de
 - Dictionaries printed in Python form are not JSON, so they are not matched.
 - JSON after a wrapper lower down in an output is not read, so reuse from it can be missed.
 - Short fields can match by coincidence. A match is only a possible source.
+- The earlier printed rows of R12 combine several fields on one line, so complete-field matching misses them. The matching rules stay as they are, by the owner's instruction.
 
-**Next gate:** owner review, then Step 4b (Question A).
+Committed by the owner as `0035802`.
+
+## Step 4b: Question A
+
+- **Base revision:** `0035802`. The three review records matched their full SHA-256 hashes.
+- **Sources:** Phase 0 §2.1 to §2.6, §3 and §8. v3.3 §3.4, §3.5, §6.1 and §6.6.
+
+| File | Content |
+|---|---|
+| `dependence.py` | Reaching definitions, edges with evidence, path status and the outcome of each row |
+| `flow.py` | Where in a value the category sits, so that reading another field does not count as use |
+| `exposure.py` | The filter-and-pair pattern, F, U and the unit |
+| `bindings.py` | Keeps each condition with the point where it is evaluated, and the statement of each site |
+| `evaluator.py`, `derivation.py` | Keep which statements ran and which records evaluated each expression |
+| `versions.py`, `ledger.py` | Keep the revision number reserved for every change, so derived changes have an ID |
+| `tests/` | `test_dependence.py`, and three modules added to the scan in `test_trace_reader.py` |
+
+**Behaviour to know**
+
+- An edge needs one settled producing version and a shown execution of the reading statement. Its basis is recorded: `OBSERVED` (a snapshot shows that version), `DERIVED_AGREES` (a snapshot confirms the derivation) or `EXECUTED_PATH` (no snapshot shows it, but every condition on the way is decided).
+- A loop variable, or a dictionary whose snapshot may lack keys, is never called observed.
+- A condition on the category is a control dependency even when its branch did not run.
+- The category is followed by field. Reading only another field of the same records is not use.
+- Only the attributed revision counts. Another revision of the same list has its own row.
+- An item counts for F only if the filter evaluated an expression that read its category.
+- `NO_PATH` needs a complete candidate search and no unsettled value behind the answer.
+- With no provisional row, A is `NOT_EVALUATED` for the proposal, with the reason.
+- The unit is "distinct members of the filtered list that enters pair construction". Members that the filter excluded earlier are not counted.
+
+**Interpretations, for the owner to confirm**
+
+- A derived value that no snapshot shows has no comparison to agree with. Its edges are accepted as an executed path, not as an agreeing derivation.
+- A typed answer has no computational path. If earlier output could have shown the root something built from the result, absence is not proven and A is `INDETERMINATE`. Otherwise it is `NO_PATH`.
+- With candidates but no provisional row, because Step 3 set every result aside, A is also `NOT_EVALUATED`.
+
+**Recorded traces, at the proposal**
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Question A | `YES` | `NOT_EVALUATED`, empty candidate set | `NOT_EVALUATED`, empty candidate set |
+| F and U | 47 and 97 | None | None |
+| Edges, data and control | 21, 13 and 8 | None | None |
+| Edge basis | 9 observed, 12 executed path | None | None |
+
+**Disclosure.** v3.3 §6.1, which this step had to read, states 47 of 97 for R02-A2. That figure was seen before the count was computed. No rule was changed to reach it. The first complete run gave this count. The supported pattern was also designed after viewing the structure of the R02-A2 code, with names, text and numbers hidden.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 774 passed, 0 failed, 0 skipped (723 before Step 4b) |
+| Deliberate breaks | 10 rules broken one at a time in memory, each noticed by at least one test |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations**
+
+- Only one filtered list, paired by two nested loops, defines a unit. Every other form gives the path only.
+- The grouping and the filter must be evaluated by Step 4a. A loop that it refuses leaves F unknown or the path unresolved.
+- A name that some iterations rebind and others do not stays unresolved inside that loop.
+- An intermediate value that the root typed by hand after seeing output is treated as a constant. Only a typed answer is examined for a possible copy.
+- Exposure shows possible relevance only. It does not show that other categories would change the answer.
+
+**Next gate:** owner review, then Step 5 (Question B).

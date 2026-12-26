@@ -204,6 +204,7 @@ class VersionTracker:
         self.skipped: list[SkippedChange] = []
         self.edges: dict[str, set[Edge]] = {}
         self.revisions: dict[str, int] = {}
+        self.numbers: dict[tuple[int, int], dict[str, int]] = {}  # given out, evidenced or not
         self.containers: dict[str, Container | None] = {"answer#0": Container.DICT}
         self.repl: dict[str, Binding] = {"answer": Binding(("answer#0",))}
         self.namespaces: dict[str, dict[str, Binding]] = {}
@@ -465,6 +466,7 @@ class VersionTracker:
             return
 
         revision = self.next_revision(site.name)
+        self.numbers[order] = {site.name: revision}
         direct = (
             site.links[0]
             if site.kind is SiteKind.ASSIGN
@@ -565,6 +567,7 @@ class VersionTracker:
             group = groups.setdefault(site.name, site.name)
             aliases = sorted(name for name, value in groups.items() if value == group)
             numbers = {name: self.next_revision(name) for name in aliases}
+            self.numbers[(block.ordinal, site.at.order)] = numbers
         binding = names.get(site.name) if site.name is not None else None
         proven = binding is not None and binding.proven
         if proven and skipped and self.containers.get(binding.object_ids[0]) is Container.LIST:
