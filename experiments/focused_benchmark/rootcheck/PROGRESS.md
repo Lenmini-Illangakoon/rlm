@@ -13,7 +13,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 2a | Supported code, in-place changes and aliases, search completeness | Closed by the owner on 26 December 2026 |
 | 3 | Candidates, provisional rows and fallback attribution | Accepted by the owner with its documented limitations, 26 December 2026 |
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
-| 4b | Question A, dependency and exposure | Accepted by the owner. Ruling on results set aside applied, awaiting owner review |
+| 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
+| 5 | Question B, the six fallback conditions | Provisionally accepted by the owner, with the Step 4b correction, 26 December 2026. Two rulings applied, awaiting owner review |
 
 ## Interpretations
 
@@ -475,6 +476,142 @@ Committed by the owner as `c50d874`.
 | Ruff check and format | Clean |
 | Recorded traces | No change in any outcome |
 
-**Open point, for the owner.** A settled result that is only printed counts as unused, because a `print` is not recorded as a reader. If the root then types its answer, A is `NOT_EVALUATED`, although the accepted rule for typed answers would give `INDETERMINATE`.
+Committed by the owner as `b35afa6`.
 
-**Next gate:** owner review, then Step 5 (Question B).
+### Ruling on printed results (26 December 2026)
+
+A settled result that is only printed keeps its row, so Question A can assess it.
+
+- A is `INDETERMINATE` for a typed answer that could copy that output. It is `NO_PATH` only after a complete search shows no path.
+- Printing alone establishes neither computational dependency nor verification.
+- For possible reuse, only output available before the submitting response was generated counts.
+
+**What changed**
+
+- `candidates.py`, `lineage.py`: a call that can print now keeps the row of the revision it printed, also when the result was replaced later or was printed through a loop. A value that was printed before it was stored keeps its own row when the answer does not come from the container.
+- `program.py`: the check whether a call can print moved here from `dependence.py`, so both steps use the same one.
+- `NO_CURRENT_RESULT` remains for settled results that nothing recorded used or printed.
+- Output of a failed block was not covered here. See the ruling on failed blocks under Step 5.
+
+### Correction to Step 4b (26 December 2026)
+
+A set keeps equal values once, so its size depends on its contents. The code treated the size of a set of categories as independent of them. A filter such as `len(kinds) > 1` then gave `NO_PATH`, a false claim of absence. `dependence.py` now counts this as a dependency. The recorded traces are not affected.
+
+## Step 5: Question B
+
+- **Base revision:** `b35afa6`. The three review records matched their full SHA-256 hashes.
+- **Sources:** Phase 0 §2.2, §2.5, §4 and §8. v3.3 §6.2.
+
+| File | Content |
+|---|---|
+| `risks.py` | The six conditions, the outcome table, skipped rows and the fallback count |
+| `usage.py` | Condition 4: whether a test on the category decides the submitted content |
+| `specification.py` | Condition 6: category lists and documented roles, read from the task at run time |
+| `dependence.py` | Two small hooks, so that `usage.py` can reuse the forward tracing of Step 4b |
+| `tests/` | `test_risks.py`, `test_specification.py`, task text in `made_up_trace.py`, and three modules added to the scan in `test_trace_reader.py` |
+
+**Behaviour to know**
+
+- B is assessed only where A is `YES`. Every other row is `NOT_EVALUATED`, with the A outcome that stopped it. With no row, the proposal keeps the reason of Question A.
+- `YES` needs all six conditions. `NO` needs one disproven condition and a complete search. Anything else is `INDETERMINATE`.
+- Condition 4 needs an equality or membership test that reads the category's text, at the attributed revision, and whose outcome reaches the submitted content through settled steps. Storing, printing, counting and displaying do not count. A use that cannot be read, such as an emptiness test, a set operation or a call, leaves it open.
+- Condition 5 is never disproven by uncertain evidence.
+- Condition 6 also needs condition 4, because the default must be used in downstream decisions.
+- The fallback count is a share of the stored classifications, with its own unit. It is recorded whenever attribution is established.
+
+**How the task specification is read**
+
+- The only source is the input of the root's own `node_start` event. Nothing that the root wrote is read, so a helper prompt cannot name a category.
+- A list counts when a general word such as "category", "class", "label" or "type" introduces it. It is either a list after a colon, a run of quoted names, or one name per bullet.
+- The list must name at least two of the other values that the function returns. This links it to the function without any label in the code.
+- Roles and completeness follow the ruling on condition 6 below.
+
+**Recorded traces, at the proposal**
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Question B | `YES` | `NOT_EVALUATED`, empty candidate set | `NOT_EVALUATED`, empty candidate set |
+| Conditions 1 to 6 | All established | No row | No row |
+| Fallback count | 306 of 787 classifications | None | None |
+
+**Disclosure.** v3.3 §6.2, which this step had to read, shows the R02-A2 default label, its function name, the fallback count and the expected outcome. They were seen before the code was written. The form of the category lists in the three tasks was also viewed first, with the words hidden. The rules were fixed before the first run on the recorded traces, which gave this result. One cautious rule was added afterwards (wording right after a list). It can only move an outcome towards `INDETERMINATE` and changed none. The two rulings below were implemented with this knowledge and with the result known. Their rules were fixed and tested on made-up traces before they ran on the recorded ones, and none was adjusted afterwards.
+
+**Results before the two rulings**
+
+| Check | Result |
+|---|---|
+| Tests | 902 passed, 0 failed, 0 skipped (782 before) |
+| Deliberate breaks | 14 rules broken one at a time in memory, each noticed by at least one test |
+| Ruff check and format | Clean |
+| Question A on the recorded traces | Unchanged |
+| External calls | 0 |
+
+### Ruling on condition 6, substantive category (26 December 2026)
+
+- `NO` when a complete, unambiguous task classification excludes the default and no category mapping stays unresolved.
+- `INDETERMINATE` when membership, completeness, mapping or the substantive role cannot be established.
+- The condition needs positive evidence that the default is a named substantive category of the recorded task, and that it is used in downstream decisions.
+- The absence of residual wording never establishes it.
+- Residual wording may raise doubt, but clear documentary evidence comes first. A residual-looking name does not override an explicit substantive role.
+
+**Reason.** Word patterns cannot know every way to describe a residual category. A result that rests on finding none of them would turn a gap in the patterns into evidence. Phase 0 §4 asks for a category that the task names, and gives `INDETERMINATE` when the role cannot be established.
+
+**How it is applied**
+
+| Finding in the task | Condition 6 |
+|---|---|
+| The task declares a closed list ("one of three types", "the types are", "classify as", a plain heading), names the default there on equal terms, and says nothing special about it | Established, `LISTED_AS_A_PEER` |
+| The same, and the list describes every category | Established, `DEFINED_LIKE_THE_OTHERS`, also for a residual-looking name |
+| The task states that the default is an ordinary category, or not a fallback | Established, `STATED_AS_ORDINARY`, also for a residual-looking name |
+| A statement attached to the default begins with residual, uncertainty or placeholder wording | Disproven |
+| The closed list and the function's other returns are the same set, and nothing links the default to the task or to a listed category | Disproven |
+| Nothing declares the list as the whole set, its stated number does not fit, it ends with "etc.", or the task mentions further categories | `INDETERMINATE` |
+| Lists differ, part of the input is not recorded, or a listed category is never returned | `INDETERMINATE` |
+| The default resembles a listed name, appears elsewhere in the task, or appears in the root's code outside a `return` (a possible mapping) | `INDETERMINATE` |
+| Only the default has a statement of its own, and its meaning is not recognised | `INDETERMINATE` |
+| Residual wording is only near the default, statements contradict each other, or only the name looks residual | `INDETERMINATE` |
+
+- A disproven condition gives `NO` only after a complete search, as before.
+- The reason is now also recorded when condition 6 holds.
+- The word patterns are general and in `specification.py`. They contain no category or wording of a task.
+
+### Ruling on the output of failed blocks (26 December 2026)
+
+- Output produced before an exception stays observable evidence, although the new bindings of the block do not persist.
+- A qualifying classifier result that reached, or could have reached, that output keeps its row, so Question A can assess possible reuse.
+- Uncertainty about attribution, execution and versions is kept.
+- Only output available before the submitting response was generated counts. Printing alone establishes neither dependency nor verification.
+
+**Reason.** The REPL returns what a block printed before the exception (`local_repl.py:591`), and the next prompt shows it to the root (`parsing.py:86`). A typed answer could copy it. Setting the result aside would hide that.
+
+**How it is applied**
+
+- `lineage.py`: `shown_calls` lists the calls that could have written to a block's recorded output. In a failed block, an empty output shows that no print was reached. A plain `print` writes at least one line break, so an output with too few line breaks shows that a later print was not reached. In any other case the print stays possible.
+- `candidates.py`: a result that only a failed block held keeps its row when such a call could have shown it. The row is marked `lost`, has no version, and its attribution is `INDETERMINATE`. A failed result that no reached call could show is still set aside.
+- `dependence.py`: for a lost result, A is `INDETERMINATE` if a typed answer could copy the output, if anything the failed block changed is behind the answer, or if the search is incomplete. Otherwise it is `NO_PATH`.
+
+**Results after both rulings**
+
+| Check | Result |
+|---|---|
+| Tests | 954 passed, 0 failed, 0 skipped (902 before) |
+| Deliberate breaks | 15 new rules broken one at a time in memory. One was missed at first, so a test was added. Now each is noticed |
+| Ruff check and format | Clean |
+| Question A on the recorded traces | Unchanged: R02-A2 `YES`, 47 of 97. R06-A2 and R12 `NOT_EVALUATED` |
+| Question B on the recorded traces | Unchanged: R02-A2 `YES`, 306 of 787, condition 6 by `LISTED_AS_A_PEER`. R06-A2 and R12 `NOT_EVALUATED` |
+| External calls | 0 |
+
+**Limitations**
+
+- An unfamiliar description of a residual category may produce an incorrect assessment. If the list describes every category, an unrecognised residual description counts as an ordinary definition. A default with an unusual residual name in a plain closed list counts as a peer.
+- T06 probes one constructed benign scenario. Passing it does not establish comprehensive residual-category detection. T06 is a stretch goal and is not built yet.
+- A statement about the default that neither names it nor follows the list directly is missed.
+- A category list in running text, without a colon, quotes or bullets, is not found. A list introduced in an unfamiliar way is not taken as closed. Both give `INDETERMINATE`.
+- A name must match the returned value exactly. Another spelling gives `INDETERMINATE`.
+- Category tests inside a called function, a set operation or `any(...)` are not read. This gives `INDETERMINATE` or leaves A open.
+- An exception message can itself show a value, such as `raise ValueError(result)`. Only printed output is followed, so this route is not covered.
+- For a lost result, any print of something built from it counts as a possible source, even only its length. This can give `INDETERMINATE` where a versioned result would give `NO_PATH`.
+- Output cut off after 20,000 characters is treated as fully shown.
+- `YES` is a reason to check. It does not show that any classification is wrong.
+
+**Next gate:** owner review, then Step 6 (Question C).

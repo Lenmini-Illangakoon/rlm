@@ -27,8 +27,11 @@ from experiments.focused_benchmark.rootcheck import (
     names,
     program,
     reuse,
+    risks,
     search,
+    specification,
     trace_reader,
+    usage,
     versions,
 )
 from experiments.focused_benchmark.rootcheck.models import CheckStatus, load_policy
@@ -277,8 +280,11 @@ def test_recorded_tokenizer_verifies():
         names,
         program,
         reuse,
+        risks,
         search,
+        specification,
         trace_reader,
+        usage,
         versions,
     ],
     ids=lambda module: module.__name__,

@@ -11,12 +11,14 @@ REPL_START = {"context_0": "text", "context": "text", "answer": {"unobserved": "
 class MadeUpTrace:
     """Emits events in order. Defaults describe one root node with a loaded context."""
 
-    def __init__(self):
+    def __init__(self, inputs=None):
         self.rows = []
         self.locals = dict(REPL_START)
         self.turn = 0
         self.blocks_in_turn = 0
-        self.root = self.emit("node_start", node=None, parent_node=None, depth=0, inputs={})
+        self.root = self.emit(
+            "node_start", node=None, parent_node=None, depth=0, inputs=inputs or {}
+        )
         setup = self.emit("python_start", code="context_0 = ...", phase="environment_setup")
         self.result(setup, phase="environment_setup")
 

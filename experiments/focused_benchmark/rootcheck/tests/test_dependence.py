@@ -7,7 +7,10 @@ from itertools import combinations
 import pytest
 from made_up_trace import MadeUpTrace, build
 
-from experiments.focused_benchmark.rootcheck.candidates import extract_candidates
+from experiments.focused_benchmark.rootcheck.candidates import (
+    AttributionStatus,
+    extract_candidates,
+)
 from experiments.focused_benchmark.rootcheck.dependence import (
     Basis,
     PathStatus,
@@ -374,6 +377,13 @@ def test_number_of_keys_does_not_depend_on_the_category():
     assert full_run(choose=choose).state is RelevanceState.NO_PATH
 
 
+def test_number_of_different_categories_depends_on_the_category():
+    """A set keeps each category once, so its size changes with them."""
+    rows = [["a", "z"], ["a", "z"], ["b", "x"], ["b", "y"]]
+    choose = FILTER.replace('"never" in groups[who]', "len(groups[who]) > 1")
+    assert counts(full_run(rows, choose=choose, members=["a"])) == (RelevanceState.YES, 1, 1)
+
+
 def test_equal_values_do_not_create_a_dependency():
     trace = classified()
     trace.block(GROUP, groups=UNSEEN)
@@ -463,6 +473,191 @@ def test_uncertain_result_keeps_its_row_although_nothing_reads_it(blocks, submit
     assert (found.state, found.reason) == (None, None)
     row = only(found)
     assert counts(row) == (state, None, None) and row.edges == ()
+
+
+# Results that are only printed
+
+
+PRINT = "print(marked)"
+PRINT_EACH = "for who, kind in marked:\n    print(who, kind)"
+TYPED = 'answer["content"] = "rest"\nanswer["ready"] = True\n'
+EACH_VALUE = (
+    "marked = []\nfor who, q in rows:\n    kind = tag(q)\n    print(kind)\n    marked.append(kind)"
+)
+COPY = (RelevanceState.INDETERMINATE, (RelevanceReason.SHOWN_BEFORE_TYPED_ANSWER,))
+ABSENT = (RelevanceState.NO_PATH, ())
+
+
+def printed(blocks, submit=TYPED, content="rest", same_turn=False, code=CLASSIFY):
+    trace = MadeUpTrace()
+    trace.block(f"{TAG}rows = {ROWS}", rows=ROWS)
+    kinds = [kind for _, kind in marked(ROWS)]
+    trace.block(code, marked=kinds if code == EACH_VALUE else marked(ROWS), kind=kinds[-1])
+    for block, shown in blocks:
+        trace.block(block, stdout="rest", **shown)
+    if not same_turn:
+        trace.end_turn()
+    return assess(trace, content, submit)
+
+
+@pytest.mark.parametrize("show", [PRINT, PRINT_EACH], ids=["whole", "each-item"])
+@pytest.mark.parametrize("replaced", [False, True])
+def test_printed_result_is_assessed_for_a_typed_answer(show, replaced):
+    """The owner ruling: the row stays, whether or not the result was replaced afterwards."""
+    after = [("marked = []", {"marked": []})] if replaced else []
+    row = only(printed([(show, {}), *after]))
+    assert (row.state, row.reasons) == COPY
+    assert (row.path, row.edges) == (PathStatus.UNRESOLVED, ())  # printing is no dependency
+    assert row.version.revision == 2
+
+
+def test_printed_result_has_no_path_to_an_answer_computed_without_it():
+    use = (UNRELATED, {"names": list("abcd"), "kept": list("abcd")})
+    row = only(printed([(PRINT, {}), use], f"{PAIR}\n{SEND}", answer_for("abcd")))
+    assert (row.state, row.reasons, row.path) == (*ABSENT, PathStatus.ABSENT)
+
+
+def test_printed_result_is_open_after_an_incomplete_search():
+    use = (UNRELATED, {"names": list("abcd"), "kept": list("abcd")})
+    blocks = [(PRINT, {}), ("note = rlm_query('p', 'c')", {"note": "r"}), use]
+    row = only(printed(blocks, f"{PAIR}\n{SEND}", answer_for("abcd")))
+    assert (row.state, row.reasons) == (
+        RelevanceState.INDETERMINATE,
+        (RelevanceReason.SEARCH_INCOMPLETE,),
+    )
+
+
+def test_output_of_the_submitting_turn_cannot_be_copied_into_its_answer():
+    """The response was written before any of its blocks ran."""
+    row = only(printed([(PRINT, {})], same_turn=True))
+    assert (row.state, row.reasons) == ABSENT
+
+
+def test_only_the_printed_revision_is_kept():
+    add = "for who, q in rows:\n    marked.append((who, 'x'))"
+    after = {"marked": [*marked(ROWS), *([who, "x"] for who, _ in ROWS)]}
+    row = only(printed([(PRINT, {}), (add, after)]))
+    assert row.version.revision == 2 and (row.state, row.reasons) == COPY
+
+
+def test_printing_each_value_before_it_is_stored_keeps_that_value():
+    row = only(printed([], code=EACH_VALUE))
+    assert row.version.binding == "kind" and (row.state, row.reasons) == COPY
+
+
+def test_printing_the_list_before_it_was_filled_shows_no_result():
+    code = CLASSIFY.replace("marked = []", "marked = []\nprint(marked)")
+    found = printed([], code=code)
+    assert (found.rows, found.reason) == ((), RelevanceReason.NO_CURRENT_RESULT)
+
+
+# Output of a block that then failed
+
+
+FAILURE = "\nValueError: made up"
+IN_ONE = f"{CLASSIFY}\n{PRINT}\nfail()"
+LINE = "[('a', 'rest')]\n"
+
+
+def after_failure(code, stdout, submit=TYPED, content="rest", same_turn=False, use=None):
+    """The classifier is defined earlier. Its result may exist only in the failed block."""
+    trace = MadeUpTrace()
+    trace.block(f"{TAG}rows = {ROWS}", rows=ROWS)
+    trace.block(code, stderr=FAILURE, stdout=stdout)
+    if use:
+        trace.block(use, names=list("abcd"), kept=list("abcd"))
+    if not same_turn:
+        trace.end_turn()
+    return assess(trace, content, submit)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        IN_ONE,
+        f"{CLASSIFY}\n{PRINT_EACH}\nfail()",
+        "kind = tag('q')\nprint(kind)\nfail()",
+        "print(tag('q'))\nfail()",
+        "def show(q):\n    print(tag(q))\nshow('q')\nfail()",
+    ],
+    ids=["whole", "each-item", "single", "never-stored", "inside-a-function"],
+)
+def test_result_printed_before_an_exception_is_assessed(code):
+    row = only(after_failure(code, "rest\n"))
+    assert (row.state, row.reasons) == COPY
+    assert (row.path, row.edges, row.version) == (PathStatus.UNRESOLVED, (), None)
+    assert row.evidence_ids  # the failed block is named
+
+
+def test_attribution_of_failed_output_stays_uncertain():
+    trace = MadeUpTrace()
+    trace.block(f"{TAG}rows = {ROWS}", rows=ROWS)
+    trace.block(IN_ONE, stderr=FAILURE, stdout=LINE)
+    trace.end_turn()
+    trace.block(TYPED, captures=["rest"])
+    trace.end_turn(selected="rest")
+    ledger = build(trace.rows)
+    prefix = proposal_prefix(ledger, ledger.proposals[0])
+    (row,) = extract_candidates(prefix, derive_values(prefix)).rows
+    assert row.status is AttributionStatus.INDETERMINATE and row.reasons
+    assert (row.version, row.fallback_positions, row.lost) == (None, None, True)
+    assert len(row.printed_by) == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "stdout"),
+    [
+        (IN_ONE, ""),
+        (f"print('start')\n{IN_ONE}", "start\n"),
+        (f"print('start')\n{CLASSIFY}\nprint('go')\nfail()\n{PRINT}", "start\ngo\n"),
+        ("print(tag('q'))\nfail()", ""),
+    ],
+    ids=["no-output", "earlier-line-only", "print-after-the-error", "never-stored"],
+)
+def test_print_that_was_never_reached_shows_nothing(code, stdout):
+    found = after_failure(code, stdout)
+    assert all(row.state is RelevanceState.NO_PATH for row in found.rows)
+    assert found.rows or found.reason is RelevanceReason.NO_CURRENT_RESULT
+
+
+@pytest.mark.parametrize(
+    ("code", "stdout"),
+    [
+        (f"print('start')\n{IN_ONE}", "start\n[]\n"),
+        (f"print('start', end='')\n{IN_ONE}", "start[]\n"),
+        (f"if rows:\n    print('start')\n{IN_ONE}", "start\n"),
+        (f"import sys\nold = sys.stdout\nprint('start')\n{IN_ONE}", "start\n"),
+    ],
+    ids=["enough-lines", "no-line-break", "conditional-line", "redirected"],
+)
+def test_print_that_may_have_been_reached_is_kept(code, stdout):
+    row = only(after_failure(code, stdout))
+    assert row.state is RelevanceState.INDETERMINATE
+
+
+def test_failed_output_of_the_submitting_turn_cannot_be_copied():
+    row = only(after_failure(IN_ONE, LINE, same_turn=True))
+    assert (row.state, row.reasons) == ABSENT
+
+
+def test_failed_output_does_not_touch_an_answer_computed_without_it():
+    """Printing alone is no dependency. The bindings of the failed block are gone."""
+    found = after_failure(IN_ONE, LINE, f"{PAIR}\n{SEND}", answer_for("abcd"), use=UNRELATED)
+    assert (only(found).state, only(found).edges) == (RelevanceState.NO_PATH, ())
+
+
+def test_failed_block_that_changed_something_behind_the_answer_stays_open():
+    code = f"{CLASSIFY}\nrows.append(marked[0])\n{PRINT}\nfail()"
+    found = after_failure(code, LINE, f"{PAIR}\n{SEND}", answer_for("abcd"), use=UNRELATED)
+    assert only(found).state is RelevanceState.INDETERMINATE
+
+
+def test_earlier_result_printed_by_a_failed_block_keeps_its_version():
+    trace = classified()
+    trace.block(f"{PRINT}\nfail()", stderr=FAILURE, stdout=LINE)
+    trace.end_turn()
+    row = only(assess(trace, "rest", TYPED))
+    assert (row.state, row.reasons) == COPY and row.version.revision == 2
 
 
 # Exposure

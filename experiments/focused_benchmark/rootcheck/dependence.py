@@ -9,9 +9,9 @@ import ast
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from functools import cached_property
+from functools import cached_property, partial
 
-from .bindings import Call, Operation, Position, Site, SiteKind
+from .bindings import Operation, Position, Site, SiteKind
 from .candidates import (
     AttributionReason,
     AttributionStatus,
@@ -442,7 +442,7 @@ class Slice:
                 return Stored(node.value.args[0], None, lambda p: under(p, Step.ITEM))
             if site.operation in GROUPINGS:
                 key = node.value.func.value.slice
-                return Stored(node.value.args[0], key, lambda p: under(p, Step.ENTRY, Step.ITEM))
+                return Stored(node.value.args[0], key, partial(in_group, site.operation))
         if site.kind is SiteKind.ASSIGN or site.operation is Operation.ANSWER_WRITE:
             return Stored(node.value, None, lambda places: places)
         return None
@@ -508,6 +508,13 @@ class Slice:
         return Basis.DERIVED_AGREES if current else Basis.EXECUTED_PATH
 
 
+def in_group(operation: Operation, places: Places) -> Places:
+    """Places of a value added to a grouping. A set keeps equal values once, so its size and
+    not only its contents depends on them."""
+    size = under(whole_if(places), Step.ENTRY) if operation is Operation.GROUP_ADD else NOWHERE
+    return under(places, Step.ENTRY, Step.ITEM) | size
+
+
 def go_through(places: Places, index: tuple[int, ...]) -> Places:
     """Places of one unpacked loop target. Only keys are gone through in a dictionary."""
     found = elements(places)
@@ -549,9 +556,8 @@ class Spread:
         }
         if not added:
             return frozenset({row.path})
-        grouped = bool(added & set(GROUPINGS))
-        steps = (Step.ENTRY, Step.ITEM) if grouped else (Step.ITEM,)
-        return under(frozenset({row.path}), *steps)
+        grouped = [in_group(kind, frozenset({row.path})) for kind in added & set(GROUPINGS)]
+        return NOWHERE.union(*grouped) or under(frozenset({row.path}), Step.ITEM)
 
     def is_origin(self, read: Read) -> bool:
         """Whether this is the attributed result at the attributed revision."""
@@ -591,8 +597,15 @@ class Spread:
         found = NOWHERE
         for index, part in enumerate(self.slice.parts(source)):
             if only is None or only.part == index:
-                found |= part.place(self.through(part, only.read.name if only else None))
+                found |= self.passed(source, index, part, only.read.name if only else None)
         return found
+
+    def passed(self, source: Source, index: int, part: Part, only: str | None) -> Places:
+        """What one part of a statement passes on."""
+        return part.place(self.through(part, only))
+
+    def flow(self, block_id: str) -> Flow:
+        return self.slice.flows[block_id]
 
     def through(self, part: Part, only: str | None = None) -> Places:
         def lookup(name: str) -> Places:
@@ -602,7 +615,7 @@ class Spread:
 
         if part.node is None:
             return whole_if(NOWHERE.union(*(lookup(name) for name in part.names)))
-        return self.slice.flows[part.point.block.id].places(part.node, lookup)
+        return self.flow(part.point.block.id).places(part.node, lookup)
 
     # From the answer back to the result
 
@@ -655,48 +668,37 @@ class Spread:
 # The assessment
 
 
-def can_show(behind: Slice, call: Call) -> bool:
-    """Whether a call could write to the output, itself or through a root-written function."""
-    known = (CallKind.BUILTIN, CallKind.LIBRARY, CallKind.METHOD, CallKind.DEFINITION)
-    targets = call.targets | call.callbacks
-    written = {target.name for target in targets if target.kind is CallKind.DEFINITION}
-    inner = [
-        c for item in behind.program.functions(written) for c in behind.program.body(item).calls
-    ]
-    return any(
-        target.name == "builtins.print" or target.kind not in known
-        for item in (call, *inner)
-        for target in item.targets | item.callbacks
-    )
-
-
 def was_shown(behind: Slice, possible: Spread) -> bool:
     """Whether earlier output could have shown the root something built from the result."""
     turn = behind.lineage.facts[behind.prefix.block_id].turn
-    for block in behind.ledger.block_facts:
-        scope = behind.program.blocks.get(block.id)
-        if scope is None or block.turn >= turn:
+    for block, call in behind.lineage.shown_calls:
+        if block.turn >= turn:
             continue
-        for call in filter(lambda item: can_show(behind, item), scope.calls):
-            at = call.at
-            point = Point(block, at.order, at.path, at.statement, at.in_loop)
-            targets = call.targets | call.callbacks
-            called = {t.name for t in targets if t.kind is CallKind.DEFINITION}
-            node = at.node.value if isinstance(at.node, ast.Expr) else None
-            printed = isinstance(node, ast.Call) and behind.flows[block.id].callee(node)
-            if printed == "builtins.print":
-                shown = behind.part(node, InputKind.DATA, point, whole_if)
-            else:
-                names = tuple(n for n in call.arguments if behind.is_data(block.id, n))
-                shown = Part(None, names, InputKind.DATA, point, whole_if)
-            read_inside = [
-                Part(None, (name,), InputKind.GLOBAL, point, whole_if, inside)
-                for inside, name in sorted(behind.program.global_reads(called))
-            ]
-            parts = (shown, *read_inside, *behind.controls(block, at, whole_if))
-            if any(possible.through(part) for part in parts):
-                return True
+        at = call.at
+        point = Point(block, at.order, at.path, at.statement, at.in_loop)
+        targets = call.targets | call.callbacks
+        called = {t.name for t in targets if t.kind is CallKind.DEFINITION}
+        node = at.node.value if isinstance(at.node, ast.Expr) else None
+        printed = isinstance(node, ast.Call) and behind.flows[block.id].callee(node)
+        if printed == "builtins.print":
+            shown = behind.part(node, InputKind.DATA, point, whole_if)
+        else:
+            names = tuple(n for n in call.arguments if behind.is_data(block.id, n))
+            shown = Part(None, names, InputKind.DATA, point, whole_if)
+        read_inside = [
+            Part(None, (name,), InputKind.GLOBAL, point, whole_if, inside)
+            for inside, name in sorted(behind.program.global_reads(called))
+        ]
+        parts = (shown, *read_inside, *behind.controls(block, at, whole_if))
+        if any(possible.through(part) for part in parts):
+            return True
     return False
+
+
+def lost_was_shown(behind: Slice, row: ResultRow) -> bool:
+    """The same for a result that has no version, because only failed blocks held it."""
+    turn = behind.lineage.facts[behind.prefix.block_id].turn
+    return any(behind.lineage.facts[block_id].turn < turn for block_id, _ in row.printed_by)
 
 
 def outcome(exposure: Exposure, cutoff: Threshold) -> RelevanceState:
@@ -734,12 +736,28 @@ def assess_row(behind: Slice, row: ResultRow, complete: bool) -> RelevanceRow:
         )
 
     unresolved = PathStatus.UNRESOLVED, RelevanceState.INDETERMINATE
-    if row.version is None:
+    if row.version is None and not row.lost:
         return result(*unresolved, RelevanceReason.VERSION_NOT_EVIDENCED, doubts=row.doubts)
     if behind.submission is None:
         agrees = behind.deriver.agrees(SUBMISSION)
         doubts = () if agrees else (str(AttributionReason.DERIVATION_DISAGREES),)
         return result(*unresolved, RelevanceReason.SUBMISSION_UNRESOLVED, doubts=doubts)
+
+    def without_path(shown: Callable[[], bool]) -> RelevanceRow:
+        """No path was found. Whether that shows its absence depends on the search."""
+        if not complete:
+            return result(*unresolved, RelevanceReason.SEARCH_INCOMPLETE)
+        turn = behind.submission.block.turn
+        if is_typed(behind.lineage, behind.submission, turn, frozenset()) and shown():
+            return result(*unresolved, RelevanceReason.SHOWN_BEFORE_TYPED_ANSWER, doubts=row.doubts)
+        return result(PathStatus.ABSENT, RelevanceState.NO_PATH)
+
+    if row.version is None:  # its bindings are gone, so only what the block changed could remain
+        statements, doubts = behind.behind()
+        events = {item.block_id for item in statements}
+        if doubts or events & set(row.evidence_ids):
+            return result(*unresolved, RelevanceReason.DEFINITION_UNRESOLVED, doubts=doubts)
+        return without_path(lambda: lost_was_shown(behind, row))
 
     settled = Spread(behind, row, settled_only=True)
     if settled.origin.order == behind.submission.order:  # the call itself is the content
@@ -753,13 +771,7 @@ def assess_row(behind: Slice, row: ResultRow, complete: bool) -> RelevanceRow:
         _, doubts = behind.behind()
         if possible.contribution(behind.submission) or doubts:
             return result(*unresolved, RelevanceReason.DEFINITION_UNRESOLVED, doubts=doubts)
-        if not complete:
-            return result(*unresolved, RelevanceReason.SEARCH_INCOMPLETE)
-        turn = behind.submission.block.turn
-        typed = is_typed(behind.lineage, behind.submission, turn, frozenset())
-        if typed and was_shown(behind, possible):
-            return result(*unresolved, RelevanceReason.SHOWN_BEFORE_TYPED_ANSWER)
-        return result(PathStatus.ABSENT, RelevanceState.NO_PATH)
+        return without_path(lambda: was_shown(behind, possible))
 
     statements, edges = settled.path()
     possible_statements, _ = Spread(behind, row, settled_only=False).path()

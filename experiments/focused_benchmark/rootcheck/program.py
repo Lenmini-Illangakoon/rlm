@@ -230,6 +230,18 @@ class Program:
         outer = self.outer_names(definition_id, named)
         return Effects(None in changed or len(outer) < len(named), frozenset(outer))
 
+    def can_show(self, call: Call) -> bool:
+        """Whether a call could write to the output, itself or through a root-written function."""
+        silent = (CallKind.BUILTIN, CallKind.LIBRARY, CallKind.METHOD, CallKind.DEFINITION)
+        targets = call.targets | call.callbacks
+        written = {target.name for target in targets if target.kind is CallKind.DEFINITION}
+        inner = [c for item in self.functions(written) for c in self.body(item).calls]
+        return any(
+            target.name == "builtins.print" or target.kind not in silent
+            for item in (call, *inner)
+            for target in item.targets | item.callbacks
+        )
+
     @staticmethod
     def is_unknown(call: Call) -> bool:
         return any(t.kind not in KNOWN_CALLS for t in call.targets | call.callbacks)

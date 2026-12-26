@@ -4,14 +4,16 @@ Readings follow source order inside a block, never the current value. A function
 globals of its defining block. Doubt about an input stays with everything built from it.
 """
 
+import ast
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
 from typing import Any
 
-from .bindings import Site, SiteKind
+from .bindings import Call, Scope, Site, SiteKind
 from .ledger import Ledger
+from .names import CallKind
 from .versions import (
     Binding,
     BlockFacts,
@@ -69,6 +71,20 @@ def supplied(object_id: str) -> str | None:
     """The name behind an object that no root statement made, such as the loaded context."""
     name, _, revision = object_id.rpartition("#")
     return name if revision == "0" else None
+
+
+def is_plain_print(node: ast.stmt, call: Call) -> bool:
+    """A statement that is one `print` and always ends its line."""
+    return (
+        {target.name for target in call.targets} == {"builtins.print"}
+        and isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and all(
+            keyword.arg not in ("end", "file", None)
+            for keyword in ast.walk(node)
+            if isinstance(keyword, ast.keyword)
+        )
+    )
 
 
 class Lineage:
@@ -185,6 +201,70 @@ class Lineage:
         if inside == source.block_id:
             return self.read(source, name, kind)
         return self.read_at(source.block, name, inside, at.order, kind)
+
+    def shown(self) -> list[tuple[tuple[str, int], Reading]]:
+        """What each call that could write to the output was given, with the call's place."""
+        found = []
+        for block, call in self.shown_calls:
+            at, targets = call.at, call.targets | call.callbacks
+            called = {t.name for t in targets if t.kind is CallKind.DEFINITION}
+            names = {(block.id, name) for name in (*call.arguments, *at.controls)}
+            names |= self.ledger.program.global_reads((*called, *at.control_calls))
+            ends = [at.order]
+            if at.in_loop:  # a later line can decide what the next iteration shows
+                ends.append(self.ends[(block.id, at.statement)] + 1)
+            found += [
+                ((block.id, at.order), self.read_at(block, name, inside, end, InputKind.DATA))
+                for inside, name in sorted(names)
+                for end in ends
+            ]
+        return found
+
+    @cached_property
+    def shown_calls(self) -> list[tuple[BlockFacts, Call]]:
+        """Calls that could have written to a block's recorded output.
+
+        A failed block returns what it printed before the exception (local_repl.py:591).
+        """
+        found = []
+        for block in self.ledger.block_facts:
+            scope = self.ledger.program.blocks.get(block.id)
+            if scope is None:
+                continue
+            shown = [
+                call
+                for call in sorted(scope.calls, key=lambda call: call.at.order)
+                if self.ledger.program.can_show(call)
+                and (block.has_result or block.reached is None or call.at.order <= block.reached)
+            ]
+            if block.status is BlockStatus.FAILED:
+                shown = self.before_exception(block, scope, shown)
+            found += [(block, call) for call in shown]
+        return found
+
+    def before_exception(self, block: BlockFacts, scope: Scope, calls: list[Call]) -> list[Call]:
+        """Leave out calls that the recorded output shows were never reached.
+
+        Each plain `print` writes at least one line break, so an output with too few of them
+        ends before a later call. Everything else stays possible.
+        """
+        result = next((e for e in self.ledger.events if e.id in block.evidence_ids[1:]), None)
+        output = result.raw.get("stdout") if result else None
+        if not isinstance(output, str):
+            return calls
+        if not output:
+            return []
+        if "stdout" in scope.attributes:  # the block may have redirected its output
+            return calls
+        found, earlier = [], set()  # plain prints that must have run before a call
+        for call in calls:
+            node = call.at.node
+            line = node in scope.tree.body and is_plain_print(node, call)
+            if output.count("\n") >= len(earlier | ({node} if line else set())):
+                found.append(call)
+            if line:
+                earlier.add(node)
+        return found
 
     def makers(self, reading: Reading) -> list[Source]:
         """Statements behind the objects of a reading, up to the revision that was read."""

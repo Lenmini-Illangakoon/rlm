@@ -107,20 +107,23 @@ class ResultRow:
     fallback_positions: tuple[int, ...] | None  # None unless attribution is established
     alignment: tuple[Alignment, ...]  # from the result back to its source
     read_by: tuple[tuple[str, int], ...]  # (block, source position) of each reader
+    printed_by: tuple[tuple[str, int], ...]  # calls that could have shown something built from it
+    lost: bool  # only failed blocks held it, so no name of it persists
     evidence_ids: tuple[str, ...]
 
 
 class SetAsideReason(StrEnum):
     OVERWRITTEN_BEFORE_USE = "OVERWRITTEN_BEFORE_USE"
     STALE = "STALE"  # an earlier attempt, replaced and not behind the answer
-    UNUSED = "UNUSED"  # nothing recorded reads it
+    UNUSED = "UNUSED"  # nothing recorded reads or prints it
 
 
 @dataclass(frozen=True)
 class SetAside:
     """A settled result that is not a producer for the current proposal (P0 §2.5).
 
-    A result with an uncertain attribution or version keeps its row (v3.3 §6.1 step 1).
+    A result keeps its row when its attribution or version is uncertain (v3.3 §6.1 step 1), and
+    when it was printed, also by a block that then failed: a typed answer could copy it.
     """
 
     candidate_id: str
@@ -150,6 +153,9 @@ class Output:
 
     path: tuple[int | str, ...] | None
     certain: bool = True
+
+
+Reader = tuple[tuple[str, int], Reading]  # the reader's (block, source position)
 
 
 def structure_problems(definition: Definition, node: ast.AST) -> list[CandidateReason]:
@@ -253,6 +259,29 @@ class Extractor:
             return self.deriver.value(object_id, limit)
         return found
 
+    @cached_property
+    def shown(self) -> list[Reader]:
+        return self.lineage.shown()
+
+    @cached_property
+    def objects_shown(self) -> dict[tuple[str, int], tuple[tuple[int, int], frozenset[str]]]:
+        """For each call that could have printed: its limit, and every object behind its input."""
+        given: dict[tuple[str, int], list[Reading]] = {}
+        for place, reading in self.shown:
+            given.setdefault(place, []).append(reading)
+        return {
+            place: (max(r.limit for r in found), self.lineage.trace(found).object_ids)
+            for place, found in given.items()
+        }
+
+    def printed_by(self, object_id: str, first: tuple[int, int]) -> tuple[tuple[str, int], ...]:
+        """Calls that could have shown the object, or something built from it, once it was filled."""
+        return tuple(
+            place
+            for place, (limit, objects) in self.objects_shown.items()
+            if object_id in objects and first < limit
+        )
+
     @property
     def pending(self) -> AttributionReason:
         """Why a value is missing: derivation has not run yet, or it ran and failed."""
@@ -327,42 +356,56 @@ class CandidateResults:
         if not any(source.in_place or self.creates(source, object_id) for source in own):
             return  # another name for an object that is followed already
         first = min(source.order for source in own)
-        readers: dict[tuple[int, int] | None, list[tuple[Source, Reading]]] = {}
+        readers: dict[tuple[int, int] | None, list[Reader]] = {}
         for source in self.lineage.sources:
             if source in makers:
                 continue  # the result's own statements, or one more name for it
             for reading in self.lineage.inputs(source):
                 if object_id in reading.object_ids and first < reading.limit:
                     if not self.passes_on(source, reading, object_id):
-                        version = self.lineage.latest(object_id, reading.limit)
-                        key = version.order if version else None
-                        readers.setdefault(key, []).append((source, reading))
-        if not readers and self.stored_elsewhere(object_id):
-            return
-        rows = [self.row(object_id, found) for found in readers.values() or [[]]]
+                        place = (source.block_id, source.site.at.order)
+                        key = self.revision(object_id, reading)
+                        readers.setdefault(key, []).append((place, reading))
+        shown: dict[tuple[int, int] | None, list[Reader]] = {}  # revisions that were only printed
+        for place, reading in self.extractor.shown:
+            if object_id in reading.object_ids and first < reading.limit:
+                key = self.revision(object_id, reading)
+                if key not in readers:
+                    shown.setdefault(key, []).append((place, reading))
         answer = self.extractor.answer
         behind = answer is None or object_id in answer.object_ids
-        if readers and (behind or self.extractor.current(object_id)):
+        if not readers and self.stored_elsewhere(object_id) and (behind or not shown):
+            return
+        printed = self.extractor.printed_by(object_id, first)
+        lost = all(source.block.status is BlockStatus.FAILED for source in makers)
+        rows = [
+            replace(self.row(object_id, found), printed_by=printed, lost=lost)
+            for found in [*readers.values(), *shown.values()] or [[]]
+        ]
+        if lost:  # no version names the block that made it
+            made = tuple(sorted({i for source in own for i in source.block.evidence_ids}))
+            rows = [replace(row, evidence_ids=made) for row in rows]
+        in_use = readers and (behind or self.extractor.current(object_id))
+        if in_use or printed:  # a typed answer could copy what was printed
             self.rows += rows
             return
-        lost = all(source.block.status is BlockStatus.FAILED for source in makers)
         uncertain = [row for row in rows if row.status is AttributionStatus.INDETERMINATE]
         if uncertain and not lost:  # setting it aside would hide a possible risk
             self.rows += uncertain
         else:
             self.put_aside(object_id, SetAsideReason.STALE if readers else None)
 
+    def revision(self, object_id: str, reading: Reading) -> tuple[int, int] | None:
+        version = self.lineage.latest(object_id, reading.limit)
+        return version.order if version else None
+
     def keep_unstored(self) -> None:
         """Keep a row for calls whose result no statement stores, such as `print(f(x))`."""
         stored = {(source.block_id, source.site.at.statement) for source in self.outputs}
-        blocks = [
-            block
+        calls = [
+            (block, call)
             for block in self.ledger.block_facts
-            if block.status is not BlockStatus.FAILED and block.id in self.ledger.program.blocks
-        ]
-        found = [
-            block
-            for block in blocks
+            if block.id in self.ledger.program.blocks
             for call in self.ledger.program.blocks[block.id].calls
             if (block.id, call.at.statement) not in stored
             and (block.has_result or block.reached is None or call.at.order <= block.reached)
@@ -371,8 +414,16 @@ class CandidateResults:
                 self.candidate_id,
             )
         ]
-        if not found and (self.rows or self.set_aside or self.outputs):
+        shown = {(b.id, call.at.leaf): call.at.order for b, call in self.lineage.shown_calls}
+        kept = [
+            (block, call)
+            for block, call in calls
+            if block.status is not BlockStatus.FAILED or (block.id, call.at.leaf) in shown
+        ]
+        if not kept and (self.rows or self.set_aside or self.outputs):
             return
+        found = kept or calls
+        places = {(block.id, call.at.leaf) for block, call in found}
         self.rows.append(
             ResultRow(
                 candidate_id=self.candidate_id,
@@ -385,7 +436,9 @@ class CandidateResults:
                 fallback_positions=None,
                 alignment=(),
                 read_by=(),
-                evidence_ids=tuple(sorted({i for block in found for i in block.evidence_ids})),
+                printed_by=tuple((key[0], shown[key]) for key in sorted(places & shown.keys())),
+                lost=bool(found) and all(b.status is BlockStatus.FAILED for b, _ in found),
+                evidence_ids=tuple(sorted({i for block, _ in found for i in block.evidence_ids})),
             )
         )
 
@@ -442,7 +495,7 @@ class CandidateResults:
 
     # One row
 
-    def row(self, object_id: str, readers: list[tuple[Source, Reading]]) -> ResultRow:
+    def row(self, object_id: str, readers: list[Reader]) -> ResultRow:
         unread = self.unread(object_id)
         limit = min((reading.limit for _, reading in readers), default=unread.limit)
         makers = [
@@ -489,7 +542,9 @@ class CandidateResults:
             items=len(values) if values is not None else None,
             fallback_positions=fallback,
             alignment=tuple(steps),
-            read_by=tuple(sorted({(s.block_id, s.site.at.order) for s, _ in readers})),
+            read_by=tuple(sorted({place for place, _ in readers})),
+            printed_by=(),
+            lost=False,
             evidence_ids=tuple(sorted(evidence)),
         )
 
