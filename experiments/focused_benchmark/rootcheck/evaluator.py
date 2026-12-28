@@ -22,6 +22,7 @@ from typing import Any
 
 from .bindings import ANSWER_KEYS, is_group_unpack
 from .helpers import READ_ONLY_METHODS, has_supported_form, is_read_only, name_problem, signature
+from .marks import Marked, all_bare, bare
 from .names import DefinitionKind
 from .program import Program
 
@@ -102,6 +103,10 @@ class Unknown:
 
     def __deepcopy__(self, memo: dict) -> "Unknown":
         return self  # copies wait for the same snapshot
+
+    def reveal(self, found: Any) -> Any:
+        """What stands in its place once a snapshot shows the value."""
+        return found
 
     __eq__ = __ne__ = __lt__ = __le__ = __gt__ = __ge__ = refuse_unknown
     __hash__ = __bool__ = __iter__ = __len__ = __str__ = __repr__ = refuse_unknown
@@ -196,13 +201,16 @@ def recorded(value: Any) -> Any:
 
 def merge(derived: Any, visible: Any) -> Any:
     """Check a derived value against a snapshot and fill in what only the snapshot shows."""
+    if isinstance(derived, Marked):
+        merge(derived.value, visible)
+        return derived
     if isinstance(derived, Unknown):
         if derived.shown:
-            return merge(derived.shown[0], visible)
+            return derived.reveal(merge(derived.shown[0], visible))
         found = recorded(visible)
         if not isinstance(found, Unknown):
             derived.shown.append(found)
-        return found
+        return derived.reveal(found)
     if is_marker(visible):
         exact = type(derived) in (*PLAIN, list, tuple, dict)
         if exact and visible["unobserved"] == "non-builtin value":
@@ -217,7 +225,9 @@ def merge(derived: Any, visible: Any) -> Any:
         derived[:] = items
         return derived
     if isinstance(visible, Mapping):
-        texts = {key for key in derived if type(key) is str} if type(derived) is dict else None
+        texts = (
+            {key for key in derived if type(bare(key)) is str} if type(derived) is dict else None
+        )
         if texts != set(visible):
             raise Disagrees("another set of keys or type")
         for key in texts:
@@ -232,11 +242,13 @@ def plain(value: Any) -> Any:
     """An unchanging copy in the layout of a snapshot, with later findings filled in."""
     if isinstance(value, Unknown):
         return plain(value.shown[0]) if value.shown else value
+    if isinstance(value, Marked):
+        return value.value
     if isinstance(value, (list, tuple)):
         return tuple(plain(item) for item in value)
     if isinstance(value, dict):
-        return {key: plain(item) for key, item in value.items()}
-    return frozenset(value) if isinstance(value, (set, frozenset)) else value
+        return {bare(key): plain(item) for key, item in value.items()}
+    return frozenset(all_bare(value)) if isinstance(value, (set, frozenset)) else value
 
 
 # Evaluation
@@ -328,7 +340,9 @@ class Evaluator:
         return None
 
     def assign(self, targets: list[ast.expr], value: ast.expr) -> None:
-        found = self.evaluate(value)
+        self.bind(targets, value, self.evaluate(value))
+
+    def bind(self, targets: list[ast.expr], value: ast.expr, found: Any) -> None:
         for target in targets:
             if isinstance(target, ast.Name):
                 self.names[target.id] = found
@@ -415,13 +429,17 @@ class Evaluator:
             raise Refused("change to another type")
         if method == "add" and not grouped:
             raise Refused("change to a set outside a grouping")
-        value = self.evaluate(node.args[0])
+        value = self.added(node, changed)
         if any(item is changed or item is holder for item in walk(value)):
             raise Unresolved("a container would hold itself")
         self.apply(getattr(changed, method), (value,))
         if self.active and not grouped:
             run, position = self.active[0]
             run.stored.append((changed, position))
+
+    def added(self, node: ast.Call, changed: Any) -> Any:
+        """The value that one append or add puts into a container."""
+        return self.evaluate(node.args[0])
 
     def imports(self, node: ast.Import | ast.ImportFrom) -> None:
         for alias in node.names:

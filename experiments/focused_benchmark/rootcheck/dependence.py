@@ -531,12 +531,16 @@ class Spread:
         lineage = behind.lineage
         self.origin: Version = next(v for v in lineage.ledger.versions if v.id == row.version)
         self.seed = self.starting_places(row)
+        self.spread()
+
+    def spread(self) -> None:
+        """Go through every statement until nothing new is reached."""
         self.state: dict[Source, Places] = {}
         self.values: dict[Read, Places] | None = None  # kept once nothing changes any more
         changed = True
         while changed:
             changed = False
-            for source in lineage.sources:
+            for source in self.slice.lineage.sources:
                 if source.site.kind is SiteKind.OTHER:
                     continue
                 found = self.contribution(source)

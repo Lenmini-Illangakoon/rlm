@@ -112,7 +112,7 @@ class Deriver:
     def __init__(self, prefix: ProposalPrefix):
         self.prefix, self.ledger = prefix, prefix.ledger
         self.program = prefix.ledger.program
-        self.evaluator = Evaluator(self.program)
+        self.evaluator = self.new_evaluator()
         self.points: list[Point] = []
         self.disagreed: set[str] = set()
         self.depends: dict[str, set[str]] = {}
@@ -121,6 +121,9 @@ class Deriver:
         self.recovered: dict[str, Any] = {}  # values taken from this block's snapshot, by object
         for facts in self.ledger.block_facts:
             self.read_block(facts)
+
+    def new_evaluator(self) -> Evaluator:
+        return Evaluator(self.program)
 
     @property
     def names(self) -> dict[str, Any]:
@@ -393,7 +396,7 @@ class Deriver:
     def compare(value: Any, visible: Any) -> tuple[Any, Comparison]:
         """The value to use from here on, and whether the snapshot confirms the derived one."""
         if isinstance(value, Unknown) and not value.shown:
-            return recorded(visible), Comparison.NO_VISIBLE_VALUE
+            return value.reveal(recorded(visible)), Comparison.NO_VISIBLE_VALUE
         try:
             merged = merge(value, visible)
         except Disagrees:

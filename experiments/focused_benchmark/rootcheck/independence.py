@@ -1,0 +1,458 @@
+"""Whether a second judgement could expose an error of the first one (P0 §5.2, v3.3 §6.3).
+
+A different syntax never shows independence. A function counts as another method only when it
+shares no predicate and no keyword with the original classifier. A helper counts only when its
+recorded prompt holds the original text and the categories, and none of the disputed labels.
+Names of functions and variables play no part.
+"""
+
+import ast
+import copy
+import re
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from itertools import product
+
+from .bindings import is_empty
+from .helpers import has_supported_form, map_arguments
+from .names import CallKind, free_names
+from .program import Program
+from .provenance import ReplyPart
+
+TEXT = "<input>"
+PREPROCESSING = {
+    *("capitalize", "casefold", "lower", "lstrip", "rstrip", "strip", "swapcase", "title"),
+    "upper",
+}
+VISIBLE_CALLS = {CallKind.BUILTIN, CallKind.LIBRARY, CallKind.METHOD, CallKind.DEFINITION}
+MAX_VARIANTS = 200  # of one predicate over listed keywords
+MAX_DEPTH = 5  # of one-line functions inside each other
+SWAPPED = {ast.Gt: ast.Lt, ast.GtE: ast.LtE}
+POSITIVE = {ast.NotIn: ast.In, ast.NotEq: ast.Eq, ast.IsNot: ast.Is}
+Names = Mapping[str, tuple[ast.expr, ...]]
+
+
+class Method(StrEnum):
+    """How a second function relates to the classifier that made the disputed labels."""
+
+    DIFFERENT_METHOD = "DIFFERENT_METHOD"
+    PRODUCER_REPEATED = "PRODUCER_REPEATED"  # it is the original, or calls it
+    PREDICATE_REUSED = "PREDICATE_REUSED"  # also after renaming or rearranging
+    KEYWORDS_SHARED = "KEYWORDS_SHARED"  # another syntax may ask the same question
+    METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"
+
+
+def words(text: str) -> str:
+    """The words of a text, so that case, spacing and punctuation make no difference."""
+    found = " ".join(re.findall(r"[^\W_]+", text.casefold()))
+    return f" {found} "
+
+
+# What a function decides
+
+
+@dataclass(frozen=True)
+class Tests:
+    """The questions a function asks about its input, without names, order or preprocessing."""
+
+    predicates: frozenset[str]
+    keywords: frozenset[str]
+    visible: bool  # False when some of its code or data cannot be read
+
+
+class TestReader:
+    """Reads the tests of a function and of every root-written function it uses."""
+
+    __test__ = False  # not a test case for pytest
+
+    def __init__(self, program: Program, definition_id: str):
+        self.program, self.catalogue = program, program.catalogue
+        self.predicates: set[str] = set()
+        self.keywords: set[str] = set()
+        self.visible = True
+        found = {}
+        for item in program.functions([definition_id]):
+            self.returned: dict[str, list[bool]] = {}  # whether each return rests on the content
+            self.read_function(item)
+            found[item] = self.returned
+        self.returned = found[definition_id]
+
+    def result(self) -> Tests:
+        return Tests(frozenset(self.predicates), frozenset(self.keywords), self.visible)
+
+    def read_function(self, definition_id: str) -> None:
+        node, scope = self.catalogue.nodes[definition_id], self.program.body(definition_id)
+        self.env = scope.env
+        targets = {target for call in scope.calls for target in call.targets | call.callbacks}
+        self.visible &= all(target.kind in VISIBLE_CALLS for target in targets)
+        names: dict[str, tuple[ast.expr, ...]] = {
+            name: (ast.Name(TEXT),) for name in self.program.parameters(definition_id)
+        }
+        block_id = self.catalogue.definitions[definition_id].block_id
+        for _, name in sorted(self.program.global_reads([definition_id])):
+            values = self.constant(block_id, name)
+            self.visible &= values is not None
+            names[name] = values or (ast.Name(name),)
+        if isinstance(node.body, list):
+            category = self.catalogue.definitions[definition_id].returns_category
+            self.read_body(node.body, names, category, False)
+        else:
+            self.note(node.body, names)
+
+    def constant(self, block_id: str, name: str) -> tuple[ast.expr, ...] | None:
+        """The literals that top-level code ever binds to a name, or None when it does more."""
+        found = []
+        for scope in self.program.blocks.values():
+            for site in scope.sites:
+                if site.name == name:
+                    value = getattr(site.at.node, "value", None)
+                    if not isinstance(site.at.node, ast.Assign) or free_names(value):
+                        return None
+                    found.append(value)
+        return tuple(found) or None
+
+    def read_body(
+        self,
+        statements: list[ast.stmt],
+        names: dict[str, tuple[ast.expr, ...]],
+        category: bool,
+        shown: bool,
+    ) -> None:
+        """`shown` is whether the conditions met so far include a positive test of the content."""
+        for node in statements:
+            for test in self.tests_in(node):
+                self.note(test, names)
+            match node:
+                case ast.Assign(targets=[ast.Name(id=name)]):
+                    names[name] = self.put_in(node.value, names)
+                case ast.For(target=ast.Name(id=name)):
+                    names[name] = self.items(node.iter, names)
+                case ast.Return() if node.value is not None and not category:
+                    self.note(node.value, names)
+            if isinstance(node, ast.Return) and category:
+                self.returned.setdefault(node.value.value, []).append(shown)
+            test = node.test if isinstance(node, ast.If) else None
+            for inner, outcome in (("body", True), ("orelse", False), ("finalbody", None)):
+                known = test is not None and outcome is not None
+                found = shown or (known and self.shows(test, names, outcome))
+                self.read_body(getattr(node, inner, []), names, category, found)
+            for handler in getattr(node, "handlers", []):
+                self.read_body(handler.body, names, category, shown)
+            if test is not None and not node.orelse and isinstance(node.body[-1], ast.Return):
+                shown = shown or self.shows(test, names, False)
+
+    def shows(self, node: ast.expr, names: Names, outcome: bool) -> bool:
+        """Whether this outcome of a condition means that the input holds some listed content.
+
+        `if t:` and `if "fern" not in t:` only repeat a fallback in other words.
+        """
+        match node:
+            case ast.BoolOp():
+                every = isinstance(node.op, ast.Or) is outcome
+                return (all if every else any)(self.shows(p, names, outcome) for p in node.values)
+            case ast.UnaryOp(op=ast.Not()):
+                return self.shows(node.operand, names, not outcome)
+            case ast.Call(func=ast.Name(id="bool"), args=[inner]):
+                return self.shows(inner, names, outcome)
+            case ast.Call(func=ast.Name(id="any"), args=[ast.GeneratorExp() as inner]):
+                scope = dict(names)
+                for generator in inner.generators:
+                    if isinstance(generator.target, ast.Name):
+                        scope[generator.target.id] = self.items(generator.iter, scope)
+                return outcome and self.shows(inner.elt, scope, True)
+            case ast.Compare(left=left, ops=[op], comparators=[ast.Constant(value=None)]):
+                present = isinstance(op, (ast.IsNot, ast.NotEq))
+                return self.shows(left, names, present is outcome)
+            case ast.Name() if node.id in names:
+                return all(self.shows(value, {}, outcome) for value in names[node.id])
+            case ast.Compare(ops=[ast.NotIn() | ast.NotEq()]):
+                outcome = not outcome
+            case ast.Compare(ops=[ast.In() | ast.Eq()]) | ast.Call():
+                pass
+            case _:
+                return False
+        return outcome and all(names_content(value) for value in self.put_in(node, names))
+
+    @staticmethod
+    def tests_in(node: ast.stmt) -> Iterator[ast.expr]:
+        """Every condition of one statement, without those of the statements inside it."""
+        waiting: list[ast.AST] = [node]
+        while waiting:
+            current = waiting.pop()
+            if isinstance(current, (ast.If, ast.While, ast.IfExp, ast.Assert)):
+                yield current.test
+            if isinstance(current, ast.comprehension):
+                yield from current.ifs
+            waiting += [
+                child for child in ast.iter_child_nodes(current) if not isinstance(child, ast.stmt)
+            ]
+
+    def items(self, node: ast.expr, names: Names) -> tuple[ast.expr, ...]:
+        """What a loop variable can stand for: listed literals, or else some part of the input."""
+        found: list[ast.expr] = []
+        for value in self.put_in(node, names):
+            if not isinstance(value, (ast.List, ast.Tuple, ast.Set)):
+                return (ast.Subscript(value, ast.Constant(0)),)
+            found += value.elts
+        return tuple(found)
+
+    # Predicates
+
+    def note(self, node: ast.expr, names: Names) -> None:
+        for atom in self.atoms(node, names):
+            if any(isinstance(n, ast.Name) and n.id == TEXT for n in ast.walk(atom)):
+                self.predicates.add(ast.dump(atom))
+                self.keywords |= {
+                    keyword
+                    for child in ast.walk(atom)
+                    if isinstance(child, ast.Constant) and isinstance(child.value, str)
+                    for keyword in keywords_of(child.value)
+                }
+
+    def atoms(self, node: ast.expr, names: Names) -> Iterator[ast.expr]:
+        """The single questions of a condition, whatever joins or negates them."""
+        match node:
+            case ast.BoolOp():
+                for part in node.values:
+                    yield from self.atoms(part, names)
+                return
+            case ast.UnaryOp(op=ast.Not()):
+                yield from self.atoms(node.operand, names)
+                return
+            case ast.Call(func=ast.Name(id="bool"), args=[inner]):
+                yield from self.atoms(inner, names)
+                return
+            case ast.Call(func=ast.Name(id="any" | "all"), args=[inner]):
+                yield from self.over_items(inner, names)
+                return
+            case ast.Compare() if len(node.ops) > 1:
+                sides = [node.left, *node.comparators]
+                for left, op, right in zip(sides, node.ops, sides[1:], strict=False):
+                    yield from self.atoms(ast.Compare(left, [op], [right]), names)
+                return
+            case ast.Compare(ops=[ast.Is() | ast.IsNot()], comparators=[ast.Constant(value=None)]):
+                yield from self.atoms(node.left, names)
+                return
+        for found in self.put_in(node, names):
+            inner = isinstance(found, (ast.BoolOp, ast.UnaryOp))
+            yield from self.atoms(found, {}) if inner else (ordered(found),)
+
+    def over_items(self, node: ast.expr, names: Names) -> Iterator[ast.expr]:
+        if isinstance(node, (ast.GeneratorExp, ast.ListComp)):
+            inner = dict(names)
+            for generator in node.generators:
+                if isinstance(generator.target, ast.Name):
+                    inner[generator.target.id] = self.items(generator.iter, inner)
+                for test in generator.ifs:
+                    yield from self.atoms(test, inner)
+            yield from self.atoms(node.elt, inner)
+        else:
+            for value in self.put_in(node, names):
+                parts = value.elts if isinstance(value, (ast.List, ast.Tuple)) else [value]
+                for part in parts:
+                    yield from self.atoms(part, {})
+
+    def put_in(self, node: ast.expr, names: Names, depth: int = 0) -> tuple[ast.expr, ...]:
+        """The expression with every local name replaced by what it stands for."""
+        used = sorted(name for name in free_names(node) if name in names)
+        variants = list(product(*(names[name] for name in used)))
+        if len(variants) > MAX_VARIANTS or depth > MAX_DEPTH:
+            self.visible = False
+            return (ast.Name(TEXT),)
+        found = []
+        for values in variants:
+            chosen = dict(zip(used, values, strict=True))
+            found.append(Simple(self, chosen, depth).visit(copy.deepcopy(node)))
+        return tuple({ast.dump(item): item for item in found}.values())
+
+
+class Simple(ast.NodeTransformer):
+    """Puts values in place of names and drops shared preprocessing of the input."""
+
+    def __init__(self, reader: TestReader, names: Mapping[str, ast.expr], depth: int):
+        self.reader, self.names, self.depth = reader, names, depth
+
+    def visit_Name(self, node: ast.Name) -> ast.expr:
+        return copy.deepcopy(self.names.get(node.id, ast.Name(node.id)))
+
+    def visit_Call(self, node: ast.Call) -> ast.expr:
+        function = node.func
+        if isinstance(function, ast.Attribute) and function.attr in PREPROCESSING:
+            return self.visit(function.value)
+        if isinstance(function, ast.Name):
+            if function.id == "str" and len(node.args) == 1:
+                return self.visit(node.args[0])
+            targets = self.reader.catalogue.targets(function, self.reader.env)
+            written = [t.name for t in targets if t.kind is CallKind.DEFINITION]
+            if len(written) == len(targets) == 1:
+                return self.written_call(node, written[0])
+        return self.generic_visit(node)
+
+    def written_call(self, node: ast.Call, definition_id: str) -> ast.expr:
+        """A one-line function stands for what it returns. Any other keeps its identity."""
+        body = self.reader.catalogue.nodes[definition_id]
+        arguments = map_arguments(body, node) if has_supported_form(body) else None
+        if arguments is None or self.depth >= MAX_DEPTH:
+            values = [self.visit(item) for item in node.args]
+            return ast.Call(ast.Name(definition_id), values, [])
+        given = {name: self.visit(value) for name, value in arguments.items()}
+        return Simple(self.reader, given, self.depth + 1).visit(copy.deepcopy(body.body[0].value))
+
+
+def names_content(node: ast.expr) -> bool:
+    """Whether a test looks for particular words in the input, and not for just any text."""
+    nodes = list(ast.walk(node))
+    texts = [n.value for n in nodes if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    return any(isinstance(n, ast.Name) and n.id == TEXT for n in nodes) and any(
+        "(?!" not in text and "(?<!" not in text and specific(re.sub(r"\[\^[^\]]*\]", " ", text))
+        for text in texts
+    )
+
+
+def ordered(node: ast.expr) -> ast.expr:
+    """One spelling for a comparison that can be written in several ways."""
+    if not isinstance(node, ast.Compare) or len(node.ops) != 1:
+        return node
+    left, op, right = node.left, type(node.ops[0]), node.comparators[0]
+    if op in SWAPPED:
+        left, op, right = right, SWAPPED[op], left
+    op = POSITIVE.get(op, op)
+    if op is ast.Eq:
+        left, right = sorted((left, right), key=ast.dump)
+    return ast.Compare(left, [op()], [right])
+
+
+def specific(text: str) -> set[str]:
+    """The words a test looks for, also inside a pattern. Escapes such as `\\b` hold none."""
+    found = set()
+    rest = re.sub(r"\\.", " ", text)
+    for letters in re.findall(r"\[\^?([^\]]*)\]", rest):
+        if "-" not in letters:
+            found |= {letter.casefold() for letter in letters if letter.strip()}
+    rest = re.sub(r"\[[^\]]*\]|\(\?[^\s\w]", " ", rest)
+    found |= {words(part).strip() for part in re.split(r"[^\w\s'’]+", rest)}
+    return found - {""}
+
+
+def keywords_of(text: str) -> set[str]:
+    return specific(text) or ({text} if text.strip() else set())
+
+
+def tests_of(program: Program, definition_id: str) -> Tests:
+    return TestReader(program, definition_id).result()
+
+
+def relation(program: Program, original: str, second: str) -> Method:
+    """Whether the second function is another method than the original classifier."""
+    if original in program.reachable([second]):
+        return Method.PRODUCER_REPEATED
+    first, other = tests_of(program, original), tests_of(program, second)
+    if first.predicates & other.predicates:
+        return Method.PREDICATE_REUSED
+    if not (first.visible and other.visible and other.predicates):
+        return Method.METHOD_NOT_VISIBLE
+    if any(a in b or b in a for a in first.keywords for b in other.keywords):
+        return Method.KEYWORDS_SHARED
+    return Method.DIFFERENT_METHOD
+
+
+def same_code(program: Program, first: str, second: str) -> bool:
+    """Whether two definitions have the same text, so that both give the same results."""
+    nodes = program.catalogue.nodes
+    return first == second or ast.dump(nodes[first]) == ast.dump(nodes[second])
+
+
+def rests_on_content(program: Program, definition_id: str, value: str) -> list[bool]:
+    """For each return of a category, whether a positive test of the content leads to it."""
+    return TestReader(program, definition_id).returned.get(value, [])
+
+
+def is_version_of(program: Program, first: str, second: str) -> bool:
+    """Whether two definitions are the same function, or one replaced the other."""
+    definitions = program.catalogue.definitions
+    named = definitions[first].name is not None
+    same_name = named and definitions[first].name == definitions[second].name
+    return same_name or same_code(program, first, second)
+
+
+def uses_helper(program: Program, definition_id: str) -> bool:
+    """Whether a classifier could itself have asked a helper, or code that is not visible."""
+    calls = [c for item in program.functions([definition_id]) for c in program.body(item).calls]
+    return any(t.kind not in VISIBLE_CALLS for c in calls for t in c.targets | c.callbacks)
+
+
+# What a helper was asked
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One line of a prompt that holds a source text."""
+
+    text: str  # in the form of `words`
+    before: tuple[str, ...]  # words in front of it, such as its number
+    after: tuple[str, ...]
+
+
+def entries(prompt: str, texts: Iterable[str]) -> list[Entry]:
+    known = sorted({text for text in texts if text.strip()}, key=len, reverse=True)
+    found = []
+    for line in map(words, prompt.splitlines()):
+        text = next((text for text in known if text in line), None)
+        if text is not None:
+            at = line.index(text)
+            after = line[at + len(text) :].split()
+            found.append(Entry(text, tuple(line[:at].split()), tuple(after)))
+    return found
+
+
+def names_every(prompt: str, categories: Iterable[str]) -> bool:
+    """Whether the prompt names every category, as classification criteria must."""
+    text = words(prompt)
+    return all(words(name) in text for name in categories)
+
+
+def hints_at(prompt: str, texts: Iterable[str], label: str, categories: Iterable[str]) -> bool:
+    """Whether the lines around the records name one category more often than another."""
+    known = [text for text in texts if text.strip()]
+    lines = [line for line in map(words, prompt.splitlines())]
+    around = [line for line in lines if not any(text in line for text in known)]
+    count = {name: sum(line.count(words(name)) for line in around) for name in categories}
+    return count[label] > min(count.values())
+
+
+def names_label(entry: Entry, label: str, others: Iterable[str]) -> bool:
+    """Whether a line shows one category next to its text, and not the whole choice."""
+    around = [f" {' '.join(part)} " for part in (entry.before, entry.after)]
+    shown = any(words(label) in part for part in around)
+    return shown and not all(any(words(name) in part for part in around) for name in others)
+
+
+def entry_of(part: ReplyPart, value: str, listed: Sequence[Entry]) -> Entry | None:
+    """The prompt line that one piece of a reply answers, or None when that is not shown."""
+    if len(listed) == 1:
+        return listed[0]
+    if part.size is None:
+        return None
+    marks = [] if part.key is None else words(part.key).split()
+    content = part.content
+    if isinstance(content, str):
+        marks += words(content.replace(value, " ", 1)).split()
+    elif isinstance(content, (dict, list, tuple)):
+        items = content.values() if isinstance(content, dict) else content
+        marks += [w for item in items if item != value for w in words(str(item)).split()]
+    owners = [[entry for entry in listed if mark in entry.before] for mark in marks]
+    single = {id(found[0]): found[0] for found in owners if len(found) == 1}
+    if len(single) == 1:
+        return next(iter(single.values()))
+    if single or any(mark.isdigit() for mark in marks) or part.key is not None:
+        return None  # its number belongs to several lines, or to none
+    in_order = part.order is not None and part.size == len(listed)
+    return listed[part.order] if in_order else None
+
+
+def is_constant(node: ast.expr) -> bool:
+    """A literal, or a display of literals."""
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+        return all(is_constant(part) for part in node.elts)
+    return isinstance(node, ast.Constant) or is_empty(node)

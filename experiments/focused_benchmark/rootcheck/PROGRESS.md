@@ -14,7 +14,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 3 | Candidates, provisional rows and fallback attribution | Accepted by the owner with its documented limitations, 26 December 2026 |
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
 | 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
-| 5 | Question B, the six fallback conditions | Provisionally accepted by the owner, with the Step 4b correction, 26 December 2026. Two rulings applied, awaiting owner review |
+| 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
+| 6 | Question C, verification coverage | Built 26 December 2026, awaiting owner review |
 
 ## Interpretations
 
@@ -615,3 +616,76 @@ A set keeps equal values once, so its size depends on its contents. The code tre
 - `YES` is a reason to check. It does not show that any classification is wrong.
 
 **Next gate:** owner review, then Step 6 (Question C).
+
+## Step 6: Question C, verification coverage (26 December 2026)
+
+**Sources:** Phase 0 §5 and §8, v3.3 §3.5 and §6.3, and the owner's Step 6 request.
+
+**Files**
+
+| File | Responsibility |
+|---|---|
+| `marks.py` | Values that carry notes of their origin |
+| `provenance.py` | Reads the window again with the restricted evaluator and notes stored categories, second judgements, helper replies, selections and comparison outcomes |
+| `independence.py` | Whether a second function or a helper prompt is independent, and which prompt line a reply answers |
+| `screening.py` | Lists every place in the code, supported or not, where a stored category could be checked |
+| `verification.py` | Sampling, states, counts, version applicability and the rows of Question C |
+| `evaluator.py`, `derivation.py`, `dependence.py` | Small hooks for the above. No earlier behaviour changed |
+| `tests/test_verification.py` | New tests. `tests/test_trace_reader.py` scans the five new modules |
+
+**Behaviour**
+
+- Recorded Python is never executed and no classifier or second function is replayed. Judgements come from snapshots and recorded replies. RootCheck asks no model.
+- A comparison counts for a record only when its stored category, second judgement, source text, version and outcome are all established. Several checks add up by distinct record.
+- A place that could hold a check and cannot be followed leaves the row `INDETERMINATE`. `UNCHECKED` needs a complete window without such a place.
+- Each row keeps the reasons, checks, events, version basis, counts, planned sample size and requested sample. Unknown counts are `None`.
+- `verify` assesses given results from any frozen prefix, for later reassessment. It changes nothing earlier. `assess_verification` adds the A and B gate.
+
+**Interpretations for the owner to confirm**
+
+| Topic | Applied | Basis |
+|---|---|---|
+| Shared test | A second function that shares any predicate or keyword with the classifier does not count, even if it also has other tests | Phase 0 §5.2 "or a predicate from its classification logic" |
+| Same fallback | A judgement counts only if a positive test of the content leads to it. The second function's own default for the same category does not count. Other content-free tests give `INDETERMINATE` | v3.3 §6.3 "reproduces the same fallback assumption" |
+| Unresolved unequal comparison | It stops `COVERED` for a record that another check matched, and gives `INDETERMINATE` | v3.3 §6.3 "with no unresolved contradiction" |
+| Several checks of one record | A mismatch in one keeps `FAILED` although another matches | v3.3 §6.3 "Preserve conflicting outcomes" |
+| Transfer | Needs the same function text, arguments and globals read. Equal categories are never enough | v3.3 §3.5 |
+| Helper prompt | Must name every category. A prompt that names the stored category more often than another outside the record lines is not taken as neutral | Phase 0 §5.2 |
+| Outcome per record | A total, `all(...)` or an exception does not show an outcome for each record | Phase 0 §5.1 item 3 |
+
+**Recorded traces**
+
+| Trace | A | B | C |
+|---|---|---|---|
+| R02-A2 | `YES`, 47 of 97 | `YES`, 306 of 787 | `UNCHECKED`. N = 306, planned sample 10, 0 checked. Window complete. Three uses of the category found, each a comparison with a fixed value |
+| R06-A2 | `NOT_EVALUATED` | `NOT_EVALUATED` | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` |
+| R12 | `NOT_EVALUATED` | `NOT_EVALUATED` | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` |
+
+**Disclosure of prior knowledge.** v3.3 §6.7 and Phase 0 §5.4 and §9 were read before the code was written. They show the expected `UNCHECKED` for R02-A2, its counts and the shapes of T04 and T05. Rules were tightened after the first run on the traces. The changes came from a review with made-up code for missed checks and false independence, not from the trace outcomes, which were the same before and after. Phase 0 §§10–11 were not opened.
+
+**Deviation.** One command contained a stray bare `python -`, which AGENTS.md forbids. Its input was empty and its messages were discarded. No file outside the step changed.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 1,094 passed, 0 failed, 0 blocked, 0 skipped (954 before): 135 for Question C and 5 more in the module scan |
+| Earlier tests | All 954 pass unchanged. No expectation was altered |
+| Deliberate breaks | 19 rules broken one at a time in memory. One was missed at first, so a test was added. Now each is noticed |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations**
+
+- A check inside the capturing block has no snapshot or output in the prefix, so its outcome is not visible. This gives `INDETERMINATE`. The Step 9 fixtures need the audit in an earlier block.
+- A check written in one comprehension, with `if/else`, `+=`, a conditional expression or another unsupported form gives `INDETERMINATE`, also when it is a good check.
+- A second judgement needs a snapshot that shows its category. Printed text alone is not read as an outcome of a judgement that was not derived.
+- Independence is judged from visible predicates and keywords. Two functions can share an assumption that no keyword shows, and a pattern can hold a listed word and still match any text.
+- Model errors that a helper shares with the root stay possible (v3.3 §6.3).
+- Source texts over several lines are not mapped to a prompt.
+- `llm_query` is the only helper that is followed. The batched and recursive helpers give `INDETERMINATE`.
+- A category that decides whether code inside a `try` raises is not followed as disclosure.
+- Output cut off by the observer is treated as shown.
+- `COVERED` does not show that the categories are right. `UNCHECKED` does not show that one is wrong.
+
+**Next gate:** owner review, then Step 7 (Question D).
