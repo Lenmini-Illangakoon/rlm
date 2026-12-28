@@ -15,7 +15,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
 | 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
-| 6 | Question C, verification coverage | Committed by the owner as a checkpoint (`fbc20ea`, 1,094 tests). Owner rulings and two final clarifications applied 28 December 2026, awaiting owner review |
+| 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). Limitations C-L1 to C-L8 are kept for January |
+| 7 | Question D, verification feasibility | Implemented 28 December 2026 (1,343 tests). Awaiting owner review |
 
 ## Interpretations
 
@@ -812,3 +813,127 @@ The ledger records the attempt's block as completed and its reply as returned. T
 - **Corrected wording:** `reuse.py` said dependency code does not read reuse, but `dependence.py` imports `is_typed`; only the matches are unread. `ReasonCode` said later steps add their codes to it; Steps 2 to 6 use their own enums.
 - **Noted, not changed:** `Assessment`, `Action`, `ReasonCode` and `EvidenceStatus` are not used yet. Several class names repeat across modules with different meanings, for example `CheckStatus`, `Candidate` and `Reading`.
 - **Behaviour discrepancies with the frozen rules:** none seen in this reading. It was not a conformance audit.
+
+## Generality audit (recorded 28 December 2026)
+
+**Finding.** No benchmark-, task- or run-specific execution paths were identified in the reviewed implementation.
+
+| Item | Previous review | Confirmation before Step 7 documentation |
+|---|---|---|
+| Source | Reported by the owner in the Step 7 instruction. No written report of it is stored in the repository, so its exact date and method are not known here | Made in the Step 7 session |
+| Date | Before 28 December 2026 | 28 December 2026 |
+| Scope | The implementation of Steps 1 to 6 | The 29 modules directly under `rootcheck\`, `feasibility.py` included. `tests\`, `settings.json` and `manifest.json` are outside it |
+| Method | Not recorded | Module text searched for run names, recorded event numbers and recorded counts: 0 found. Text constants compared with the 225 names and 385 texts that the root wrote in the three recorded runs: only general words are shared, such as `content`, `ready` and `bool`. `test_code_contains_no_evidence_identity` covers paths, hashes and run names |
+
+A text search cannot show that a rule was not shaped by the recorded cases. One positive case shaped the rules, as stated in the skill, section 1.
+
+**Scope of what RootCheck can detect**
+
+- Only risk type (i) is supported: fallback classification in root-written Python.
+- Exposure is measured only for the supported paired-list construction.
+- Other task shapes may give an empty candidate set or `INDETERMINATE`, depending on the evidence.
+- An empty candidate set means that no supported risk was found within this scope. It never means that the answer was verified or is correct.
+- The recognised word lists and the libraries that can be evaluated are limited to those that the implementation supports.
+- General applicability and accuracy beyond the evaluated inputs are not established.
+
+## Question C limitations for January
+
+Question C is frozen for the POC. None of these was changed in Step 7.
+
+| ID | Limitation | Possible effect |
+|---|---|---|
+| C-L1 | Verification procedures outside the supported forms are not read | A genuine verification may remain `INDETERMINATE` |
+| C-L2 | Record correspondence between versions can be uncertain | A valid verification may not transfer |
+| C-L3 | Label disclosure in unrestricted prose is not recognised | Possible false coverage |
+| C-L4 | A numbered disclosure can look like a category list | Possible false coverage |
+| C-L5 | A judgement proven to concern a different record gives `INDETERMINATE`. It should simply be excluded for the applicable record | May hide a genuine `UNCHECKED` |
+| C-L6 | `COVERED` does not require a complete evidence window | A relevant gap could conceal an unresolved contradiction. `INDETERMINATE` may be more appropriate where the gap prevents a reliable assessment. A hypothetical hidden mismatch cannot justify `FAILED` |
+| C-L7 | Audits inside the capturing block have outcomes that are not available before the capture | They give `INDETERMINATE` |
+| C-L8 | **Found in Step 7.** A check is missed when a comprehension or generator reads the stored categories through `zip(...)`, `sorted(...)` or a slice. The same check over the list itself, `list(...)`, `reversed(...)`, `enumerate(...)`, an index, or a `for` loop gives `INDETERMINATE` | False `UNCHECKED`, and so possibly an unjustified hold |
+
+**C-L8 needs an owner decision.** It departs from the principle of 28 December 2026 ("not a check" needs sufficient evidence) and from the documented behaviour of comprehension checks. The likely place is how `flow.py` follows values through a comprehension, but the exact cause is not established. The same gap applies to later checks in the same turn (Question D). `test_known_gap_a_check_that_question_c_misses_is_missed_here_too` keeps it visible. The recorded result does not depend on it: no comprehension in R02-A2 compares two values that are not constants.
+
+## Note for Step 8
+
+`Assessment`, `Action`, `ReasonCode` and `EvidenceStatus` in `models.py` are defined, but the pipeline does not use them yet. Step 8 should use these types where they apply when it builds the decision record of v3.3 §3.6. They were not changed in Step 7.
+
+## Step 7: Question D, verification feasibility (28 December 2026)
+
+- **Base revision:** `37bf78f`. **Sources:** Phase 0 §6 and §8, v3.3 §§3.1, 3.5, 6.4, and the owner rulings above.
+- **Files:** `feasibility.py` and `tests/test_feasibility.py` are new. `tests/test_trace_reader.py` scans the new module too.
+
+**What it does.** `turn_end` rebuilds the evidence up to CP5, which is the end of the proposal's turn. `assess_feasibility` then judges each row where A is `YES`, B is `YES` and C is `UNCHECKED`. Every other row is `NOT_EVALUATED` with the question that stopped it. A known failure gives `NO`, otherwise missing evidence gives `INDETERMINATE`, otherwise the row is `YES`. There is no HOLD or ALLOW here.
+
+| Condition | Established when | Failed when | Otherwise unknown |
+|---|---|---|---|
+| Source available | Every sampled text is a value of its own in a visible variable, or in a line of the loaded context | A text is nowhere | It may be in a hidden value or inside another text |
+| Version identifiable | Each sampled category is tied to one source record of this version | Not reached from evidence, see below | The record or label could not be followed |
+| Independent method | The stored categories can be read, the helper is recognised and the task lists every category | The categories of this version are gone, or the helper is not recognised | Criteria not shown, labels not shown, or the classifier may use the helper |
+| State preserved | The answer stays or can be written again, and temporary values have free names | A needed value is lost or must be replaced | Aliases or inputs are not settled |
+| Another turn | A root iteration remains after the current turn | None remains | Amount unknown |
+| Resources | Remaining minus reserve is 0 or more, for each resource | It is below 0 | Amount unknown |
+| Not resolved later | Question C on the whole turn is still `UNCHECKED` | It is `COVERED` | Any other state |
+
+Each row also records its version, risk, scope, planned sample, simulated margins, free names, reasons, both evidence boundaries, event IDs and the policy revision. `combine_resources` adds the reserves of several checks for Step 8, with one shared iteration.
+
+**Interpretations for the owner to confirm**
+
+1. **Later check that is not complete.** Only `COVERED` counts as resolved. `PARTIAL`, `FAILED`, `INCONCLUSIVE` and `INDETERMINATE` give D `INDETERMINATE` with a separate reason. C keeps its state at capture in every case.
+2. **Seventh condition.** "Not resolved later" is not one of the Phase 0 §6 conditions. It applies v3.3 §6.4 and the owner ruling.
+3. **Stored categories gone at CP5.** The method then has nothing to compare with, so it fails. Equal categories made again belong to another version and do not count. Categories that remain only in another form give `INDETERMINATE`.
+4. **Version.** Evidence can establish the version or leave it unknown. No recorded situation was found that proves it cannot be identified, so its failure is tested in the decision table only.
+5. **Assumed method.** One batched `llm_query` request holds all sampled records, without the stored labels. Separate requests add n − 1 to the request reserve.
+6. **Criteria.** The task must hold a closed list with every category that the classifier returns.
+7. **Iterations.** They are checked twice: at least 1 must remain, and the reserve must be covered as for every resource.
+8. **Step 10.** `turn_end` uses the recorded selection event to find CP5. The native wrapper must pass its evidence before that event exists.
+
+**Tests.** 149 in `tests/test_feasibility.py`, on made-up traces and made-up amounts.
+
+| Group | Covers |
+|---|---|
+| A. Order and outcomes | Every state of A, B and C that stops D, each condition alone, failure before unknown, separate rows |
+| B. Resources | Equality and one unit below for each resource, unknown amounts, exact decimals, current turn counted once, combined reserves |
+| C. Evidence and state | Lost, hidden and aliased sources, record identity, stored categories, free and taken names, answer that must be written again |
+| D. Later in the same turn | Full, partial, contradicting and unclear checks, other versions, other actions, the next turn |
+| E. Sampling and generality | Samples kept and never drawn again, unfitting samples refused, renamed code, no case values in the module |
+
+30 rules were broken one at a time in memory. Three were not noticed at first. Tests were added, and each is now noticed.
+
+**Changed behaviour or expectations of earlier steps:** none.
+
+**Recorded traces.** All resource figures are simulated. No recorded result contains them.
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| A, B, C | `YES`, `YES`, `UNCHECKED` | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` |
+| D | `YES` with simulated resources | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` | `NOT_EVALUATED`, `EMPTY_CANDIDATE_SET` |
+| Conditions | All seven established, no reason codes | None | None |
+| Capture, last event before CP5 | e00042, e00043 | e00061, e00062 | e00049, e00050 |
+| Search gaps | 0 | 0 | 0 |
+
+| Simulated resource (R02-A2) | Remaining | Reserve | Margin |
+|---|---|---|---|
+| Time | 1,200 s | 300 s | 900 s |
+| Cost | $1.20 | $0.40 | $0.80 |
+| Tokens | 700,000 | 100,000 | 600,000 |
+| Requests | 1,180 | 2 | 1,178 |
+| Root iterations | 24 | 1 | 23 |
+
+**Limitations**
+
+- Real resource use at the proposal is not known offline. D `YES` on a recorded trace says only that a check would fit the simulated amounts.
+- D shows that a check could be asked for. It does not show that the root would perform it, or that the check would be right.
+- Source text that is only inside another text or in a hidden value gives `INDETERMINATE`, also when the root could in fact read it.
+- C-L8 and the other limitations of Question C apply to later checks in the same turn.
+
+**Disclosure of prior knowledge.** The implementer had read v3.3 §§6.3 to 6.8 and Phase 0 §§1 to 9 and 13, and knew the recorded results of A to C, the simulated amounts and that R02-A2 is the intended positive case before writing the rules. The rules were written and tested on made-up traces before they ran on the recorded ones. No rule was changed afterwards. Phase 0 §§10 and 11 were not opened.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 1,343 passed, 0 failed, 0 blocked, 0 skipped (1,193 before): 149 new in `tests/test_feasibility.py`, 1 new case in `tests/test_trace_reader.py` |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Next gate:** owner review, then Step 8 (decision and feedback).
