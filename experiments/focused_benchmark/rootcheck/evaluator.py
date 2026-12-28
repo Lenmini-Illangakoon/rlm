@@ -381,12 +381,16 @@ class Evaluator:
             self.ran.add(node)
             self.active.append((run, position))
             self.unpack(node.target, item)
+            self.entered(node, position)
             ended = self.body(node.body)
             if ended is not None:
                 (run.skipped if ended == "skipped" else run.filtered).append(position)
             self.active.pop()
         if not self.active:
             self.loops[node] = run
+
+    def entered(self, node: ast.For, position: int) -> None:
+        """One iteration has bound its targets."""
 
     def attempt(self, node: ast.Try) -> str | None:
         if any(len(h.body) != 1 or type(h.body[0]) is not ast.Continue for h in node.handlers):

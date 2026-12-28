@@ -235,7 +235,7 @@ RENAMED_COPY = (
             'import re\ndef fresh(s):\n    if re.search("x", s):\n        return "plant"\n'
             '    if re.search("y", s):\n        return "animal"\n    return "mineral"\n',
             "fresh",
-            "KEYWORDS_SHARED",
+            "SAME_FALLBACK",
         ),
     ],
     ids=["rerun", "alias", "renamed", "rearranged", "calls-it", "other-syntax"],
@@ -390,11 +390,10 @@ def test_labels_typed_into_the_prompt_are_found_too():
     assert CheckReason.LABEL_SHOWN in reasons(row)
 
 
-def test_a_prompt_that_hints_at_the_label_is_not_established():
-    head = HEAD + " They were all taken for mineral before."
+def test_a_prompt_that_says_more_about_one_category_still_counts():
+    head = HEAD + " A mineral is a solid, and most minerals form crystals of one mineral."
     row = run(*asked(prompt=PROMPT.replace(HEAD, head), ask=ASK.replace(HEAD, head)))
-    assert (row.state, row.checked) == (OPEN, 0)
-    assert CheckReason.LABEL_HINTED in reasons(row)
+    assert (row.state, row.matched) == (COVERED, 3)
 
 
 def test_reply_items_may_be_named_by_key_or_by_order():
@@ -707,12 +706,13 @@ def test_a_check_transfers_when_code_and_inputs_are_the_same():
     assert counted(row)[0].version_basis == (VersionBasis.TRANSFERRED,)
 
 
-def test_only_changed_records_need_a_new_check():
+def test_a_retyped_source_needs_a_new_check_only_where_the_text_changed():
+    """The other texts are equal, but nothing shows that their records are the same."""
     new_rows = [*ROWS[:3], ["d", "j"], ["e", "v"]]
     trace = trace_with(audit())
     trace.block(f"rows = {new_rows}\n{CLASSIFY}", rows=new_rows, marked=marked(new_rows))
     row = only(assessed(finish(trace, new_rows)))
-    assert (row.state, row.matched, row.unchecked) == (PARTIAL, 2, 1)
+    assert (row.state, row.matched, row.uncertain, row.unchecked) == (OPEN, 0, 2, 1)
 
 
 def test_records_added_after_a_check_are_not_covered_by_it():

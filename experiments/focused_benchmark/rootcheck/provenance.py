@@ -30,6 +30,7 @@ from .evaluator import (
     plain,
     recorded,
 )
+from .identity import Place, Records, Scoped, SourceRecords, joined, target_names
 from .ledger import HelperCall, ProposalPrefix
 from .marks import NO_MARKS, Marked, Marks, all_bare, bare, leaves, rebuilt
 from .names import DefinitionKind
@@ -57,8 +58,9 @@ class Judgement:
     definition_id: str
     block_id: str
     arguments: tuple[Any, ...]  # plain values, with unknown parts left unknown
-    reads: tuple[Any, ...]  # values of the globals that the function reads
+    reads: tuple[tuple[str, Any], ...]  # the globals that the function reads, by name
     behind: Marks  # notes on everything it was given
+    records: Records | None = None  # the source records it was given, None when not settled
 
 
 @dataclass(frozen=True, eq=False)
@@ -229,15 +231,20 @@ class Tracer(Evaluator):
         self.by_record = True  # whether the current print names a record
         self.tested: Marks = NO_MARKS
         self.statement = 0
+        self.records = SourceRecords(self)
+        self.looped: list[Place] = []  # the records behind the items of each active loop
+        self.calls: list[tuple[ast.Call, Frame | None]] = []  # that are being evaluated
 
     def run(self, statement: ast.stmt) -> None:
         self.control, self.varying, self.tested = [], [], NO_MARKS
+        self.looped, self.calls = [], []
         count, compared = len(self.comparisons), set(self.compared)
         try:
             super().run(statement)
         except Unresolved:
             del self.comparisons[count:]
             self.compared = compared
+            self.records.forget()
             raise
 
     # What decides a statement
@@ -291,8 +298,13 @@ class Tracer(Evaluator):
 
     def loop(self, node: ast.For) -> None:
         self.varying.append(loop_names(node))
+        self.looped.append(self.records.items(node.iter, None))
         super().loop(node)
+        self.looped.pop()
         self.varying.pop()
+
+    def entered(self, node: ast.For, position: int) -> None:
+        self.records.entered(node.target, self.looped[-1](position))
 
     def names_a_record(self, node: ast.expr) -> bool:
         return bool(read_names(node) & set().union(*self.varying))
@@ -318,11 +330,14 @@ class Tracer(Evaluator):
         return add_marks(value, chosen_by(marks))
 
     def bind(self, targets: list[ast.expr], value: ast.expr, found: Any) -> None:
+        behind = self.records.of(value, None)
         super().bind(targets, value, self.under_control(found, value))
+        self.records.bound(targets, value, behind)
 
     def added(self, node: ast.Call, changed: Any) -> Any:
         value = self.under_control(self.evaluate(node.args[0]), node.args[0])
         self.keep_outcomes(node, [*map(own_marks, leaves(value)), *self.control])
+        self.records.added(changed, node.args[0])
         return value
 
     def keep_outcomes(self, node: ast.Call, levels: Iterable[Marks]) -> None:
@@ -443,9 +458,12 @@ class Tracer(Evaluator):
             yield Frame({}, frame)
             return
         generator = node.generators[depth]
-        for value in self.iterate(self.evaluate(generator.iter, frame)):
+        items = self.iterate(self.evaluate(generator.iter, frame))
+        behind = self.records.items(generator.iter, frame)
+        for position, value in enumerate(items):
             self.tick()
-            inner = Frame(self.targets(generator.target, value), frame)
+            sources = dict.fromkeys(target_names(generator.target), behind(position))
+            inner = Scoped(self.targets(generator.target, value), frame, sources=sources)
             before, self.tested = self.tested, NO_MARKS
             passed = all(self.truth(test, inner) for test in generator.ifs)
             chosen, self.tested = self.tested, before | self.tested
@@ -468,6 +486,12 @@ class Tracer(Evaluator):
             return Library(f"{HARNESS}{name}")
 
     def call(self, node: ast.Call, frame: Frame | None) -> Any:
+        self.calls.append((node, frame))
+        found = self.called(node, frame)
+        self.calls.pop()
+        return found
+
+    def called(self, node: ast.Call, frame: Frame | None) -> Any:
         if isinstance(node.func, ast.Name) and node.func.id == "print":
             named = any(self.names_a_record(item) for item in node.args)
             self.by_record = named or not self.varying
@@ -485,15 +509,23 @@ class Tracer(Evaluator):
             return found
         given = [*arguments, *(named[name] for name in sorted(named))]
         reads = [
-            self.global_value(block_id, name)
-            for block_id, name in sorted(self.program.global_reads([definition_id]))
+            (name, self.global_value(block_id, name))
+            for name, block_id in sorted(
+                (name, block_id) for block_id, name in self.program.global_reads([definition_id])
+            )
         ]
+        for item in self.program.functions([definition_id]):  # fixed when it was defined
+            reads += [(name, Unknown()) for name in self.program.defaults(item)]
+        node, frame = self.calls[-1]
+        inputs = [*node.args, *(item.value for item in node.keywords)]
+        records = joined(self.records.of(item, frame) for item in inputs)
         judged = Judgement(
             definition_id=definition_id,
             block_id=self.block_id,
             arguments=tuple(plain(value) for value in given),
-            reads=tuple(plain(value) for value in reads),
-            behind=marks_of([*given, *reads]),
+            reads=tuple((name, plain(value)) for name, value in reads),
+            behind=marks_of([*given, *(value for _, value in reads)]),
+            records=records or None,
         )
         return Pending({judged})
 
@@ -615,6 +647,8 @@ class Provenance(Deriver):
 
     def read_statement(self, facts: BlockFacts, statement: Statement, done: bool) -> None:
         self.evaluator.statement = statement.index
+        if not done:
+            self.evaluator.records.forget()
         super().read_statement(facts, statement, done)
 
     def read_block(self, facts: BlockFacts) -> None:

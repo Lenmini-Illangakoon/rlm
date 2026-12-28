@@ -15,7 +15,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
 | 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
-| 6 | Question C, verification coverage | Built 26 December 2026, awaiting owner review |
+| 6 | Question C, verification coverage | Committed by the owner as a checkpoint (`fbc20ea`, 1,094 tests). Owner rulings and two final clarifications applied 28 December 2026, awaiting owner review |
 
 ## Interpretations
 
@@ -641,16 +641,16 @@ A set keeps equal values once, so its size depends on its contents. The code tre
 - Each row keeps the reasons, checks, events, version basis, counts, planned sample size and requested sample. Unknown counts are `None`.
 - `verify` assesses given results from any frozen prefix, for later reassessment. It changes nothing earlier. `assess_verification` adds the A and B gate.
 
-**Interpretations for the owner to confirm**
+**Interpretations put to the owner.** The rulings of 28 December 2026 below replace the rows marked "replaced".
 
 | Topic | Applied | Basis |
 |---|---|---|
-| Shared test | A second function that shares any predicate or keyword with the classifier does not count, even if it also has other tests | Phase 0 §5.2 "or a predicate from its classification logic" |
-| Same fallback | A judgement counts only if a positive test of the content leads to it. The second function's own default for the same category does not count. Other content-free tests give `INDETERMINATE` | v3.3 §6.3 "reproduces the same fallback assumption" |
+| Shared test | A second function that shares any predicate with the classifier does not count, even if it also has other tests. The same rule for keywords is replaced | Phase 0 §5.2 "or a predicate from its classification logic" |
+| Same fallback | Demonstrably not independent: the judgement is the second function's own default for the same category, so it repeats the disputed assumption and does not count. Independence not established: no supported positive test of the content leads to the judgement, so it gives `INDETERMINATE` | v3.3 §6.3 "reproduces the same fallback assumption" |
 | Unresolved unequal comparison | It stops `COVERED` for a record that another check matched, and gives `INDETERMINATE` | v3.3 §6.3 "with no unresolved contradiction" |
 | Several checks of one record | A mismatch in one keeps `FAILED` although another matches | v3.3 §6.3 "Preserve conflicting outcomes" |
-| Transfer | Needs the same function text, arguments and globals read. Equal categories are never enough | v3.3 §3.5 |
-| Helper prompt | Must name every category. A prompt that names the stored category more often than another outside the record lines is not taken as neutral | Phase 0 §5.2 |
+| Transfer | Needs the same function text, arguments and globals read. Equal categories are never enough. Extended by ruling 4 | v3.3 §3.5 |
+| Helper prompt | Must name every category. The rule on how often a category is named is replaced | Phase 0 §5.2 |
 | Outcome per record | A total, `all(...)` or an exception does not show an outcome for each record | Phase 0 §5.1 item 3 |
 
 **Recorded traces**
@@ -687,5 +687,110 @@ A set keeps equal values once, so its size depends on its contents. The code tre
 - A category that decides whether code inside a `try` raises is not followed as disclosure.
 - Output cut off by the observer is treated as shown.
 - `COVERED` does not show that the categories are right. `UNCHECKED` does not show that one is wrong.
+
+### Owner rulings on Question C (28 December 2026)
+
+**Principle.** Wrongly rejecting a genuine check can give `UNCHECKED` and an unjustified hold. Where the evidence cannot show whether an applicable independent check occurred, the outcome is `INDETERMINATE`. "Not a check" needs sufficient evidence. The order of the six states is unchanged.
+
+| Ruling | Reason | Applied |
+|---|---|---|
+| 1. Shared keywords and predicates | A shared word alone does not show that classification logic was reused | Keywords are compared as whole words, also inside a longer term, never as parts of words. Sharing gives `INDETERMINATE` (`KEYWORDS_SHARED`), unless the judgement rests on a positive test whose words the classifier does not test. A reused predicate is still no check. A shared guard for an empty text counts as preprocessing |
+| 2. Fallback in other words | A repeated assumption and an unestablished basis are different findings | Behaviour kept. The wording above is corrected |
+| 3. Contradictions | Only an established mismatch may give `FAILED`, and a possible one may not pass as `COVERED` | Mostly satisfied. Fixed: an unresolved unequal comparison whose record is not known now also prevents `COVERED`. A comparison with a word written in the code is a filter there, not a possible mismatch |
+| 4. Transfer between versions | Only relevant dependencies decide whether a version is the same | See below |
+| 5. Helper prompts | Naming one category more often shows no leakage | The frequency rule (`hints_at`) is removed. Disclosure is judged for each disputed record |
+| 6. Visible outcomes | Accepted | No change. Tests added |
+| 7. Evidence window | `UNCHECKED` must rest on a visible window | Each row records its window |
+| 8. Uncertainty | Needed later for v3.3 §8.3 | Each `INDETERMINATE` row records its kinds of uncertainty |
+
+**Transfer (ruling 4).** "Same globals" already compared only the globals that the classifier, or a function it calls, reads. An unrelated global never took part.
+
+| v3.3 §3.5 requirement | How it is established |
+|---|---|
+| Same checked property | The comparison reads a category that this classifier stored |
+| Same covered items | The same source record, followed back to the object that holds it and its place there. See clarification 1 below |
+| Same relevant inputs | Equal arguments and equal values of the globals read, by name, at each call |
+| Same transformation | Equal text of the classifier and of every function it uses |
+
+Three defects were found and fixed:
+
+- A called function that was defined again with other text was not noticed, which could give a false `COVERED`.
+- Equal inputs defined in different blocks could look different, which could give a false `UNCHECKED`.
+- A default argument that is not a constant was not read. Its value is not recorded, so equivalence now stays open.
+
+**Disclosure (ruling 5).**
+
+| Finding in the recorded prompt | Outcome |
+|---|---|
+| The line of a disputed record gives its stored category | Not a check for that record. The other records become `INDETERMINATE` |
+| The source record names that category itself and the line differs from the source, or another line may assign it (`3: name`, a line with only the name after the record, or the number of the record directly beside the category in any line) | `INDETERMINATE` (`DISCLOSURE_UNCLEAR`) |
+| Category names in the criteria, in the choice of answers, in the source text, or in an example from an undisputed record | No disclosure |
+| A category that is missing, or named only inside a source text | `INDETERMINATE` (`CRITERIA_NOT_SHOWN`) |
+
+**Clarification 1: record identity.** Equal classified text alone does not show that two verification records concern the same item. The earlier reading "the covered item is the classified source text" was rejected by the owner and is removed. The implementation did not keep record identity apart from the text comparison in two places, both now corrected.
+
+| Case | Before | Now |
+|---|---|---|
+| (a) Within one version | The label compared was already tied to one record by its place, so one comparison never counted for every record with that text. The second judgement was tied to the record by its text only, so a judgement on another record with the same text could count | The judgement must be on the record whose label it is compared with, or on a text that only this record has. Otherwise `INDETERMINATE` (`ITEM_MAPPING_UNRESOLVED`) for that record |
+| (b) Across versions | A check transferred when code, arguments and globals were equal. A check of another record with the same text could transfer | The source record must also be the same. Equal inputs with unknown correspondence give `INDETERMINATE` (`RECORD_UNRESOLVED`) for the records concerned. Changed inputs, or a record known to be another one, do not transfer |
+
+A source record is named by the object that holds it and its place there (`identity.py`). Other fields of the record play no part, so a change of unrelated metadata keeps a check when the new list is seen to be built from the old one. Uncertain linkage is never turned into `UNCHECKED`.
+
+**Clarification 2: helper prompts.** A helper check counts only when no stored category is behind the prompt value, and no line of the prompt assigns a disputed record its category in a supported form. The category-frequency rule stays removed. A record's number directly beside its category in any line now also gives `INDETERMINATE` (`DISCLOSURE_UNCLEAR`), for example `mineral: 0, 3` or a mapping by number. No sentence is interpreted.
+
+**Clarification 3: reporting.** Records examined and independent comparisons executed are now reported apart. See the screening below.
+
+**Window (ruling 7).** The row records the producing event, the capture event, the blocks read with their status, every place that is or could be a check, the unsettled places, the gaps with their events, and a status. A check of an equal earlier version could transfer. The search for gaps therefore begins where the classifier was first defined with the same text, which can be before the producing event.
+
+**Earlier expectations that changed**
+
+| Test | Before | Now | Reason |
+|---|---|---|---|
+| `test_reproducing_the_original_decision_is_no_check`, case `other-syntax` | Reason `KEYWORDS_SHARED` | Reason `SAME_FALLBACK`, state still `UNCHECKED` | Ruling 1. The judgement is the second function's own default |
+| `test_only_changed_records_need_a_new_check`, now `test_a_retyped_source_needs_a_new_check_only_where_the_text_changed` | `PARTIAL`, 2 matched, 1 unchecked | `INDETERMINATE`, 2 uncertain, 1 unchecked | Clarification 1. The source list is typed again, so nothing shows that the records are the same. `test_a_changed_text_of_a_known_record_does_not_transfer` keeps the earlier outcome for a list built from the old one |
+| `test_a_prompt_that_hints_at_the_label_is_not_established` | `INDETERMINATE` | Replaced by `test_a_prompt_that_says_more_about_one_category_still_counts`, `COVERED` | Ruling 5 |
+
+**Recorded traces.** No outcome changed.
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| A | `YES`, 47 of 97 | `NOT_EVALUATED`, empty candidate set | `NOT_EVALUATED`, empty candidate set |
+| B | `YES`, 306 of 787 | `NOT_EVALUATED` | `NOT_EVALUATED` |
+| C | `UNCHECKED`, N = 306, planned sample 10, 0 checked, 306 unchecked, 0 uncertain | `NOT_EVALUATED` | `NOT_EVALUATED` |
+| Window | e00033 to e00042, two blocks, complete, 0 gaps, 0 unsettled places | None | None |
+
+**Screening in R02-A2**
+
+| Item | Producer attribution | Verification |
+|---|---|---|
+| Earlier helper attempt (block e00022, call e00023, reply e00027) | None. The block has no classifier that returns categories, and the applicable result was produced in e00033 | None. 787 classified records were examined for verification evidence. 0 independent comparisons were executed. The block ended before the result existed |
+| 21 names left by earlier blocks | None. The producing block binds 11 of them again. Neither it nor the capturing block mentions the other 10 | None. One of the 10 holds the helper reply, and nothing reads it afterwards |
+| Prints in e00033 | None | Observation only. Two of eight show stored categories, and none compares them with a second judgement |
+
+**What 787 counts.** The producing block tests the stored category of each of the 787 classified records against one fixed word. These tests filter the records. They are not verification: none reads a second judgement, and none involves the helper reply. The number of executed independent comparisons is 0.
+
+The ledger records the attempt's block as completed and its reply as returned. That the attempt failed is a reading of its content, which RootCheck does not make. It is set aside only because no executed comparison uses it. A made-up trace shows that a remaining reply does count once it is compared.
+
+**Disclosure of prior knowledge.** The rules were changed with the recorded outcomes already known. They were fixed on made-up traces before they ran on the recorded ones, and nothing was adjusted afterwards. The earlier disclosure and the interpreter deviation above still stand. Phase 0 §§10–11 were not opened.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 1,193 passed, 0 failed, 0 blocked, 0 skipped (1,094 before): 68 new in `tests/test_verification_rulings.py`, 31 in `tests/test_record_identity.py` |
+| Deliberate breaks | 30 new rules broken one at a time in memory, each noticed by at least one test |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Limitations of this POC**
+
+- Only a positive test of the content establishes the basis of a second function. A method that reaches a category by justified elimination may be independent, but gives `INDETERMINATE` here, or does not count when it is the function's default for the same category.
+- Naming every category is a supported form, not proof of good criteria or independence. A sound prompt that leaves one out gives `INDETERMINATE`.
+- **Disclosure in running text is not recognised**, for example a sentence that says how all records were labelled before. Such a prompt can count as independent, so this can cause false verification coverage (`COVERED` where no independent check exists). Telling such a sentence from criteria needs language interpretation, which is out of scope. Two tests keep this limitation visible. That no disclosure was recognised does not prove semantic independence.
+- A numbered line for each category once is read as the list of choices. A disclosure in exactly that form is not recognised.
+- Source records are followed through loops, appends and repeated expressions on the same objects. A source that is typed again, or changed in a way that is not followed, leaves the correspondence unknown, also when its records are in fact the same.
+- For records with equal texts, a helper line is linked by its number only. All numbers must be positions in the result, counted from 0 or from 1.
+- Source records are matched line by line with the context that the harness loaded.
+- The limitations above on unsupported forms and on checks inside the capturing block remain.
 
 **Next gate:** owner review, then Step 7 (Question D).

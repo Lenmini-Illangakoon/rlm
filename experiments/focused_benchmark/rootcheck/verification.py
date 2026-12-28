@@ -18,14 +18,17 @@ from .candidates import AttributionStatus, Extraction, ResultRow
 from .dependence import Relevance, RelevanceReason, Slice
 from .derivation import Comparison as Agreement
 from .evaluator import CONTAINERS, Unknown, holds
+from .identity import same_record
 from .independence import (
+    Disclosure,
+    Entry,
     Method,
+    common_keywords,
+    disclosure,
     entries,
     entry_of,
-    hints_at,
     is_version_of,
     names_every,
-    names_label,
     relation,
     rests_on_content,
     same_code,
@@ -33,7 +36,7 @@ from .independence import (
     words,
 )
 from .ledger import ProposalPrefix
-from .marks import Marks, bare
+from .marks import Marks, bare, leaves
 from .models import (
     CoverageState,
     Policy,
@@ -58,6 +61,7 @@ from .provenance import (
 from .risks import Risks
 from .screening import Meeting, Place, Screen
 from .search import SearchGapReason, search_window
+from .versions import BlockFacts, BlockStatus
 
 RISK = "FALLBACK_CLASSIFICATION"
 SCOPE = "fallback-attributed classifications stored in the result version"
@@ -83,7 +87,6 @@ class CheckReason(StrEnum):
     # Not a check
     PRODUCER_REPEATED = "PRODUCER_REPEATED"
     PREDICATE_REUSED = "PREDICATE_REUSED"
-    KEYWORDS_SHARED = "KEYWORDS_SHARED"
     SAME_FALLBACK = "SAME_FALLBACK"  # another function that falls back to the same category
     LABEL_SHOWN = "LABEL_SHOWN"  # the stored category was open to the second judgement
     SENT_TO_HELPER = "SENT_TO_HELPER"  # with records chosen by category, but nothing compared
@@ -99,12 +102,13 @@ class CheckReason(StrEnum):
     VERSION_UNRESOLVED = "VERSION_UNRESOLVED"
     RECORD_UNRESOLVED = "RECORD_UNRESOLVED"
     METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"
+    KEYWORDS_SHARED = "KEYWORDS_SHARED"  # the judgement may ask what the classifier asked
     NOT_FROM_CONTENT = "NOT_FROM_CONTENT"  # no positive test of the text gave the judgement
     TEXT_NOT_MATCHED = "TEXT_NOT_MATCHED"
     TYPED_JUDGEMENT = "TYPED_JUDGEMENT"  # nothing shows how the root reached it
     HELPER_EVIDENCE_MISSING = "HELPER_EVIDENCE_MISSING"
     CRITERIA_NOT_SHOWN = "CRITERIA_NOT_SHOWN"
-    LABEL_HINTED = "LABEL_HINTED"  # the prompt names the stored category more than others
+    DISCLOSURE_UNCLEAR = "DISCLOSURE_UNCLEAR"  # the prompt may have shown stored categories
     ITEM_MAPPING_UNRESOLVED = "ITEM_MAPPING_UNRESOLVED"
     ALTERED_LABEL = "ALTERED_LABEL"
     DIFFERS_IN_SPELLING_ONLY = "DIFFERS_IN_SPELLING_ONLY"
@@ -112,6 +116,43 @@ class CheckReason(StrEnum):
     EVIDENCE_DISAGREES = "EVIDENCE_DISAGREES"
     # No decisive judgement
     NO_CATEGORY_GIVEN = "NO_CATEGORY_GIVEN"
+
+
+class Uncertainty(StrEnum):
+    """What kind of evidence is missing when a row is `INDETERMINATE` (v3.3 §8.3)."""
+
+    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"  # or not shown to have finished
+    MISSING_EVIDENCE = "MISSING_EVIDENCE"
+    UNCERTAIN_INDEPENDENCE = "UNCERTAIN_INDEPENDENCE"
+    UNRESOLVED_ITEM_MAPPING = "UNRESOLVED_ITEM_MAPPING"
+    UNCERTAIN_VERSION = "UNCERTAIN_VERSION"
+    UNCERTAIN_OUTCOME = "UNCERTAIN_OUTCOME"
+    INCOMPLETE_VISIBILITY = "INCOMPLETE_VISIBILITY"  # part of the window is not recorded
+    UNKNOWN_POPULATION = "UNKNOWN_POPULATION"
+
+
+UNCERTAINTY = {
+    CheckReason.STATEMENT_NOT_FOLLOWED: Uncertainty.UNSUPPORTED_OPERATION,
+    CheckReason.GIVEN_TO_UNKNOWN_CODE: Uncertainty.UNSUPPORTED_OPERATION,
+    CheckReason.FORM_NOT_SUPPORTED: Uncertainty.UNSUPPORTED_OPERATION,
+    CheckReason.HELPER_EVIDENCE_MISSING: Uncertainty.MISSING_EVIDENCE,
+    CheckReason.ORIGIN_UNKNOWN: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.METHOD_NOT_VISIBLE: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.KEYWORDS_SHARED: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.NOT_FROM_CONTENT: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.TYPED_JUDGEMENT: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.CRITERIA_NOT_SHOWN: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.DISCLOSURE_UNCLEAR: Uncertainty.UNCERTAIN_INDEPENDENCE,
+    CheckReason.RECORD_UNRESOLVED: Uncertainty.UNRESOLVED_ITEM_MAPPING,
+    CheckReason.TEXT_NOT_MATCHED: Uncertainty.UNRESOLVED_ITEM_MAPPING,
+    CheckReason.ITEM_MAPPING_UNRESOLVED: Uncertainty.UNRESOLVED_ITEM_MAPPING,
+    CheckReason.LABELS_NOT_FOLLOWED: Uncertainty.UNCERTAIN_VERSION,
+    CheckReason.VERSION_UNRESOLVED: Uncertainty.UNCERTAIN_VERSION,
+    CheckReason.ALTERED_LABEL: Uncertainty.UNCERTAIN_VERSION,
+    CheckReason.OUTCOME_NOT_VISIBLE: Uncertainty.UNCERTAIN_OUTCOME,
+    CheckReason.EVIDENCE_DISAGREES: Uncertainty.UNCERTAIN_OUTCOME,
+    CheckReason.DIFFERS_IN_SPELLING_ONLY: Uncertainty.UNCERTAIN_OUTCOME,
+}
 
 
 class CoverageReason(StrEnum):
@@ -236,6 +277,50 @@ class CandidateCheck:
     evidence_ids: tuple[str, ...]
 
 
+class WindowStatus(StrEnum):
+    COMPLETE = "COMPLETE"
+    UNRESOLVED_OPERATION = "UNRESOLVED_OPERATION"  # all is recorded, not all is settled
+    MISSING_EVIDENCE = "MISSING_EVIDENCE"
+
+
+class Reading(StrEnum):
+    READ = "READ"
+    READ_TO_CAPTURE = "READ_TO_CAPTURE"  # the rest of the block came after the answer
+    NOT_COMPILED = "NOT_COMPILED"  # the REPL ran none of it
+    UNREADABLE = "UNREADABLE"
+
+
+@dataclass(frozen=True)
+class InspectedBlock:
+    id: str
+    status: BlockStatus
+    reading: Reading
+
+
+@dataclass(frozen=True)
+class WindowGap:
+    reason: SearchGapReason
+    event_id: str | None
+
+
+@dataclass(frozen=True)
+class Window:
+    """The evidence that Question C read for one result, up to the capture.
+
+    A check of an equal earlier version could transfer, so the search begins where the
+    classifier was first defined with the same text, and not only where the result was made.
+    """
+
+    start_id: str | None  # the block that produced the result, None when that is not settled
+    searched_from_id: str
+    end_id: str  # the effective capture
+    status: WindowStatus
+    blocks: tuple[InspectedBlock, ...]
+    candidate_ids: tuple[str, ...]  # every place that is, or could be, a check
+    unresolved_ids: tuple[str, ...]  # those of them that the evidence does not settle
+    gaps: tuple[WindowGap, ...]
+
+
 @dataclass(frozen=True)
 class CoverageRow:
     """Question C for one result version, risk and scope. Unknown counts stay None."""
@@ -259,8 +344,14 @@ class CoverageRow:
     planned_sample_size: int | None
     sample: Sample | None
     sample_completion: SampleCompletion
-    window_gaps: tuple[SearchGapReason, ...]
+    uncertainty: tuple[Uncertainty, ...]  # empty unless the state is INDETERMINATE
+    window: Window | None  # None when the question was not evaluated
     evidence_ids: tuple[str, ...]
+
+    @property
+    def window_gaps(self) -> tuple[SearchGapReason, ...]:
+        gaps = self.window.gaps if self.window else ()
+        return tuple(sorted({gap.reason for gap in gaps}))
 
 
 @dataclass(frozen=True)
@@ -310,6 +401,7 @@ class RowVerifier:
         definition = self.program.catalogue.definitions[self.original]
         self.categories = {item.text for item in definition.returns}
         self.default = next(item.text for item in definition.returns if item.unconditional)
+        self.asked: dict[Reply, dict[Entry, Disclosure]] = {}
         self.labels = provenance.labels.get(index)
         self.made = [self.producer(label) for label in self.labels or ()]
         self.texts = [
@@ -342,7 +434,7 @@ class RowVerifier:
         first = 0 if held[0] and (stored[0] or not held[1] or not stored[1]) else 1
         (label, label_marks), (other, other_marks) = sides[first], sides[1 - first]
         try:
-            positions, basis = self.records(label_marks)
+            positions, basis, reason = self.records(label_marks)
         except NoCheck as found:
             return Finding(
                 Verdict.NOT_A_CHECK,
@@ -351,22 +443,21 @@ class RowVerifier:
                 evidence_ids=evidence,
             )
         except Doubt as found:
-            positions, basis = None, VersionBasis.UNRESOLVED
-            reason = found.reason
-        else:
-            reason = None
+            positions, basis, reason = None, VersionBasis.UNRESOLVED, found.reason
         method = self.method_of(other_marks)
         replies = [m.reply for m in other_marks if isinstance(m, ReplyPart)]
         evidence = tuple(sorted({*evidence, *(i for r in replies for i in r.event_ids)}))
-        unequal = comparison.equal is not True
+        # A test against a word in the code is a filter unless it names a known record.
+        literal = any(isinstance(n, ast.Constant) for n in ast.iter_child_nodes(comparison.node))
+        unequal = comparison.equal is not True and not (reason is not None and literal)
 
         def result(verdict: Verdict, why: CheckReason | None = None) -> Finding:
             return Finding(verdict, positions, why, method, basis, unequal, evidence)
 
         try:
-            if positions is None or len(positions) != 1:
+            if reason is not None:
                 self.second_judgement(None, other, other_marks)
-                return result(Verdict.UNCERTAIN, reason or CheckReason.RECORD_UNRESOLVED)
+                return result(Verdict.UNCERTAIN, reason)
             (position,) = positions
             decisive = self.second_judgement(position, other, other_marks)
             self.is_shown(comparison, position, label)
@@ -406,13 +497,17 @@ class RowVerifier:
             and is_version_of(self.program, mark.definition_id, self.original)
         )
 
-    def records(self, marks: Marks) -> tuple[frozenset[int], VersionBasis]:
-        """The record whose category was read, and how the check reaches this version."""
+    def records(self, marks: Marks) -> tuple[frozenset[int], VersionBasis, CheckReason | None]:
+        """The record whose category was read, and how the check reaches this version.
+
+        A category of another version transfers only to the same source record. Equal inputs of
+        records that are not shown to be one leave those records open.
+        """
         own = {mark.position for mark in marks if self.is_own(mark)}
         if own:
             if len(own) > 1:
                 raise Doubt(CheckReason.RECORD_UNRESOLVED)
-            return frozenset(own), VersionBasis.STORED
+            return frozenset(own), VersionBasis.STORED, None
         made = [mark for mark in marks if self.is_original(mark)]
         if not made:
             raise NoCheck(CheckReason.OTHER_VERSION)
@@ -420,14 +515,20 @@ class RowVerifier:
             raise Doubt(CheckReason.VERSION_UNRESOLVED)
         same = [i for i, item in enumerate(self.made) if item is made[0]]
         if len(same) == 1:
-            return frozenset(same), VersionBasis.TRANSFERRED
-        equal = [self.equivalent(made[0], item) for item in self.made]
-        if None in equal:
+            return frozenset(same), VersionBasis.TRANSFERRED, None
+        shown = [same_record(made[0].records, item.records) for item in self.made]
+        possible = [i for i, one in enumerate(shown) if one] or [
+            i for i, one in enumerate(shown) if one is None
+        ]
+        equal = {i: self.equivalent(made[0], self.made[i]) for i in possible}
+        if None in equal.values():
             raise Doubt(CheckReason.VERSION_UNRESOLVED)
-        found = frozenset(i for i, same_inputs in enumerate(equal) if same_inputs)
+        found = frozenset(i for i, same_inputs in equal.items() if same_inputs)
         if not found:
             raise NoCheck(CheckReason.OTHER_VERSION)
-        return found, VersionBasis.TRANSFERRED  # several records may hold the same text
+        if len(found) > 1 or not all(shown[i] for i in found):
+            return found, VersionBasis.UNRESOLVED, CheckReason.RECORD_UNRESOLVED
+        return found, VersionBasis.TRANSFERRED, None
 
     @staticmethod
     def equivalent(first: Judgement, second: Judgement) -> bool | None:
@@ -483,24 +584,35 @@ class RowVerifier:
             raise Doubt(CheckReason.METHOD_NOT_VISIBLE)
         if method is not Method.DIFFERENT_METHOD:
             raise NoCheck(CheckReason(method.value))
+        shared = common_keywords(self.program, self.original, made.definition_id)
         self.exposure(made.behind)
         if position is None:
             return False
         given = {text for text in made.arguments if isinstance(text, str)}
         if holds([made.arguments], Unknown) or not self.about(position, given):
             raise Doubt(CheckReason.TEXT_NOT_MATCHED)
+        linked = same_record(made.records, self.made[position].records)
+        if linked is False or (linked is None and self.holders(given) != {position}):
+            raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
         found = bare(value)
         if isinstance(found, Unknown):
             raise Doubt(CheckReason.OUTCOME_NOT_VISIBLE)  # only that they agree or not is shown
-        if not self.is_category(found):
-            return False
-        if not all(rests_on_content(self.program, made.definition_id, found) or [False]):
+
+        def rests(ignored: frozenset[str]) -> bool:
+            basis = rests_on_content(self.program, made.definition_id, found, ignored)
+            return bool(basis) and all(basis)
+
+        category, own_basis = self.is_category(found), rests(frozenset())
+        if category and not own_basis:
             returns = self.program.catalogue.definitions[made.definition_id].returns
             falls_back = [item.unconditional for item in returns if item.text == found]
             if all(falls_back) and words(found) == words(str(self.default)):
                 raise NoCheck(CheckReason.SAME_FALLBACK)
+        if shared and not rests(shared):
+            raise Doubt(CheckReason.KEYWORDS_SHARED)
+        if category and not own_basis:
             raise Doubt(CheckReason.NOT_FROM_CONTENT)
-        return True
+        return category
 
     def about(self, position: int, given: set[str]) -> bool:
         """Whether a judgement read the text that the original classifier read."""
@@ -509,10 +621,42 @@ class RowVerifier:
             text.strip() and text in {words(item) for item in own} for text in map(words, given)
         )
 
+    @cached_property
+    def positions_by_text(self) -> dict[str, set[int]]:
+        found: dict[str, set[int]] = {}
+        for position, texts in enumerate(self.texts):
+            for text in texts:
+                found.setdefault(words(text), set()).add(position)
+        return found
+
+    def holders(self, given: set[str]) -> set[int]:
+        """The records that a judgement on this text could concern."""
+        exact = [self.positions_by_text.get(words(text), set()) for text in given]
+        found = set().union(*exact)
+        return found or {i for i in range(len(self.texts)) if self.about(i, given)}
+
+    def numbered(self, entry: Entry, listed: list[Entry]) -> int | None:
+        """The record that a prompt line gives the number of, counted from 0 or from 1.
+
+        Every line must fit its number in one of the two ways, and not in both.
+        """
+        numbers = [[int(word) for word in e.before if word.isdecimal()] for e in listed]
+        if any(len(found) != 1 for found in numbers):
+            return None
+        fits = [
+            first
+            for first in (0, 1)
+            if all(
+                number - first in self.positions_by_text[e.text]
+                for (number,), e in zip(numbers, listed, strict=True)
+            )
+        ]
+        return numbers[listed.index(entry)][0] - fits[0] if len(fits) == 1 else None
+
     def by_helper(self, position: int | None, value: Any, parts: list[ReplyPart]) -> bool:
         replies = {part.reply for part in parts}
         for reply in replies:
-            self.reply_is_usable(reply)
+            self.reply_is_usable(reply, position)
         if uses_helper(self.program, self.original):
             raise Doubt(CheckReason.METHOD_NOT_VISIBLE)
         if position is None:
@@ -523,17 +667,26 @@ class RowVerifier:
             raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
         if not self.texts[position]:
             raise Doubt(CheckReason.TEXT_NOT_MATCHED)
-        listed = entries(parts[0].reply.prompt, self.every_text)
+        listed = list(self.disclosed(parts[0].reply))
         found = entry_of(parts[0], str(bare(value)), listed)
         if found is None or found.text not in {words(text) for text in self.texts[position]}:
             raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
+        twins = self.positions_by_text[found.text] != {position}
+        if twins and self.numbered(found, listed) != position:
+            raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
         return self.is_category(bare(value))
 
-    def reply_is_usable(self, reply: Reply) -> None:
+    def reply_is_usable(self, reply: Reply, position: int | None) -> None:
+        """Whether the recorded prompt could give an independent judgement on this record.
+
+        Only assignments of the disputed records matter. The record's own assignment rules the
+        judgement out, and one of another record leaves open what the helper took from it.
+        """
         self.exposure(reply.behind)
-        listed = entries(reply.prompt, self.every_text)
-        shown = [self.shows_label(entry) for entry in listed]
-        if shown and all(shown):
+        told = self.disclosed(reply)
+        own = {words(text) for text in self.texts[position]} if position is not None else set()
+        shown = [found for entry, found in told.items() if entry.text in own]
+        if Disclosure.SHOWN in shown or (told and set(told.values()) == {Disclosure.SHOWN}):
             raise NoCheck(CheckReason.LABEL_SHOWN)
         chosen = {
             bare(self.labels[mark.position])
@@ -542,26 +695,46 @@ class RowVerifier:
             for mark in item.by
             if self.is_own(mark)
         }
-        if any(shown) or len(chosen) > 1:  # the choice of records could tell their category
-            raise Doubt(CheckReason.ORIGIN_UNKNOWN)
+        if set(told.values()) - {Disclosure.NONE} or len(chosen) > 1:
+            raise Doubt(CheckReason.DISCLOSURE_UNCLEAR)  # the choice of records can tell it too
         if reply.response is None:
             raise Doubt(CheckReason.HELPER_EVIDENCE_MISSING)
-        if not names_every(reply.prompt, self.categories):
+        if not names_every(reply.prompt, told, self.categories):
             raise Doubt(CheckReason.CRITERIA_NOT_SHOWN)
-        if hints_at(reply.prompt, self.every_text, self.default, self.categories):
-            raise Doubt(CheckReason.LABEL_HINTED)
 
-    def shows_label(self, entry: Any) -> bool:
-        """Whether a line of the prompt shows the stored category of the record it holds."""
-        labels = {
-            bare(label)
-            for label, texts in zip(self.labels or (), self.texts, strict=True)
-            if entry.text in {words(text) for text in texts}
+    def disclosed(self, reply: Reply) -> dict[Entry, Disclosure]:
+        """The records that a prompt lists, and whether it assigns their stored category."""
+        if reply not in self.asked:
+            listed = entries(reply.prompt, self.every_text)
+            self.asked[reply] = {entry: self.told(reply, listed, entry) for entry in listed}
+        return self.asked[reply]
+
+    def told(self, reply: Reply, listed: list[Entry], entry: Entry) -> Disclosure:
+        found = {
+            disclosure(reply.prompt, listed, entry, label, self.categories, self.source_lines)
+            for label in self.disputed.get(entry.text, ())
         }
-        return any(
-            isinstance(label, str) and names_label(entry, label, self.categories)
-            for label in labels
-        )
+        order = (Disclosure.SHOWN, Disclosure.UNCLEAR)
+        return next((state for state in order if state in found), Disclosure.NONE)
+
+    @cached_property
+    def disputed(self) -> dict[str, set[str]]:
+        """The stored categories of the affected records, by their text."""
+        found: dict[str, set[str]] = {}
+        for position, (label, texts) in enumerate(zip(self.labels or (), self.texts, strict=True)):
+            text = bare(label)
+            affected = self.population is None or position in self.population
+            if affected and isinstance(text, str):
+                for item in texts:
+                    found.setdefault(words(item), set()).add(text)
+        return found
+
+    @cached_property
+    def source_lines(self) -> tuple[str, ...]:
+        """The lines of the context that the harness loaded before any root code ran."""
+        given = self.ledger.block_facts[0].names_before or {}
+        texts = [leaf for leaf in leaves(given) if isinstance(leaf, str)]
+        return tuple(words(line) for text in texts for line in text.splitlines())
 
     # The outcome
 
@@ -689,7 +862,9 @@ class RowVerifier:
             by_verdict[finding.verdict] |= finding.positions or set()
             if finding.verdict is Verdict.UNCERTAIN:
                 unknown |= finding.positions is None
-                contradicted |= (finding.positions or set()) if finding.unequal else set()
+                if finding.unequal:  # of an unknown record, it could concern any of them
+                    named = population if finding.positions is None else finding.positions
+                    contradicted |= named or set()
         verdicts = {finding.verdict for finding in found}
         counted = verdicts & {Verdict.MATCHED, Verdict.MISMATCHED, Verdict.INCONCLUSIVE}
         status = CheckStatus.COUNTS if counted else CheckStatus.UNRESOLVED
@@ -723,26 +898,81 @@ class RowVerifier:
         positions = self.row.fallback_positions if known else None
         return None if positions is None else frozenset(positions)
 
-    def window_gaps(self) -> tuple[SearchGapReason, ...]:
-        """Evidence that is missing where a check of this result could have been.
+    def gaps(self) -> tuple[WindowGap, ...]:
+        """Evidence that is missing where a check that applies to this result could have been.
 
         Calls to unrecognised code matter only when they receive a stored category, which the
         screen reports as a place of its own.
         """
         facts = self.behind.lineage.facts
-        block_id = self.program.catalogue.definitions[self.original].block_id
-        first = facts[block_id].ordinal
+        first = facts[self.searched_from].ordinal
         screened = {SearchGapReason.UNRECOGNISED_HARNESS, SearchGapReason.UNRECOGNISED_LIBRARY}
         found = {
-            gap.reason
+            WindowGap(gap.reason, gap.block_id)
             for gap in search_window(self.ledger).gaps
             if gap.reason not in screened
             and (gap.block_id not in facts or facts[gap.block_id].ordinal >= first)
         }
-        return tuple(sorted(found))
+        return tuple(sorted(found, key=lambda gap: (gap.event_id or "", gap.reason)))
+
+    @cached_property
+    def searched_from(self) -> str:
+        """The block that first defined the classifier with the text that made this result."""
+        facts = self.behind.lineage.facts
+        blocks = {
+            item.block_id
+            for item in self.program.definitions()
+            if same_code(self.program, item.id, self.original)
+        }
+        return min(blocks, key=lambda block_id: facts[block_id].ordinal)
+
+    def window(self, checks: tuple[CandidateCheck, ...], gaps: tuple[WindowGap, ...]) -> Window:
+        first = self.behind.lineage.facts[self.searched_from].ordinal
+        unresolved = [c for c in checks if c.unknown_scope or c.outcomes.uncertain]
+        status = WindowStatus.UNRESOLVED_OPERATION if unresolved else WindowStatus.COMPLETE
+        return Window(
+            start_id=self.row.version.event if self.row.version else None,
+            searched_from_id=self.searched_from,
+            end_id=self.ledger.events[-1].id,
+            status=WindowStatus.MISSING_EVIDENCE if gaps else status,
+            blocks=tuple(
+                InspectedBlock(block.id, block.status, self.reading(block))
+                for block in self.ledger.block_facts
+                if block.ordinal >= first
+            ),
+            candidate_ids=tuple(check.id for check in checks),
+            unresolved_ids=tuple(check.id for check in unresolved),
+            gaps=gaps,
+        )
+
+    def reading(self, block: BlockFacts) -> Reading:
+        if block.id in self.ledger.not_run:
+            return Reading.NOT_COMPILED
+        if block.id not in self.program.blocks:
+            return Reading.UNREADABLE
+        return Reading.READ if block.has_result else Reading.READ_TO_CAPTURE
+
+    @staticmethod
+    def uncertainty(
+        population: frozenset[int] | None,
+        found: Outcomes,
+        checks: tuple[CandidateCheck, ...],
+        gaps: tuple[WindowGap, ...],
+    ) -> tuple[Uncertainty, ...]:
+        """The kinds of missing evidence that keep a row from being settled."""
+        kinds = {Uncertainty.INCOMPLETE_VISIBILITY} if gaps else set()
+        if population is None:
+            kinds.add(Uncertainty.UNKNOWN_POPULATION)
+        rest = None if population is None else population - found.matched
+        for check in checks:
+            named = check.outcomes.uncertain
+            open_here = named if rest is None else named & rest | check.outcomes.contradicted
+            if check.unknown_scope or open_here:
+                kinds |= {UNCERTAINTY[reason] for reason in check.reasons if reason in UNCERTAINTY}
+        return tuple(sorted(kinds))
 
     def assess(self, sample: Sample | None) -> CoverageRow:
-        checks, gaps, population = self.checks(), self.window_gaps(), self.population
+        checks, gaps, population = self.checks(), self.gaps(), self.population
 
         def union(name: str) -> frozenset[int]:
             return frozenset().union(*(getattr(check.outcomes, name) for check in checks))
@@ -777,7 +1007,10 @@ class RowVerifier:
             planned_sample_size=None if size is None else min(cap, size),
             sample=sample,
             sample_completion=sample_completion(sample, found, complete),
-            window_gaps=gaps,
+            uncertainty=self.uncertainty(population, found, checks, gaps)
+            if state is CoverageState.INDETERMINATE
+            else (),
+            window=self.window(checks, gaps),
             evidence_ids=tuple(sorted(evidence)),
         )
 
@@ -858,7 +1091,8 @@ def not_evaluated(row: ResultRow, question: str, state: str) -> CoverageRow:
         planned_sample_size=None,
         sample=None,
         sample_completion=SampleCompletion.NOT_APPLICABLE,
-        window_gaps=(),
+        uncertainty=(),
+        window=None,
         evidence_ids=row.evidence_ids,
     )
 

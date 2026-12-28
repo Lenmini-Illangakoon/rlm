@@ -1,15 +1,16 @@
 """Whether a second judgement could expose an error of the first one (P0 §5.2, v3.3 §6.3).
 
-A different syntax never shows independence. A function counts as another method only when it
-shares no predicate and no keyword with the original classifier. A helper counts only when its
-recorded prompt holds the original text and the categories, and none of the disputed labels.
-Names of functions and variables play no part.
+A different syntax never shows independence. A function that shares a predicate with the
+original classifier repeats it. One that only shares keywords is another method when its
+judgement rests on words that the classifier does not test, and is unsettled otherwise. A
+helper counts only when its recorded prompt holds the original text and the categories, and
+none of the disputed labels. Names of functions and variables play no part.
 """
 
 import ast
 import copy
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import product
@@ -39,7 +40,6 @@ class Method(StrEnum):
     DIFFERENT_METHOD = "DIFFERENT_METHOD"
     PRODUCER_REPEATED = "PRODUCER_REPEATED"  # it is the original, or calls it
     PREDICATE_REUSED = "PREDICATE_REUSED"  # also after renaming or rearranging
-    KEYWORDS_SHARED = "KEYWORDS_SHARED"  # another syntax may ask the same question
     METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"
 
 
@@ -66,8 +66,9 @@ class TestReader:
 
     __test__ = False  # not a test case for pytest
 
-    def __init__(self, program: Program, definition_id: str):
+    def __init__(self, program: Program, definition_id: str, ignored: frozenset[str] = frozenset()):
         self.program, self.catalogue = program, program.catalogue
+        self.ignored = ignored  # keywords whose tests are no evidence of an own basis
         self.predicates: set[str] = set()
         self.keywords: set[str] = set()
         self.visible = True
@@ -172,7 +173,8 @@ class TestReader:
                 pass
             case _:
                 return False
-        return outcome and all(names_content(value) for value in self.put_in(node, names))
+        found = self.put_in(node, names)
+        return outcome and all(names_content(value, self.ignored) for value in found)
 
     @staticmethod
     def tests_in(node: ast.stmt) -> Iterator[ast.expr]:
@@ -300,10 +302,12 @@ class Simple(ast.NodeTransformer):
         return Simple(self.reader, given, self.depth + 1).visit(copy.deepcopy(body.body[0].value))
 
 
-def names_content(node: ast.expr) -> bool:
+def names_content(node: ast.expr, ignored: frozenset[str] = frozenset()) -> bool:
     """Whether a test looks for particular words in the input, and not for just any text."""
     nodes = list(ast.walk(node))
     texts = [n.value for n in nodes if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    if any(keywords_of(text) & ignored for text in texts):
+        return False
     return any(isinstance(n, ast.Name) and n.id == TEXT for n in nodes) and any(
         "(?!" not in text and "(?<!" not in text and specific(re.sub(r"\[\^[^\]]*\]", " ", text))
         for text in texts
@@ -343,29 +347,74 @@ def tests_of(program: Program, definition_id: str) -> Tests:
     return TestReader(program, definition_id).result()
 
 
+LENGTH = ast.Call(ast.Name("len"), [ast.Name(TEXT)], [])
+# Whether there is a text at all. Such a guard prepares a judgement and decides no category.
+GUARDS = {
+    ast.dump(ordered(node))
+    for node in (
+        ast.Name(TEXT),
+        LENGTH,
+        ast.Compare(LENGTH, [ast.Eq()], [ast.Constant(0)]),
+        ast.Compare(LENGTH, [ast.Gt()], [ast.Constant(0)]),
+        ast.Compare(ast.Name(TEXT), [ast.Eq()], [ast.Constant("")]),
+    )
+}
+
+
 def relation(program: Program, original: str, second: str) -> Method:
-    """Whether the second function is another method than the original classifier."""
+    """How the second function relates to the original classifier, apart from shared words."""
     if original in program.reachable([second]):
         return Method.PRODUCER_REPEATED
     first, other = tests_of(program, original), tests_of(program, second)
-    if first.predicates & other.predicates:
+    if first.predicates & other.predicates - GUARDS:
         return Method.PREDICATE_REUSED
     if not (first.visible and other.visible and other.predicates):
         return Method.METHOD_NOT_VISIBLE
-    if any(a in b or b in a for a in first.keywords for b in other.keywords):
-        return Method.KEYWORDS_SHARED
     return Method.DIFFERENT_METHOD
 
 
+def shared_keywords(first: Iterable[str], second: Iterable[str]) -> frozenset[str]:
+    """Keywords of the second function that the first one tests too.
+
+    Whole words are compared, also inside a longer term, and never parts of words.
+    """
+    known = [(text, words(text)) for text in first]
+
+    def within(one: str, other: str) -> bool:
+        return bool(one.strip()) and one in other
+
+    return frozenset(
+        text
+        for text in second
+        for other, form in known
+        if text == other or within(words(text), form) or within(form, words(text))
+    )
+
+
+def common_keywords(program: Program, original: str, second: str) -> frozenset[str]:
+    first, other = tests_of(program, original), tests_of(program, second)
+    return shared_keywords(first.keywords, other.keywords)
+
+
 def same_code(program: Program, first: str, second: str) -> bool:
-    """Whether two definitions have the same text, so that both give the same results."""
+    """Whether two definitions, and all functions they use, have the same text."""
     nodes = program.catalogue.nodes
-    return first == second or ast.dump(nodes[first]) == ast.dump(nodes[second])
+    if first == second:
+        return True
+    if ast.dump(nodes[first]) != ast.dump(nodes[second]):
+        return False
+    used = [sorted(ast.dump(nodes[i]) for i in program.reachable([d])) for d in (first, second)]
+    return used[0] == used[1]
 
 
-def rests_on_content(program: Program, definition_id: str, value: str) -> list[bool]:
-    """For each return of a category, whether a positive test of the content leads to it."""
-    return TestReader(program, definition_id).returned.get(value, [])
+def rests_on_content(
+    program: Program, definition_id: str, value: str, ignored: frozenset[str] = frozenset()
+) -> list[bool]:
+    """For each return of a category, whether a positive test of the content leads to it.
+
+    A test with one of the `ignored` keywords does not count as such a test.
+    """
+    return TestReader(program, definition_id, ignored).returned.get(value, [])
 
 
 def is_version_of(program: Program, first: str, second: str) -> bool:
@@ -389,36 +438,40 @@ def uses_helper(program: Program, definition_id: str) -> bool:
 class Entry:
     """One line of a prompt that holds a source text."""
 
+    line: int
     text: str  # in the form of `words`
     before: tuple[str, ...]  # words in front of it, such as its number
     after: tuple[str, ...]
 
 
+class Disclosure(StrEnum):
+    """Whether a prompt told the helper which category a record is stored with."""
+
+    NONE = "NONE"
+    UNCLEAR = "UNCLEAR"
+    SHOWN = "SHOWN"
+
+
 def entries(prompt: str, texts: Iterable[str]) -> list[Entry]:
     known = sorted({text for text in texts if text.strip()}, key=len, reverse=True)
     found = []
-    for line in map(words, prompt.splitlines()):
+    for number, line in enumerate(map(words, prompt.splitlines())):
         text = next((text for text in known if text in line), None)
         if text is not None:
             at = line.index(text)
             after = line[at + len(text) :].split()
-            found.append(Entry(text, tuple(line[:at].split()), tuple(after)))
+            found.append(Entry(number, text, tuple(line[:at].split()), tuple(after)))
     return found
 
 
-def names_every(prompt: str, categories: Iterable[str]) -> bool:
-    """Whether the prompt names every category, as classification criteria must."""
-    text = words(prompt)
-    return all(words(name) in text for name in categories)
+def names_every(prompt: str, listed: Iterable[Entry], categories: Iterable[str]) -> bool:
+    """Whether the prompt names every category outside the texts, as criteria must.
 
-
-def hints_at(prompt: str, texts: Iterable[str], label: str, categories: Iterable[str]) -> bool:
-    """Whether the lines around the records name one category more often than another."""
-    known = [text for text in texts if text.strip()]
-    lines = [line for line in map(words, prompt.splitlines())]
-    around = [line for line in lines if not any(text in line for text in known)]
-    count = {name: sum(line.count(words(name)) for line in around) for name in categories}
-    return count[label] > min(count.values())
+    This only recognises a supported form. It shows neither good criteria nor independence.
+    """
+    lines = dict(enumerate(map(words, prompt.splitlines())))
+    lines |= {entry.line: f" {' '.join((*entry.before, *entry.after))} " for entry in listed}
+    return all(any(words(name) in line for line in lines.values()) for name in categories)
 
 
 def names_label(entry: Entry, label: str, others: Iterable[str]) -> bool:
@@ -426,6 +479,96 @@ def names_label(entry: Entry, label: str, others: Iterable[str]) -> bool:
     around = [f" {' '.join(part)} " for part in (entry.before, entry.after)]
     shown = any(words(label) in part for part in around)
     return shown and not all(any(words(name) in part for part in around) for name in others)
+
+
+def disclosure(
+    prompt: str,
+    listed: Sequence[Entry],
+    entry: Entry,
+    label: str,
+    categories: Collection[str],
+    source: Iterable[str],
+) -> Disclosure:
+    """Whether the prompt assigns this category to the record of one line.
+
+    A category in the criteria, or one that the original record names itself, assigns nothing.
+    """
+    if names_label(entry, label, categories):
+        own = [line for line in source if entry.text in line]
+        if not any(label_to_text(entry, label) in line for line in own):
+            named = any(words(label) in line.replace(entry.text, "  ", 1) for line in own)
+            return Disclosure.UNCLEAR if named else Disclosure.SHOWN
+    unclear = may_assign(prompt, listed, entry, label, categories)
+    return Disclosure.UNCLEAR if unclear else Disclosure.NONE
+
+
+def label_to_text(entry: Entry, label: str) -> str:
+    """The part of a line from the category to the text, to look for in the source."""
+    before, after = f" {' '.join(entry.before)} ", f" {' '.join(entry.after)} "
+    first, last = before.find(words(label)), after.rfind(words(label))
+    start = before[first:] if first >= 0 else ""
+    end = after[: last + len(words(label))] if last >= 0 else ""
+    return words(start + entry.text + end)
+
+
+def may_assign(
+    prompt: str, listed: Sequence[Entry], entry: Entry, label: str, categories: Collection[str]
+) -> bool:
+    """Whether another line may give the record this category, such as `3: fern` or `Now: fern`.
+
+    Lines that give each category once are the list of choices, also when they are numbered.
+    A number of the record beside the category, in any line, may assign it too.
+    """
+    taken = {other.line for other in listed}
+    given = {}
+    lines = [(n, line) for n, line in enumerate(prompt.splitlines()) if line.strip()]
+    for number, line in lines:
+        found = None if number in taken else whole_value(line, categories)
+        if found is not None:
+            given[number] = found
+    before, after = [], []
+    for number, line in lines:
+        if number not in taken:
+            found = numbers_beside(line, categories)
+            before += found[0]
+            after += found[1]
+    if sorted(name for _, name in before) == sorted(categories):
+        before = []
+    own = {word for word in entry.before if word.isdecimal()}
+    if any(name == label and number in own for number, name in before + after):
+        return True
+    if sorted(name for _, name in given.values()) == sorted(categories):
+        return False
+    following = next((number for number, _ in lines if number > entry.line), None)
+    return any(
+        name == label and (number == following or (key and set(key) <= set(entry.before)))
+        for number, (key, name) in given.items()
+    )
+
+
+def numbers_beside(line: str, categories: Iterable[str]) -> tuple[list, list]:
+    """Numbers directly before a category (`"0": "fern"`), and others directly after one."""
+    line, before, after, taken = words(line), [], [], set()
+    names = [(name, re.escape(words(name))) for name in categories]
+    for name, spelled in names:
+        for found in re.finditer(rf"(?=((?: \d+)+){spelled})(?<!\d)", line):
+            before += [(number, name) for number in found[1].split()]
+            taken.add(found.start(1) + 1)
+    for name, spelled in names:
+        for found in re.finditer(rf"{spelled}(?=((?:\d+ )+))", line):
+            if found.start(1) not in taken:
+                after += [(number, name) for number in found[1].split()]
+    return before, after
+
+
+def whole_value(line: str, categories: Iterable[str]) -> tuple[tuple[str, ...], str] | None:
+    """The words before a category that ends a line after a sign, when it names no other one."""
+    named = [name for name in categories if words(name) in words(line)]
+    if len(named) != 1:
+        return None
+    spelled = r"[\W_]+".join(map(re.escape, words(named[0]).split()))
+    found = re.search(rf"(?:^|[^\w\s])[\W_]*{spelled}[\W_]*$", line.casefold())
+    return (tuple(words(line[: found.start()]).split()), named[0]) if found else None
 
 
 def entry_of(part: ReplyPart, value: str, listed: Sequence[Entry]) -> Entry | None:

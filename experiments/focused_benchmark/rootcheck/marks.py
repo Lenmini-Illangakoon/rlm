@@ -5,7 +5,7 @@ sets and dictionaries of the restricted evaluator can hold both.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from typing import Any
 
 Marks = frozenset[Any]
@@ -55,7 +55,7 @@ def bare(value: Any) -> Any:
 
 def leaves(value: Any) -> Iterator[Any]:
     """Every value inside containers, keys included."""
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         for key, item in value.items():
             yield from leaves(key)
             yield from leaves(item)
