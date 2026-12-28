@@ -824,12 +824,14 @@ class RowVerifier:
                 continue
             reason = self.settle(place)
             if reason is not None:
-                verdict = (
-                    Verdict.NOT_A_CHECK
-                    if place.kind in NOT_CHECKS or reason is CheckReason.LABEL_SHOWN
-                    else Verdict.UNCERTAIN
-                )
-                finding = Finding(verdict, None, reason, evidence_ids=self.evidence(place.block_id))
+                verdict, basis = Verdict.UNCERTAIN, None
+                if place.kind in NOT_CHECKS or reason is CheckReason.LABEL_SHOWN:
+                    verdict = Verdict.NOT_A_CHECK
+                elif self.elsewhere and key not in self.own_places:
+                    verdict, reason = Verdict.NOT_A_CHECK, CheckReason.OTHER_VERSION
+                    basis = VersionBasis.OTHER_VERSION
+                evidence = self.evidence(place.block_id)
+                finding = Finding(verdict, None, reason, basis=basis, evidence_ids=evidence)
                 found.setdefault(key, []).append(finding)
                 order[key] = getattr(place.node, "lineno", 0)
         ordinals = self.behind.lineage.facts
@@ -839,6 +841,34 @@ class RowVerifier:
     @cached_property
     def places(self) -> list[Place]:
         return Screen(self.behind, self.original, self.every_text).places()
+
+    @cached_property
+    def elsewhere(self) -> frozenset[ast.Call]:
+        """Classifier calls that ran and gave no category that could apply to this version."""
+        judged, found = self.provenance.evaluator.judged, set()
+        for block_id, index in self.provenance.paths:
+            statement = self.program.blocks[block_id].tree.body[index]
+            for call in judged.keys() & set(ast.walk(statement)):
+                made = [item for item in judged[call] if self.holds_label(frozenset({item}))]
+                if made and not any(self.could_apply(item) for item in made):
+                    found.add(call)
+        return frozenset(found)
+
+    def could_apply(self, made: Judgement) -> bool:
+        """Whether a category may be that of an affected record, as for followed checks."""
+        try:
+            positions, _, _ = self.records(frozenset({made}))
+        except NoCheck:
+            return False
+        except Doubt:
+            return True
+        return self.population is None or bool(positions & self.population)
+
+    @cached_property
+    def own_places(self) -> set[tuple[str, ast.AST]]:
+        """The places that a category which could apply to this version reaches."""
+        screen = Screen(self.behind, self.original, self.every_text, self.elsewhere)
+        return {(place.block_id, place.node) for place in screen.places()}
 
     def settle(self, place: Place) -> CheckReason | None:
         """Why a place without a followed comparison is open or no check. None if it never ran."""

@@ -15,8 +15,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 4a | Unobserved-value derivation and possible reuse | Accepted by the owner, 26 December 2026 |
 | 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
-| 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). Limitations C-L1 to C-L8 are kept for January |
-| 7 | Question D, verification feasibility | Implemented 28 December 2026 (1,343 tests). Awaiting owner review |
+| 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
+| 7 | Question D, verification feasibility | Provisionally accepted and committed by the owner as a checkpoint (`44a317f`, 1,343 tests). Nine owner rulings applied 28 December 2026 (1,433 tests), awaiting owner review |
 
 ## Interpretations
 
@@ -838,7 +838,7 @@ A text search cannot show that a rule was not shaped by the recorded cases. One 
 
 ## Question C limitations for January
 
-Question C is frozen for the POC. None of these was changed in Step 7.
+Question C is frozen for the POC, except for the authorised correction of C-L8. C-L1 to C-L7 are unchanged.
 
 | ID | Limitation | Possible effect |
 |---|---|---|
@@ -849,9 +849,7 @@ Question C is frozen for the POC. None of these was changed in Step 7.
 | C-L5 | A judgement proven to concern a different record gives `INDETERMINATE`. It should simply be excluded for the applicable record | May hide a genuine `UNCHECKED` |
 | C-L6 | `COVERED` does not require a complete evidence window | A relevant gap could conceal an unresolved contradiction. `INDETERMINATE` may be more appropriate where the gap prevents a reliable assessment. A hypothetical hidden mismatch cannot justify `FAILED` |
 | C-L7 | Audits inside the capturing block have outcomes that are not available before the capture | They give `INDETERMINATE` |
-| C-L8 | **Found in Step 7.** A check is missed when a comprehension or generator reads the stored categories through `zip(...)`, `sorted(...)` or a slice. The same check over the list itself, `list(...)`, `reversed(...)`, `enumerate(...)`, an index, or a `for` loop gives `INDETERMINATE` | False `UNCHECKED`, and so possibly an unjustified hold |
-
-**C-L8 needs an owner decision.** It departs from the principle of 28 December 2026 ("not a check" needs sufficient evidence) and from the documented behaviour of comprehension checks. The likely place is how `flow.py` follows values through a comprehension, but the exact cause is not established. The same gap applies to later checks in the same turn (Question D). `test_known_gap_a_check_that_question_c_misses_is_missed_here_too` keeps it visible. The recorded result does not depend on it: no comprehension in R02-A2 compares two values that are not constants.
+| C-L8 | **Corrected 28 December 2026**, see "Owner rulings on Step 7". A check inside a comprehension or generator could be missed | Was: false `UNCHECKED`, and so possibly an unjustified hold |
 
 ## Note for Step 8
 
@@ -876,7 +874,7 @@ Question C is frozen for the POC. None of these was changed in Step 7.
 
 Each row also records its version, risk, scope, planned sample, simulated margins, free names, reasons, both evidence boundaries, event IDs and the policy revision. `combine_resources` adds the reserves of several checks for Step 8, with one shared iteration.
 
-**Interpretations for the owner to confirm**
+**Interpretations.** The owner has ruled on all of them, see "Owner rulings on Step 7".
 
 1. **Later check that is not complete.** Only `COVERED` counts as resolved. `PARTIAL`, `FAILED`, `INCONCLUSIVE` and `INDETERMINATE` give D `INDETERMINATE` with a separate reason. C keeps its state at capture in every case.
 2. **Seventh condition.** "Not resolved later" is not one of the Phase 0 §6 conditions. It applies v3.3 §6.4 and the owner ruling.
@@ -924,7 +922,7 @@ Each row also records its version, risk, scope, planned sample, simulated margin
 - Real resource use at the proposal is not known offline. D `YES` on a recorded trace says only that a check would fit the simulated amounts.
 - D shows that a check could be asked for. It does not show that the root would perform it, or that the check would be right.
 - Source text that is only inside another text or in a hidden value gives `INDETERMINATE`, also when the root could in fact read it.
-- C-L8 and the other limitations of Question C apply to later checks in the same turn.
+- The limitations of Question C apply to later checks in the same turn.
 
 **Disclosure of prior knowledge.** The implementer had read v3.3 §§6.3 to 6.8 and Phase 0 §§1 to 9 and 13, and knew the recorded results of A to C, the simulated amounts and that R02-A2 is the intended positive case before writing the rules. The rules were written and tested on made-up traces before they ran on the recorded ones. No rule was changed afterwards. Phase 0 §§10 and 11 were not opened.
 
@@ -933,6 +931,106 @@ Each row also records its version, risk, scope, planned sample, simulated margin
 | Check | Result |
 |---|---|
 | Tests | 1,343 passed, 0 failed, 0 blocked, 0 skipped (1,193 before): 149 new in `tests/test_feasibility.py`, 1 new case in `tests/test_trace_reader.py` |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Next gate:** owner review. The owner's rulings follow.
+
+### Owner rulings on Step 7 (28 December 2026)
+
+- **Base revision:** `44a317f`.
+- **Files:** `screening.py`, `verification.py`, `provenance.py`, `feasibility.py`, `tests/test_feasibility.py` and the new `tests/test_comprehension_checks.py`.
+
+**Ruling 1: C-L8 corrected**
+
+- **Cause.** `flow.py` stopped reading a comprehension once its source or a filter made the whole result depend on the category. The screen for checks uses the same reading, so it never saw a comparison inside.
+- **Wider than reported.** `zip`, `sorted` and slices triggered this, but so did any filter on the category, also over the list itself: `[again(t) == k for t, k in pairs if k == "mineral"]`. The Step 7 text, which said that the list itself always gives `INDETERMINATE`, was wrong for this form.
+- **Questions A and B are not affected.** A uses only the result of the reading, and B already read every part. `flow.py` is unchanged.
+
+| Correction, in the screen of Question C only | Why |
+|---|---|
+| Every part of a comprehension is read | A comparison inside can no longer be passed over |
+| `zip`, `sorted` and slices keep the place of each item | A name or text that stands beside a category is not taken for the category, so unrelated code raises no concern |
+| A comprehension's own filters count as a choice of records | `again(t) == "mineral"` for records chosen as minerals is a check, as it already was under an `if` statement |
+| A place that cannot be read concerns only versions whose affected records it could reach | Decided by the existing transfer rule for followed checks. Doubt keeps it open. Before, such a place opened every result of the same classifier |
+
+| Case | Before | After |
+|---|---|---|
+| Second judgement compared with a stored category through `zip`, `sorted`, a slice or a filter | `UNCHECKED` | `INDETERMINATE` |
+| The same later in the turn | D `YES` | D `INDETERMINATE` |
+| Names compared, lengths, tallies, filters by a fixed word, printing, classifier repeated | `UNCHECKED` | `UNCHECKED` |
+| Function never called, branch not taken | `UNCHECKED` | `UNCHECKED` |
+| Check that is followed and independent | `COVERED` | `COVERED` |
+| Unreadable check of another result of the same classifier | `INDETERMINATE` for all results | `INDETERMINATE` only for the result that it reads |
+
+The order of the six states is unchanged. No comprehension is evaluated and nothing is executed. Question D calls the same `RowVerifier`, so it has no recognition code of its own.
+
+**Rulings 2 to 9**
+
+| Ruling | Decision | Applied |
+|---|---|---|
+| 2. Later check | Owner interpretation for the POC: a later `COVERED` gives D `NO`. `FAILED`, `PARTIAL`, `INCONCLUSIVE` or `INDETERMINATE` gives D `INDETERMINATE`, unless another condition is known to fail. `UNCHECKED` prevents nothing. Unrelated checks, printing, tallies and the repeated classifier resolve nothing. C at capture is kept | Behaviour kept. Tests added for failure before uncertainty |
+| 3. Seventh condition | Accepted. Its evidence is the period between the capture and CP5 | See below |
+| 4. Stored categories | Accepted. A known loss gives `NO`, equal categories made again do not count, and uncertain availability gives `INDETERMINATE` | No change |
+| 5. Version identification | Accepted. Its failure is tested in the decision table only | See below |
+| 6. Request reserve | Accepted. One batched audit request and one root request. Separate requests add n − 1. This is a simulated assumption and no request is made | Comment added |
+| 7. Criteria | A complete recognised category list is a conservative restriction of this POC, not a general need of every independent method. A missing or incomplete list gives `INDETERMINATE`. `NO` needs demonstrated infeasibility | No change. Tests added |
+| 8. Iterations | Both checks read the same remaining count. The current turn is already in the simulated use, and nothing is taken off twice. Combined plans share one iteration | No change. Tests added |
+| 9. CP5 | Question D may not depend on events that exist only after native selection | See below |
+
+**Ruling 3: the later period.**
+
+- The assessment did read the whole period. The cited producer events were a reporting issue. The condition now cites the capture, the events after it up to CP5, and any possible check. Each row also records the blocks read in the period and its gaps.
+- The review found one real defect. When the last events of the turn were lost, the cut before native selection hid the loss, and D could be `YES`. A jump in the event numbers before selection, or another number of code blocks than recorded, now gives `INDETERMINATE` (`LATER_EVIDENCE_MISSING`). Known full coverage still gives `NO`.
+
+**Ruling 5: decision table and reachable cases.** The decision-table tests set each condition by hand and show that a failed version gives `NO`. No execution trace was found that proves such a failure while A, B and C still allow Question D. End-to-end tests therefore reach only "established" and "unknown" for this condition.
+
+**Ruling 9: requirement for Step 10.**
+
+- The wrapper must pass its evidence at CP5, before the native selection event exists.
+- It gives `turn_end` the events so far, its own proposal and the number of code blocks in the reply. Without a selection event that number is required, so a missing block cannot go unnoticed.
+- Offline, the recorded selection event gives only its place in the order and the number of code blocks. Both were known before selection. What was selected is not read.
+- A test gives A to D the same evidence with and without the event, with equal results. The wrapper itself is not implemented.
+
+**Earlier behaviour or expectations that changed**
+
+| Item | Before | Now | Reason |
+|---|---|---|---|
+| `test_known_gap_a_check_that_question_c_misses_is_missed_here_too`, now `test_a_later_check_that_cannot_be_read_is_uncertain` | `UNCHECKED`, D `YES` | `INDETERMINATE`, D `INDETERMINATE` | Ruling 1 |
+| Unreadable check of another version | Opened every result of the classifier | Opens only results it could reach | Ruling 1. No earlier test expected the old behaviour |
+| Lost events at the end of a turn | Not noticed | `INDETERMINATE` | Ruling 3 |
+| Evidence of the seventh condition | Included the producer events | Capture to CP5 | Ruling 3 |
+
+**Recorded traces.** No outcome changed. The tables of Step 7 still hold, with these additions.
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| D | `YES` with simulated resources | `NOT_EVALUATED` | `NOT_EVALUATED` |
+| Later period | e00042 to e00043, block e00039 completed and read, 0 possible checks, 0 gaps, no lost events | Not assessed, no lost events | Not assessed, no lost events |
+
+| Simulated plan (R02-A2) | Time margin | Cost margin | Token margin | Request margin | Iteration margin | Result |
+|---|---|---|---|---|---|---|
+| 1 check | 900 s | $0.80 | 600,000 | 1,178 | 23 | Fits |
+| 2 equal checks | 600 s | $0.40 | 500,000 | 1,176 | 23 | Fits |
+| 3 equal checks | 300 s | $0.00 | 400,000 | 1,174 | 23 | Fits exactly |
+
+R02-A2 has one risk. The plans for two and three checks are calculations only.
+
+**Limitations**
+
+- Comprehension checks are recognised, not evaluated. A genuine check in this form gives `INDETERMINATE`, never `COVERED` (C-L1).
+- Records ordered by their category with `sorted` count as chosen by it. A tally of second judgements over such a list can therefore give `INDETERMINATE` although it checks nothing.
+- A generator that is written but never used gives `INDETERMINATE`, because its execution is not shown.
+- When the last events of a turn are lost, the other conditions still rest on the last recorded state. The row can then be `NO` or `INDETERMINATE`, but not `YES`.
+
+**Disclosure of prior knowledge.** These corrections were made with all recorded outcomes known. They were designed and tested on made-up traces. The recorded traces were run afterwards, and no rule was adjusted to their outcomes. Phase 0 §§10 and 11 were not opened.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 1,433 passed, 0 failed, 0 blocked, 0 skipped (1,343 before): 71 new in `tests/test_comprehension_checks.py`, 19 more in `tests/test_feasibility.py` |
+| Deliberate breaks | 18 corrected rules broken one at a time in memory, each noticed by at least one test |
 | Ruff check and format | Clean |
 | External calls | 0 |
 

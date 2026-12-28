@@ -70,17 +70,17 @@ SUBMIT = f"{PAIR}\n{SEND}"
 class Case:
     """The assessments of the first proposal of a made-up trace, ready for Question D."""
 
-    def __init__(self, trace):
+    def __init__(self, trace, ledger=None, proposal=None, block_count=None):
         self.trace = trace
-        self.ledger = build(trace.rows)
-        self.proposal = self.ledger.proposals[0]
+        self.ledger = ledger or build(trace.rows)
+        self.proposal = proposal or self.ledger.proposals[0]
         self.prefix = proposal_prefix(self.ledger, self.proposal)
         self.deriver = derive_values(self.prefix)
         self.extraction = extract_candidates(self.prefix, self.deriver)
         self.a = assess_relevance(self.prefix, self.extraction, self.deriver)
         self.b = assess_risks(self.prefix, self.extraction, self.a, self.deriver)
         self.c = assess_verification(self.prefix, self.extraction, self.a, self.b)
-        self.end = turn_end(self.ledger, self.proposal)
+        self.end = turn_end(self.ledger, self.proposal, block_count)
 
     def assess(self, a=None, b=None, c=None, **options):
         return assess_feasibility(
@@ -354,6 +354,19 @@ def test_the_current_turn_is_not_subtracted_again(plain):
     assert (row.state, check.remaining, check.margin) == (YES, 1, 0)
 
 
+@pytest.mark.parametrize(("used", "holds"), [(28, True), (29, True), (30, False)])
+def test_both_iteration_checks_read_one_remaining_count(plain, used, holds):
+    """Of 30 iterations, the use already includes the current turn. Nothing is taken off twice."""
+    row = plain.row(resources=amounts(root_iterations=("used", used)))
+    (check,) = [item for item in row.resources if item.name == "root_iterations"]
+    assert (check.limit, check.remaining) == (30, 30 - used)
+    expected = HOLDS if holds else FAILS
+    assert (statuses(row)[TURN], statuses(row)[AMOUNTS]) == (expected, expected)
+    together = combine_resources([row.resources] * 3)
+    (shared,) = [item for item in together.checks if item.name == "root_iterations"]
+    assert (shared.remaining, shared.reserve, shared.status) == (30 - used, 1, expected)
+
+
 def test_no_remaining_iteration_gives_no(plain):
     row = plain.row(resources=amounts(root_iterations=("used", 30)))
     assert (row.state, row.conditions[TURN].reasons) == (NO, (R.NO_TURN_LEFT,))
@@ -611,6 +624,25 @@ def test_method_needs_the_task_to_list_every_category(plain, monkeypatch):
     assert (row.state, row.reasons) == (OPEN, (R.CRITERIA_NOT_SHOWN,))
 
 
+@pytest.mark.parametrize("change", ["incomplete", "not-closed"])
+def test_an_incomplete_category_list_is_uncertain_and_no_failure(plain, monkeypatch, change):
+    """A missing list shows no infeasibility. A lost helper or lost categories do."""
+    task = feasibility.read_specification(plain.ledger)
+    lists = [
+        replace(found, items=found.items[1:])
+        if change == "incomplete"
+        else replace(found, closed=False)
+        for found in task.lists
+    ]
+    monkeypatch.setattr(
+        feasibility, "read_specification", lambda ledger: replace(task, lists=tuple(lists))
+    )
+    row = plain.row()
+    assert (row.state, row.reasons) == (OPEN, (R.CRITERIA_NOT_SHOWN,))
+    lost = plain.row(method=AuditMethod(helper="ask_someone"))
+    assert (lost.state, lost.reasons) == (NO, (R.HELPER_NOT_RECOGNISED,))
+
+
 def test_classifier_that_may_ask_a_helper_leaves_the_method_open(plain, monkeypatch):
     monkeypatch.setattr(feasibility, "uses_helper", lambda program, definition_id: True)
     row = plain.row()
@@ -824,14 +856,145 @@ def test_the_later_state_is_that_of_question_c_at_the_turn_end(later):
     assert case.row().later_state is expected.state
 
 
-def test_known_gap_a_check_that_question_c_misses_is_missed_here_too():
-    """C-L8 in PROGRESS.md: a genuine check in this form is not seen, where it should be uncertain.
-
-    This keeps the gap visible. It does not approve the outcome.
-    """
+def test_a_later_check_that_cannot_be_read_is_uncertain():
+    """C-L8, corrected: a genuine check in this form was not seen, which gave D `YES`."""
     code = f"{SECOND}same = [again(t) == k for (w, t), (v, k) in zip(rows, marked)]"
     row = make(later=[(code, {"same": [True, False, False, True, True]})]).row()
-    assert (row.later_state, row.state) == (UNCHECKED, YES)
+    assert (row.later_state, row.state) == (CoverageState.INDETERMINATE, OPEN)
+    assert row.reasons == (R.LATER_CHECK_NOT_SETTLED,)
+
+
+# Partial, contradicting, undecided and unread later checks
+HELPER_REPLY = "0. mineral\n3. {}\n4. mineral"
+
+
+@pytest.mark.parametrize(
+    ("later", "state"),
+    [
+        (
+            [
+                audit()[0],
+                (
+                    COMPARE.replace("        same", "        if i < 4:\n            same"),
+                    {"same": [[0, True], [3, True]]},
+                ),
+            ],
+            CoverageState.PARTIAL,
+        ),
+        (
+            asked(HELPER_REPLY.format("plant"), same=[[0, True], [3, False], [4, True]]),
+            CoverageState.FAILED,
+        ),
+        (
+            [("same = [k == again(t) for (w, t), (v, k) in zip(rows, marked)]", {"same": [True]})],
+            CoverageState.INDETERMINATE,
+        ),
+    ],
+    ids=["partial", "failed", "unread"],
+)
+def test_a_known_failure_comes_before_an_open_later_check(later, state):
+    if state is CoverageState.INDETERMINATE:
+        later = [(SECOND + later[0][0], later[0][1])]
+    case = make(later=later)
+    row = case.row()
+    assert (row.later_state, row.state) == (state, OPEN)
+    short = case.row(resources=amounts(requests=("used", RESOURCES.requests.limit)))
+    assert (short.state, short.later_state) == (NO, state)
+    assert case.c.rows[0].state is UNCHECKED
+
+
+def test_the_period_after_the_capture_is_recorded():
+    """What produced the result comes earlier, so it is no evidence for this condition."""
+    case = make(later=[("note = 1", {"note": 1})])
+    row = case.row()
+    order = {event.id: event.seq for event in case.ledger.events}
+    cited = row.conditions[LATER].evidence_ids
+    assert set(cited) == {row.capture_id, *row.later_event_ids}
+    assert min(order[i] for i in cited) == order[row.capture_id]
+    assert max(order[i] for i in cited) == order[row.end_id]
+    assert row.version.event not in cited
+    assert [block.id for block in row.later_blocks] == [case.end.block_id, case.later[0]]
+    assert row.later_gaps == ()
+
+
+def test_a_skipped_row_has_no_later_period(plain):
+    row = plain.row(c=with_state(plain.c, state=CoverageState.COVERED))
+    assert (row.later_blocks, row.later_gaps, row.later_event_ids) == ((), (), ())
+
+
+def without(trace, *kinds_from_end):
+    """The trace without these rows. The numbers of the others stay as recorded."""
+    kept = [
+        row for i, row in enumerate(trace.rows, 1) if i - len(trace.rows) - 1 not in kinds_from_end
+    ]
+    trace.rows[:] = kept
+    return Case(trace)
+
+
+NOTE = ("note = 1", {"note": 1})
+
+
+def test_a_lost_block_at_the_end_of_the_turn_is_uncertain():
+    """Rows from the end: selection, result, start."""
+    row = without(make(later=[NOTE]).trace, -2, -3).row()
+    assert (row.state, row.later_state) == (OPEN, UNCHECKED)
+    assert row.reasons == (R.LATER_EVIDENCE_MISSING,)
+    assert [gap.reason for gap in row.later_gaps] == ["MISSING_BLOCK"]
+
+
+def test_a_lost_block_within_the_later_period_is_uncertain():
+    row = without(make(later=[NOTE, NOTE]).trace, -4, -5).row()
+    assert (row.state, row.later_state) == (OPEN, CoverageState.INDETERMINATE)
+    assert row.reasons == (R.LATER_CHECK_NOT_SETTLED,)
+    assert row.later_gaps
+
+
+def test_a_later_block_without_a_result_is_uncertain():
+    row = without(make(later=[NOTE]).trace, -2).row()
+    assert row.state is OPEN
+    assert R.LATER_EVIDENCE_MISSING in row.reasons
+
+
+def test_full_coverage_counts_also_when_something_else_is_missing():
+    row = without(make(later=[*audit(), NOTE]).trace, -2, -3).row()
+    assert (row.state, row.later_state) == (NO, CoverageState.COVERED)
+
+
+# Before native selection, as in Step 10
+
+
+def live(case):
+    """The same evidence without the selection event, and the number of blocks in the reply."""
+    ledger = build(
+        [row for row in case.trace.rows if row["event"]["kind"] != "iteration_selection"]
+    )
+    assert (ledger.proposals, ledger.turns[0].selection_id) == ((), None)
+    return ledger, len(ledger.turns[0].block_ids)
+
+
+@pytest.mark.parametrize("later", [(), (NOTE,), tuple(audit())], ids=["none", "other", "check"])
+def test_the_selection_event_is_not_needed(later):
+    """All four questions give the same result when that event does not exist yet."""
+    recorded = make(later=later)
+    ledger, count = live(recorded)
+    case = Case(recorded.trace, ledger, recorded.proposal, count)
+    assert not case.end.lost
+    assert (case.a, case.b, case.c) == (recorded.a, recorded.b, recorded.c)
+    assert case.assess() == recorded.assess()
+
+
+def test_without_a_selection_event_the_number_of_blocks_is_needed(plain):
+    ledger, count = live(plain)
+    with pytest.raises(ValueError, match="number of code blocks"):
+        turn_end(ledger, plain.proposal)
+    row = plain.row(end=turn_end(ledger, plain.proposal, block_count=count + 1))
+    assert row.reasons == (R.LATER_EVIDENCE_MISSING,)
+
+
+def test_what_native_selection_chose_plays_no_part(plain):
+    trace = make().trace
+    trace.rows[-1]["event"] |= {"selected": "something else", "response": "none"}
+    assert Case(trace).assess() == plain.assess()
 
 
 def test_the_next_turn_cannot_change_the_assessment(plain):

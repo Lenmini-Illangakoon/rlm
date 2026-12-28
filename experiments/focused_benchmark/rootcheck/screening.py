@@ -11,7 +11,17 @@ from enum import StrEnum
 
 from .bindings import Position, SiteKind
 from .dependence import Part, Point, Read, Slice, Spread
-from .flow import NOWHERE, WHOLE, Flow, Places, Step, elements, under, whole_if
+from .flow import (
+    NOWHERE,
+    WHOLE,
+    Flow,
+    Places,
+    Step,
+    bound_places,
+    elements,
+    under,
+    whole_if,
+)
 from .independence import (
     TestReader,
     is_constant,
@@ -83,9 +93,9 @@ class Leaf:
 class NotingFlow(Flow):
     """Follows one kind of value and keeps where each expression carries it."""
 
-    def __init__(self, behind: Slice, block_id: str, made: Made):
+    def __init__(self, behind: Slice, block_id: str, made: Made, control: bool):
         super().__init__(behind.program.catalogue, behind.program.blocks[block_id])
-        self.block_id, self.made = block_id, made
+        self.block_id, self.made, self.control = block_id, made, control
         self.notes: dict[ast.AST, Places] = {}
 
     def places(self, node: ast.AST | None, lookup: Lookup) -> Places:
@@ -98,6 +108,9 @@ class NotingFlow(Flow):
             for operand in (node.left, *node.comparators):
                 self.places(operand, lookup)
             found = super().places(node, lookup)
+        elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice):
+            bounds = whole_if(self.places(node.slice, lookup))
+            found = any_position(self.places(node.value, lookup)) | bounds
         else:
             found = super().places(node, lookup)
         if found and node is not None:
@@ -119,7 +132,35 @@ class NotingFlow(Flow):
 
                 self.places(item.body, bound)
         made = self.made(node, self.block_id)
-        return super().call(node, lookup) if made is None else whole_if([()] if made else ())
+        if made is not None:
+            return whole_if([()] if made else ())
+        name = self.callee(node)
+        if name == "builtins.zip" and not any(isinstance(item, ast.Starred) for item in node.args):
+            sides = enumerate(self.places(item, lookup) for item in node.args)
+            return NOWHERE.union(*(under(elements(side), Step.ITEM, i) for i, side in sides))
+        # Sorting moves items without mixing them, but the order can tell a category.
+        if name == "builtins.sorted" and len(node.args) == 1 and not self.control:
+            return under(elements(self.places(node.args[0], lookup)), Step.ITEM)
+        return super().call(node, lookup)
+
+    def comprehension(self, node: ast.ListComp | ast.GeneratorExp, lookup: Lookup) -> Places:
+        """Read every part, also when the whole result is already known to depend on the value.
+
+        A comparison in a part that is passed over would be missed.
+        """
+        local: dict[str, Places] = {}
+        chosen = False
+
+        def inner(name: str) -> Places:
+            return local[name] if name in local else lookup(name)
+
+        for generator in node.generators:
+            source = self.places(generator.iter, inner)
+            local |= bound_places(generator.target, elements(source))
+            tests = [self.places(test, inner) for test in generator.ifs]
+            chosen |= () in source or any(tests)
+        element = self.places(node.elt, inner)
+        return WHOLE if chosen else under(element, Step.ITEM)
 
 
 class Carried(Spread):
@@ -134,7 +175,7 @@ class Carried(Spread):
     ):
         self.slice, self.settled_only, self.given = behind, False, given
         self.control = control
-        self.noting = {i: NotingFlow(behind, i, made) for i in behind.program.blocks}
+        self.noting = {i: NotingFlow(behind, i, made, control) for i in behind.program.blocks}
         self.spread()
 
     def flow(self, block_id: str) -> NotingFlow:
@@ -161,20 +202,32 @@ class Carried(Spread):
 
 
 class Screen:
-    """Screens the window's code for uses of the stored category."""
+    """Screens the window's code for uses of the stored category.
 
-    def __init__(self, behind: Slice, candidate_id: str, texts: frozenset[str]):
+    `elsewhere` holds classifier calls whose categories are known not to apply here.
+    """
+
+    def __init__(
+        self,
+        behind: Slice,
+        candidate_id: str,
+        texts: frozenset[str],
+        elsewhere: frozenset[ast.Call] = frozenset(),
+    ):
         self.behind, self.candidate_id, self.texts = behind, candidate_id, texts
+        self.elsewhere = elsewhere
         self.program, self.catalogue = behind.program, behind.program.catalogue
         self.known_texts: dict[tuple, Places | None] = {}
         self.classified = self.classified_objects()
-        self.labels = Carried(behind, lambda *call: self.makes_label(*call) or None)
+        self.labels = Carried(behind, lambda *call: self.makes_own_label(*call) or None)
         self.judged = Carried(behind, lambda *call: self.makes_judgement(*call) or None)
         # What the classifier returns is its own judgement and no longer the text.
         self.source = Carried(
             behind, lambda *call: False if self.makes_label(*call) else None, self.text_places
         )
-        self.chosen = Carried(behind, lambda *call: self.makes_label(*call) or None, control=True)
+        self.chosen = Carried(
+            behind, lambda *call: self.makes_own_label(*call) or None, control=True
+        )
         definition = self.catalogue.definitions[candidate_id]
         self.categories = {words(item.text) for item in definition.returns if item.text}
         self.leaves = tuple(self.find_leaves())
@@ -191,6 +244,9 @@ class Screen:
 
     def makes_label(self, node: ast.Call, block_id: str) -> bool:
         return any(self.is_label_maker(target) for target in self.targets(node, block_id))
+
+    def makes_own_label(self, node: ast.Call, block_id: str) -> bool:
+        return node not in self.elsewhere and self.makes_label(node, block_id)
 
     def is_label_maker(self, target: Target) -> bool:
         """The classifier, or another version of it whose results could still apply."""
@@ -355,8 +411,8 @@ class Screen:
         block_id, sides = leaf.block.id, [node.left, *node.comparators]
         for left, op, right in zip(sides, node.ops, sides[1:], strict=False):
             carried = [bool(self.labels.of(block_id, side)) for side in (left, right)]
-            if self.tells_the_category(leaf, left, right) or self.tells_the_category(
-                leaf, right, left
+            if self.tells_the_category(leaf, left, right, local) or self.tells_the_category(
+                leaf, right, left, local
             ):
                 yield Meeting.THROUGH_THE_SELECTION, node
                 continue
@@ -379,13 +435,18 @@ class Screen:
             else:
                 yield Meeting.WITH_A_FIXED_VALUE, node
 
-    def tells_the_category(self, leaf: Leaf, judged: ast.expr, name: ast.expr) -> bool:
+    def tells_the_category(
+        self, leaf: Leaf, judged: ast.expr, name: ast.expr, local: Mapping[str, object]
+    ) -> bool:
         """`again(t) != "mineral"` for records chosen as minerals compares with their category."""
         block_id = leaf.block.id
         text = name.value if isinstance(name, ast.Constant) else None
         if not isinstance(text, str) or words(text) not in self.categories:
             return False
         tests = [test.node for test in leaf.at.conditions]
+        # The filters of the comprehension around it choose records too.
+        around = {binder for binder in local.values() if isinstance(binder, ast.comprehension)}
+        tests += [test for generator in around for test in generator.ifs]
         chosen = bool(self.chosen.of(block_id, judged)) or any(
             self.carries(self.chosen, block_id, test) for test in tests
         )
@@ -559,6 +620,14 @@ def within(
         parts = list(ast.iter_child_nodes(node))
     for part in parts:
         yield from within(part, local)
+
+
+def any_position(places: Places) -> Places:
+    """Places of a value once a slice has moved its items."""
+    return frozenset(
+        (Step.ITEM, *place[1:]) if place and isinstance(place[0], int) else place
+        for place in places
+    )
 
 
 def receiver(node: ast.Call) -> list[ast.expr]:

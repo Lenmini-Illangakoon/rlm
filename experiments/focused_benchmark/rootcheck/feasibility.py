@@ -33,15 +33,19 @@ from .names import HARNESS_NAMES
 from .provenance import HELPER, UNKNOWN_ORIGIN, Followed, Provenance, Stored, own_marks
 from .risks import Condition as RiskCondition
 from .risks import RiskRow, Risks
+from .search import SearchGapReason
 from .specification import read_specification
 from .verification import (
     RISK,
     SCOPE,
+    CandidateCheck,
     CheckStatus,
     Coverage,
     CoverageRow,
+    InspectedBlock,
     RowVerifier,
     Sample,
+    WindowGap,
     plan_sample,
 )
 
@@ -106,10 +110,11 @@ class FeasibilityReason(StrEnum):
     LATER_CHECK_DISAGREES = "LATER_CHECK_DISAGREES"  # It found a mismatch.
     LATER_CHECK_NOT_DECISIVE = "LATER_CHECK_NOT_DECISIVE"  # It ran without a result.
     LATER_CHECK_NOT_SETTLED = "LATER_CHECK_NOT_SETTLED"  # Later code may hold a check.
+    LATER_EVIDENCE_MISSING = "LATER_EVIDENCE_MISSING"  # Something before CP5 was not recorded.
 
 
 # Only full coverage resolves the risk. Any other later check leaves D open, because the
-# POC holds for UNCHECKED alone and the records do not say what such a check changes.
+# POC holds for UNCHECKED alone (owner interpretation for the POC).
 LATER = {
     CoverageState.UNCHECKED: (ConditionStatus.ESTABLISHED, ()),
     CoverageState.COVERED: (
@@ -265,6 +270,7 @@ class AuditMethod:
 
 
 # One helper request with the texts, criteria and record numbers, and without the labels.
+# This is an assumption for the simulated reserve. No request is made.
 HELPER_AUDIT = AuditMethod()
 
 
@@ -280,6 +286,7 @@ class TurnEnd:
     block_id: str  # the capturing block
     end_id: str
     ledger: Ledger = field(repr=False)
+    lost: bool = False  # whether the last events of the turn are known to be missing
 
     @cached_property
     def later_ids(self) -> tuple[str, ...]:
@@ -288,20 +295,30 @@ class TurnEnd:
         return tuple(ids[ids.index(self.capture_id) + 1 :])
 
 
-def turn_end(ledger: Ledger, proposal: Proposal) -> TurnEnd | None:
+def turn_end(ledger: Ledger, proposal: Proposal, block_count: int | None = None) -> TurnEnd | None:
     """Rebuild from the events before native selection, which runs after the limit checks.
 
-    Returns None when the capture is not matched, as `proposal_prefix` does.
+    Returns None when the capture is not matched, as `proposal_prefix` does. Before selection
+    has run, as in Step 10, the caller gives the number of code blocks in the reply.
     """
     capture_id = proposal.candidate.capture_id
     if capture_id is None:
         return None
     turn = next(turn for turn in ledger.turns if turn.number == proposal.turn)
-    # Later turns and final totals cannot take part.
-    cutoff = ledger.event(turn.selection_id).seq
-    rows = [{"source": "worker", "event": e.raw} for e in ledger.events if e.seq < cutoff]
-    found = build_ledger(rows, ledger.policy)
-    return TurnEnd(proposal.id, capture_id, proposal.candidate.block_id, found.events[-1].id, found)
+    events, lost = ledger.events, False
+    if turn.selection_id is not None:
+        # Later turns and final totals cannot take part. The selection event itself only
+        # tells what was known before it: its place in the order and the number of blocks.
+        selection = ledger.event(turn.selection_id)
+        events = tuple(event for event in events if event.seq < selection.seq)
+        lost = events[-1].seq + 1 != selection.seq
+        block_count = selection.raw.get("code_block_count")
+    elif block_count is None:
+        raise ValueError("without a selection event the number of code blocks is needed")
+    lost = lost or block_count != len(turn.block_ids)
+    found = build_ledger([{"source": "worker", "event": e.raw} for e in events], ledger.policy)
+    block_id = proposal.candidate.block_id
+    return TurnEnd(proposal.id, capture_id, block_id, found.events[-1].id, found, lost)
 
 
 # Records
@@ -337,6 +354,8 @@ class FeasibilityRow:
     capture_id: str  # evidence boundary of Questions A to C
     end_id: str | None  # evidence boundary of Question D
     later_event_ids: tuple[str, ...]
+    later_blocks: tuple[InspectedBlock, ...]  # read from the capturing block to CP5
+    later_gaps: tuple[WindowGap, ...]  # evidence missing in that period
     policy_revision: str
     evidence_ids: tuple[str, ...]
 
@@ -778,10 +797,36 @@ class RowFeasibility:
     # Later in the same turn
 
     def later_check(self) -> tuple[Finding, CoverageRow]:
-        """Question C on the whole turn. The recorded state of C is not touched."""
-        found = self.verifier.assess(None)
+        """Question C on the whole turn. The recorded state of C is not touched.
+
+        The evidence is the period from the capture to CP5. What produced the result cannot
+        show that no check followed.
+        """
+        found, end = self.verifier.assess(None), self.state.end
         status, reasons = LATER[found.state]
-        return Finding(status, reasons, found.evidence_ids), found
+        if end.lost and status is ConditionStatus.ESTABLISHED:
+            status, reasons = ConditionStatus.UNKNOWN, (FeasibilityReason.LATER_EVIDENCE_MISSING,)
+        checks = {i for check in possible_checks(found) for i in check.evidence_ids}
+        evidence = tuple(sorted({end.capture_id, *end.later_ids, *checks}))
+        return Finding(status, reasons, evidence), found
+
+    def later_period(
+        self, found: CoverageRow
+    ) -> tuple[tuple[InspectedBlock, ...], tuple[WindowGap, ...]]:
+        """The blocks read between the capture and CP5, and what is missing there.
+
+        C had no gap at the capture, or it would not be `UNCHECKED`, so every gap is later.
+        """
+        end = self.state.end
+        ids = [block.id for block in found.window.blocks]
+        lost = (WindowGap(SearchGapReason.MISSING_BLOCK, end.end_id),) if end.lost else ()
+        blocks = found.window.blocks[ids.index(end.block_id) :]
+        return blocks, tuple(dict.fromkeys((*found.window.gaps, *lost)))
+
+
+def possible_checks(found: CoverageRow) -> list[CandidateCheck]:
+    """Places that are or could be a check."""
+    return [check for check in found.checks if check.status is not CheckStatus.NOT_A_CHECK]
 
 
 def resource_findings(checks: tuple[ResourceCheck, ...]) -> dict[Condition, Finding]:
@@ -823,6 +868,8 @@ def not_evaluated(prefix: ProposalPrefix, row: ResultRow, stop: tuple[str, str])
         capture_id=prefix.capture_id,
         end_id=None,
         later_event_ids=(),
+        later_blocks=(),
+        later_gaps=(),
         policy_revision=prefix.ledger.policy.revision,
         evidence_ids=row.evidence_ids,
     )
@@ -882,6 +929,7 @@ def assess_feasibility(
         checks = check_resources(resources or policy.simulated_resources, extra)
         preserved, names = one.state_preserved()
         settled, later = one.later_check()
+        blocks, gaps = one.later_period(later)
         found = {
             Condition.SOURCE_AVAILABLE: one.source(),
             Condition.VERSION_IDENTIFIABLE: one.version(),
@@ -904,12 +952,12 @@ def assess_feasibility(
             resources=checks,
             temporaries=names,
             later_state=later.state,
-            later_check_ids=tuple(
-                check.id for check in later.checks if check.status is not CheckStatus.NOT_A_CHECK
-            ),
+            later_check_ids=tuple(check.id for check in possible_checks(later)),
             capture_id=prefix.capture_id,
             end_id=end.end_id,
             later_event_ids=end.later_ids,
+            later_blocks=blocks,
+            later_gaps=gaps,
             policy_revision=policy.revision,
             evidence_ids=tuple(sorted(evidence)),
         )

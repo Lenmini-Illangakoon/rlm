@@ -231,6 +231,7 @@ class Tracer(Evaluator):
         self.namespaces: dict[str, dict[str, Any]] = {}  # of finished blocks
         self.comparisons: list[Comparison] = []
         self.compared: set[ast.Compare] = set()  # evaluated at least once
+        self.judged: dict[ast.Call, list[Judgement]] = {}  # what each written call gave
         self.control: list[Marks] = []  # what decided that the current statement runs
         self.deciding: dict[ast.If, Marks] = {}
         self.varying: list[set[str]] = []
@@ -536,6 +537,7 @@ class Tracer(Evaluator):
             behind=marks_of([*given, *(value for _, value in reads)]),
             records=records or None,
         )
+        self.judged.setdefault(node, []).append(judged)
         return Pending({judged})
 
     def global_value(self, block_id: str, name: str) -> Any:
