@@ -1,10 +1,7 @@
-"""Whether a second judgement could expose an error of the first one (P0 §5.2, v3.3 §6.3).
-
-A different syntax never shows independence. A function that shares a predicate with the
-original classifier repeats it. One that only shares keywords is another method when its
-judgement rests on words that the classifier does not test, and is unsettled otherwise. A
-helper counts only when its recorded prompt holds the original text and the categories, and
-none of the disputed labels. Names of functions and variables play no part.
+"""Whether a second judgement could expose an error of the first (P0 §5.2, Step 6).
+v3.3 §6.3. Different syntax or names never show independence. A reused predicate is no
+check. A helper is judged by its recorded prompt: it needs the original text and the
+categories, without the disputed labels.
 """
 
 import ast
@@ -21,14 +18,18 @@ from .names import CallKind, free_names
 from .program import Program
 from .provenance import ReplyPart
 
+# Stands for the function's input, whatever it is called.
 TEXT = "<input>"
+# Shared text clean-up is allowed; it decides no category (P0 §5.2).
 PREPROCESSING = {
     *("capitalize", "casefold", "lower", "lstrip", "rstrip", "strip", "swapcase", "title"),
     "upper",
 }
+# Calls whose code or behaviour can be read.
 VISIBLE_CALLS = {CallKind.BUILTIN, CallKind.LIBRARY, CallKind.METHOD, CallKind.DEFINITION}
 MAX_VARIANTS = 200  # of one predicate over listed keywords
 MAX_DEPTH = 5  # of one-line functions inside each other
+# Used to give equivalent comparisons one spelling.
 SWAPPED = {ast.Gt: ast.Lt, ast.GtE: ast.LtE}
 POSITIVE = {ast.NotIn: ast.In, ast.NotEq: ast.Eq, ast.IsNot: ast.Is}
 Names = Mapping[str, tuple[ast.expr, ...]]
@@ -37,10 +38,10 @@ Names = Mapping[str, tuple[ast.expr, ...]]
 class Method(StrEnum):
     """How a second function relates to the classifier that made the disputed labels."""
 
-    DIFFERENT_METHOD = "DIFFERENT_METHOD"
-    PRODUCER_REPEATED = "PRODUCER_REPEATED"  # it is the original, or calls it
-    PREDICATE_REUSED = "PREDICATE_REUSED"  # also after renaming or rearranging
-    METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"
+    DIFFERENT_METHOD = "DIFFERENT_METHOD"  # Visible tests of its own.
+    PRODUCER_REPEATED = "PRODUCER_REPEATED"  # It is the original, or calls it.
+    PREDICATE_REUSED = "PREDICATE_REUSED"  # Also after renaming or rearranging.
+    METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"  # Code or data cannot be read.
 
 
 def words(text: str) -> str:
@@ -340,6 +341,7 @@ def specific(text: str) -> set[str]:
 
 
 def keywords_of(text: str) -> set[str]:
+    """The telling words of a text test, or the whole text if it has none."""
     return specific(text) or ({text} if text.strip() else set())
 
 
@@ -362,7 +364,11 @@ GUARDS = {
 
 
 def relation(program: Program, original: str, second: str) -> Method:
-    """How the second function relates to the original classifier, apart from shared words."""
+    """How the second function relates to the classifier, leaving shared words aside.
+    Sharing only keywords is judged separately: it is another method only if the
+    judgement rests on words that the classifier does not test.
+    """
+    # A repeated classifier cannot independently verify itself.
     if original in program.reachable([second]):
         return Method.PRODUCER_REPEATED
     first, other = tests_of(program, original), tests_of(program, second)
@@ -447,12 +453,13 @@ class Entry:
 class Disclosure(StrEnum):
     """Whether a prompt told the helper which category a record is stored with."""
 
-    NONE = "NONE"
-    UNCLEAR = "UNCLEAR"
-    SHOWN = "SHOWN"
+    NONE = "NONE"  # No assignment was recognised.
+    UNCLEAR = "UNCLEAR"  # The prompt may have assigned it.
+    SHOWN = "SHOWN"  # The prompt gave the record its category.
 
 
 def entries(prompt: str, texts: Iterable[str]) -> list[Entry]:
+    """The prompt lines that carry one of the source texts."""
     known = sorted({text for text in texts if text.strip()}, key=len, reverse=True)
     found = []
     for number, line in enumerate(map(words, prompt.splitlines())):

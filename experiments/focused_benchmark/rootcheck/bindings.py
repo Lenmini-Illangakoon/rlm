@@ -1,7 +1,6 @@
-"""List what a piece of root-written code binds, changes and calls.
-
+"""Lists what a piece of root-written code binds, changes and calls (Step 2a, P0 §2.1).
 The code is parsed, never executed. A site says what the text contains, not that it ran.
-Only the forms in P0 §2.1 count as supported. Everything else is named as unsupported.
+Forms outside the P0 §2.1 table are named as unsupported.
 """
 
 import ast
@@ -39,10 +38,12 @@ ANSWER_KEYS = {"content", "ready"}  # the submission, the only subscript write i
 
 
 class SiteKind(StrEnum):
-    ASSIGN = "ASSIGN"
-    UNPACK = "UNPACK"
-    AUGMENTED = "AUGMENTED"
-    FOR_TARGET = "FOR_TARGET"
+    """How a place in the code binds or changes a name."""
+
+    ASSIGN = "ASSIGN"  # Plain assignment.
+    UNPACK = "UNPACK"  # Assignment into several targets.
+    AUGMENTED = "AUGMENTED"  # `+=` and similar.
+    FOR_TARGET = "FOR_TARGET"  # Loop variable.
     IN_PLACE = "IN_PLACE"  # method call, subscript or attribute write
     OTHER = "OTHER"  # import, def, class, with, except, walrus, match, del or global
 
@@ -50,15 +51,17 @@ class SiteKind(StrEnum):
 class Operation(StrEnum):
     """In-place changes that P0 §2.1 supports."""
 
-    LIST_APPEND = "LIST_APPEND"
-    GROUP_ADD = "GROUP_ADD"
-    GROUP_APPEND = "GROUP_APPEND"
+    LIST_APPEND = "LIST_APPEND"  # `x.append(item)`.
+    GROUP_ADD = "GROUP_ADD"  # `x[key].add(item)`.
+    GROUP_APPEND = "GROUP_APPEND"  # `x[key].append(item)`.
     ANSWER_WRITE = "ANSWER_WRITE"  # `answer["content"]` or `answer["ready"]`, the submission
 
 
 class Container(StrEnum):
-    LIST = "LIST"
-    DICT = "DICT"
+    """The container type of a new binding."""
+
+    LIST = "LIST"  # A list.
+    DICT = "DICT"  # A dictionary.
     GROUPED_SETS = "GROUPED_SETS"  # defaultdict(set)
     GROUPED_LISTS = "GROUPED_LISTS"  # defaultdict(list)
 
@@ -66,36 +69,38 @@ class Container(StrEnum):
 class Pattern(StrEnum):
     """The P0 §2.1 table, one member per row."""
 
-    DIRECT_BINDING = "DIRECT_BINDING"
-    REGEX_PARSE = "REGEX_PARSE"
-    FOR_UNPACK = "FOR_UNPACK"
-    CATEGORY_CALL = "CATEGORY_CALL"
-    TRY_SKIP = "TRY_SKIP"
-    LIST_APPEND = "LIST_APPEND"
-    GROUPING = "GROUPING"
-    MEMBERSHIP = "MEMBERSHIP"
-    CONTINUE_FILTER = "CONTINUE_FILTER"
-    GET_DEFAULT = "GET_DEFAULT"
-    ALL_GENERATOR = "ALL_GENERATOR"
-    DATE_PARSE = "DATE_PARSE"
-    RANGE_LOOP = "RANGE_LOOP"
-    FSTRING_LIST = "FSTRING_LIST"
-    JOIN = "JOIN"
+    DIRECT_BINDING = "DIRECT_BINDING"  # Supported assignment.
+    REGEX_PARSE = "REGEX_PARSE"  # Parsing with `re`.
+    FOR_UNPACK = "FOR_UNPACK"  # Loop unpacking each item.
+    CATEGORY_CALL = "CATEGORY_CALL"  # Call to a function returning categories.
+    TRY_SKIP = "TRY_SKIP"  # `try` whose handler only continues.
+    LIST_APPEND = "LIST_APPEND"  # Appending to a list.
+    GROUPING = "GROUPING"  # `defaultdict` grouping.
+    MEMBERSHIP = "MEMBERSHIP"  # `in` or `not in` test.
+    CONTINUE_FILTER = "CONTINUE_FILTER"  # `if ...: continue` filter.
+    GET_DEFAULT = "GET_DEFAULT"  # `.get(key, default)`.
+    ALL_GENERATOR = "ALL_GENERATOR"  # `all(...)` over a generator.
+    DATE_PARSE = "DATE_PARSE"  # Building or parsing a date.
+    RANGE_LOOP = "RANGE_LOOP"  # Loop over `range`.
+    FSTRING_LIST = "FSTRING_LIST"  # List of f-strings.
+    JOIN = "JOIN"  # Joining text with a constant.
 
 
 class Sharing(StrEnum):
     """How a new object may relate to the object behind an existing name."""
 
     SAME = "SAME"  # a direct binding, the only proven alias
-    MAYBE_SAME = "MAYBE_SAME"
+    MAYBE_SAME = "MAYBE_SAME"  # Possibly one object; not proof.
     PART = "PART"  # an element of the existing object, at `depth`
     HOLDS = "HOLDS"  # contains the existing object, at `depth`
     CONTENT = "CONTENT"  # a new container with the same elements
-    ANY = "ANY"
+    ANY = "ANY"  # Some unknown sharing.
 
 
 @dataclass(frozen=True)
 class Link:
+    """A way the new value may share an existing name's object."""
+
     name: str
     sharing: Sharing
     depth: int | None = None
@@ -148,19 +153,23 @@ class Part:
 
 
 class IterationForm(StrEnum):
-    ITEMS = "ITEMS"  # for item in name
-    NUMBERED = "NUMBERED"  # enumerate(name) or range(len(name))
-    TEXT_LINES = "TEXT_LINES"  # name.splitlines() or name.split("\n")
+    ITEMS = "ITEMS"  # `for item in name`.
+    NUMBERED = "NUMBERED"  # `enumerate(name)` or `range(len(name))`.
+    TEXT_LINES = "TEXT_LINES"  # Lines cut from a text.
 
 
 @dataclass(frozen=True)
 class Iteration:
+    """What a loop goes through, and in which form."""
+
     name: str
     form: IterationForm
 
 
 @dataclass(frozen=True)
 class Site:
+    """One binding or change in the code, with what it reads."""
+
     name: str | None  # None when the changed object has no simple name
     kind: SiteKind
     at: Position
@@ -181,6 +190,8 @@ class Site:
 
 @dataclass(frozen=True)
 class Call:
+    """One call in the code and its possible callees."""
+
     targets: frozenset[Target]
     at: Position
     used: bool  # False when the result is discarded
@@ -249,6 +260,8 @@ def is_group_unpack(node: ast.expr | None) -> bool:
 
 
 class Collector:
+    """Walks the syntax tree and fills a Scope. Nothing is run."""
+
     def __init__(self, catalogue: Catalogue, env: Environment, established: set[str] | None = None):
         self.catalogue = catalogue
         self.scope = Scope(env=dict(env), established=established)
@@ -269,6 +282,7 @@ class Collector:
         return self.catalogue.lookup(name, self.scope.env)
 
     def bind(self, name: str, meanings: Meanings) -> None:
+        """Set a name's meanings; a conditional binding keeps the old ones too."""
         env, before = self.scope.env, self.lookup(name)
         env[name] = meanings if self.at.needs == () else meanings | before
         if self.scope.established is not None:
@@ -510,6 +524,7 @@ class Collector:
         )
 
     def call_links(self, node: ast.Call) -> tuple[Link, ...]:
+        """What a call's result may share with its arguments."""
         values = [*node.args, *(keyword.value for keyword in node.keywords)]
         arguments = tuple(link for value in values for link in self.links(value))
         receiver = node.func.value if isinstance(node.func, ast.Attribute) else None
@@ -731,6 +746,7 @@ class Collector:
         self.scope.env = outer
 
     def call(self, node: ast.Call, used: bool) -> None:
+        """Record a call, and any change a mutating method makes."""
         if self.at.optional:
             self.maybe_calls.add(node)
         targets = self.catalogue.targets(node.func, self.scope.env)
@@ -814,6 +830,7 @@ class Collector:
         problems: tuple[str, ...],
         index: tuple[int, ...] = (),
     ) -> None:
+        """Record the sites for one assignment target."""
         details = {"reads": self.data_names(value), "links": links, "unsupported": problems}
         details |= {"opaque": OPAQUE <= meanings, "called": self.called(value)}
         if isinstance(node, ast.Name):
@@ -970,6 +987,7 @@ class Collector:
         return problems
 
     def visit(self, node: ast.stmt) -> None:
+        """Read one statement and name any unsupported form."""
         if self.recording:
             self.at = replace(self.at, leaf=self.at.leaf + 1, node=node)
         match node:
@@ -1104,6 +1122,7 @@ class Collector:
             self.body(node.orelse)
 
     def define(self, node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> None:
+        """Record a function or class definition and what it may rebind."""
         for decorator in node.decorator_list:
             self.expression(decorator)
         if isinstance(node, ast.ClassDef):

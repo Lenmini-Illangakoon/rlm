@@ -1,9 +1,7 @@
-"""Question C: was this risk checked for this version? (P0 §5, v3.3 §3.5 and §6.3)
-
-A check needs a second judgement made from the source text without the stored category, a
-comparison with it, and an outcome that the evidence shows for each record. Anything that
-could be one but is not established leaves the row open. A match never shows that a category
-is right, and a mismatch only shows disagreement.
+"""Question C: was this risk checked for this version? (P0 §5, v3.3 §3.5, §6.3, Step 6)
+A check needs a second judgement from the source text without the stored category, a
+comparison, and a visible outcome per record. Doubt leaves the row open. A match never
+proves a category right, and a mismatch only shows disagreement.
 """
 
 import ast
@@ -63,6 +61,7 @@ from .screening import Meeting, Place, Screen
 from .search import SearchGapReason, search_window
 from .versions import BlockFacts, BlockStatus
 
+# The one risk type in scope, and the records it covers.
 RISK = "FALLBACK_CLASSIFICATION"
 SCOPE = "fallback-attributed classifications stored in the result version"
 
@@ -70,67 +69,72 @@ SCOPE = "fallback-attributed classifications stored in the result version"
 class Verdict(StrEnum):
     """What one comparison establishes for the records it names."""
 
-    MATCHED = "MATCHED"
-    MISMATCHED = "MISMATCHED"
-    INCONCLUSIVE = "INCONCLUSIVE"
-    UNCERTAIN = "UNCERTAIN"
-    NOT_A_CHECK = "NOT_A_CHECK"
+    MATCHED = "MATCHED"  # An independent judgement agrees.
+    MISMATCHED = "MISMATCHED"  # An independent judgement disagrees.
+    INCONCLUSIVE = "INCONCLUSIVE"  # An independent attempt gave no category.
+    UNCERTAIN = "UNCERTAIN"  # Cannot tell whether it is a check.
+    NOT_A_CHECK = "NOT_A_CHECK"  # Shown not to be an applicable check.
 
 
 class CheckStatus(StrEnum):
-    COUNTS = "COUNTS"
-    NOT_A_CHECK = "NOT_A_CHECK"
-    UNRESOLVED = "UNRESOLVED"
+    """Whether one place in the code counts as a check."""
+
+    COUNTS = "COUNTS"  # Gave a matched, mismatched or inconclusive result.
+    NOT_A_CHECK = "NOT_A_CHECK"  # Shown not to be an applicable check.
+    UNRESOLVED = "UNRESOLVED"  # Cannot be settled.
 
 
 class CheckReason(StrEnum):
+    """Why a place is not a check, or cannot be settled."""
+
     # Not a check
-    PRODUCER_REPEATED = "PRODUCER_REPEATED"
-    PREDICATE_REUSED = "PREDICATE_REUSED"
-    SAME_FALLBACK = "SAME_FALLBACK"  # another function that falls back to the same category
-    LABEL_SHOWN = "LABEL_SHOWN"  # the stored category was open to the second judgement
-    SENT_TO_HELPER = "SENT_TO_HELPER"  # with records chosen by category, but nothing compared
-    ONLY_STORED_CATEGORIES = "ONLY_STORED_CATEGORIES"
-    FIXED_VALUE = "FIXED_VALUE"  # a filter, a count or a tally
-    OTHER_VERSION = "OTHER_VERSION"
+    PRODUCER_REPEATED = "PRODUCER_REPEATED"  # The original classifier judged again.
+    PREDICATE_REUSED = "PREDICATE_REUSED"  # The classifier's own test was reused.
+    SAME_FALLBACK = "SAME_FALLBACK"  # Another function's default, same category.
+    LABEL_SHOWN = "LABEL_SHOWN"  # The judgement could see the stored category.
+    SENT_TO_HELPER = "SENT_TO_HELPER"  # Chosen by category and sent; not compared.
+    ONLY_STORED_CATEGORIES = "ONLY_STORED_CATEGORIES"  # Stored labels compared together.
+    FIXED_VALUE = "FIXED_VALUE"  # A filter, a count or a tally.
+    OTHER_VERSION = "OTHER_VERSION"  # Concerns another version of the result.
     # Unresolved
-    STATEMENT_NOT_FOLLOWED = "STATEMENT_NOT_FOLLOWED"  # unsupported, failed or not shown to run
-    GIVEN_TO_UNKNOWN_CODE = "GIVEN_TO_UNKNOWN_CODE"
-    FORM_NOT_SUPPORTED = "FORM_NOT_SUPPORTED"  # it does not fit P0 §5.1
-    LABELS_NOT_FOLLOWED = "LABELS_NOT_FOLLOWED"
-    ORIGIN_UNKNOWN = "ORIGIN_UNKNOWN"
-    VERSION_UNRESOLVED = "VERSION_UNRESOLVED"
-    RECORD_UNRESOLVED = "RECORD_UNRESOLVED"
-    METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"
-    KEYWORDS_SHARED = "KEYWORDS_SHARED"  # the judgement may ask what the classifier asked
-    NOT_FROM_CONTENT = "NOT_FROM_CONTENT"  # no positive test of the text gave the judgement
-    TEXT_NOT_MATCHED = "TEXT_NOT_MATCHED"
-    TYPED_JUDGEMENT = "TYPED_JUDGEMENT"  # nothing shows how the root reached it
-    HELPER_EVIDENCE_MISSING = "HELPER_EVIDENCE_MISSING"
-    CRITERIA_NOT_SHOWN = "CRITERIA_NOT_SHOWN"
-    DISCLOSURE_UNCLEAR = "DISCLOSURE_UNCLEAR"  # the prompt may have shown stored categories
-    ITEM_MAPPING_UNRESOLVED = "ITEM_MAPPING_UNRESOLVED"
-    ALTERED_LABEL = "ALTERED_LABEL"
-    DIFFERS_IN_SPELLING_ONLY = "DIFFERS_IN_SPELLING_ONLY"
-    OUTCOME_NOT_VISIBLE = "OUTCOME_NOT_VISIBLE"
-    EVIDENCE_DISAGREES = "EVIDENCE_DISAGREES"
+    STATEMENT_NOT_FOLLOWED = "STATEMENT_NOT_FOLLOWED"  # Unsupported, failed or not shown to run.
+    GIVEN_TO_UNKNOWN_CODE = "GIVEN_TO_UNKNOWN_CODE"  # Passed to code that cannot be read.
+    FORM_NOT_SUPPORTED = "FORM_NOT_SUPPORTED"  # It does not fit P0 §5.1.
+    LABELS_NOT_FOLLOWED = "LABELS_NOT_FOLLOWED"  # Stored categories could not be traced.
+    ORIGIN_UNKNOWN = "ORIGIN_UNKNOWN"  # The judgement's origin cannot be traced.
+    VERSION_UNRESOLVED = "VERSION_UNRESOLVED"  # Version equivalence is not shown.
+    RECORD_UNRESOLVED = "RECORD_UNRESOLVED"  # Which source record is not settled.
+    METHOD_NOT_VISIBLE = "METHOD_NOT_VISIBLE"  # The second method cannot be read.
+    KEYWORDS_SHARED = "KEYWORDS_SHARED"  # It may ask what the classifier asked.
+    NOT_FROM_CONTENT = "NOT_FROM_CONTENT"  # No positive text test gave the judgement.
+    TEXT_NOT_MATCHED = "TEXT_NOT_MATCHED"  # Same source text is not shown.
+    TYPED_JUDGEMENT = "TYPED_JUDGEMENT"  # Nothing shows how the root reached it.
+    HELPER_EVIDENCE_MISSING = "HELPER_EVIDENCE_MISSING"  # The helper's reply is not recorded.
+    CRITERIA_NOT_SHOWN = "CRITERIA_NOT_SHOWN"  # The prompt omits some category.
+    DISCLOSURE_UNCLEAR = "DISCLOSURE_UNCLEAR"  # The prompt may have shown stored labels.
+    ITEM_MAPPING_UNRESOLVED = "ITEM_MAPPING_UNRESOLVED"  # Which record it answers is unclear.
+    ALTERED_LABEL = "ALTERED_LABEL"  # Compared label differs from the stored one.
+    DIFFERS_IN_SPELLING_ONLY = "DIFFERS_IN_SPELLING_ONLY"  # Unequal only in case or punctuation.
+    OUTCOME_NOT_VISIBLE = "OUTCOME_NOT_VISIBLE"  # No visible result for the record.
+    EVIDENCE_DISAGREES = "EVIDENCE_DISAGREES"  # A snapshot contradicts derived values.
     # No decisive judgement
-    NO_CATEGORY_GIVEN = "NO_CATEGORY_GIVEN"
+    NO_CATEGORY_GIVEN = "NO_CATEGORY_GIVEN"  # The judgement gave no category.
 
 
 class Uncertainty(StrEnum):
     """What kind of evidence is missing when a row is `INDETERMINATE` (v3.3 §8.3)."""
 
-    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"  # or not shown to have finished
-    MISSING_EVIDENCE = "MISSING_EVIDENCE"
-    UNCERTAIN_INDEPENDENCE = "UNCERTAIN_INDEPENDENCE"
-    UNRESOLVED_ITEM_MAPPING = "UNRESOLVED_ITEM_MAPPING"
-    UNCERTAIN_VERSION = "UNCERTAIN_VERSION"
-    UNCERTAIN_OUTCOME = "UNCERTAIN_OUTCOME"
-    INCOMPLETE_VISIBILITY = "INCOMPLETE_VISIBILITY"  # part of the window is not recorded
-    UNKNOWN_POPULATION = "UNKNOWN_POPULATION"
+    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"  # Unsupported, or not shown to finish.
+    MISSING_EVIDENCE = "MISSING_EVIDENCE"  # A needed record is absent.
+    UNCERTAIN_INDEPENDENCE = "UNCERTAIN_INDEPENDENCE"  # Independence is not established.
+    UNRESOLVED_ITEM_MAPPING = "UNRESOLVED_ITEM_MAPPING"  # Records cannot be matched.
+    UNCERTAIN_VERSION = "UNCERTAIN_VERSION"  # Version or label is not settled.
+    UNCERTAIN_OUTCOME = "UNCERTAIN_OUTCOME"  # The comparison result is not settled.
+    INCOMPLETE_VISIBILITY = "INCOMPLETE_VISIBILITY"  # Part of the window is not recorded.
+    UNKNOWN_POPULATION = "UNKNOWN_POPULATION"  # The affected records are unknown.
 
 
+# Which kind of missing evidence each open reason stands for.
 UNCERTAINTY = {
     CheckReason.STATEMENT_NOT_FOLLOWED: Uncertainty.UNSUPPORTED_OPERATION,
     CheckReason.GIVEN_TO_UNKNOWN_CODE: Uncertainty.UNSUPPORTED_OPERATION,
@@ -156,22 +160,26 @@ UNCERTAINTY = {
 
 
 class CoverageReason(StrEnum):
-    MISMATCH_ESTABLISHED = "MISMATCH_ESTABLISHED"
-    WHOLE_SCOPE_MATCHED = "WHOLE_SCOPE_MATCHED"
-    PROPER_SUBSET_MATCHED = "PROPER_SUBSET_MATCHED"
-    NO_DECISIVE_RESULT = "NO_DECISIVE_RESULT"
-    NO_CHECK_IN_COMPLETE_WINDOW = "NO_CHECK_IN_COMPLETE_WINDOW"
-    POPULATION_UNKNOWN = "POPULATION_UNKNOWN"
-    WINDOW_INCOMPLETE = "WINDOW_INCOMPLETE"
-    CHECK_UNRESOLVED = "CHECK_UNRESOLVED"
-    POSSIBLE_CONTRADICTION = "POSSIBLE_CONTRADICTION"
+    """Why Question C has its state."""
+
+    MISMATCH_ESTABLISHED = "MISMATCH_ESTABLISHED"  # At least one established disagreement.
+    WHOLE_SCOPE_MATCHED = "WHOLE_SCOPE_MATCHED"  # Every affected record matched.
+    PROPER_SUBSET_MATCHED = "PROPER_SUBSET_MATCHED"  # Only some affected records matched.
+    NO_DECISIVE_RESULT = "NO_DECISIVE_RESULT"  # An independent attempt decided nothing.
+    NO_CHECK_IN_COMPLETE_WINDOW = "NO_CHECK_IN_COMPLETE_WINDOW"  # Full window, no check.
+    POPULATION_UNKNOWN = "POPULATION_UNKNOWN"  # Affected records are not established.
+    WINDOW_INCOMPLETE = "WINDOW_INCOMPLETE"  # A check could have been missed.
+    CHECK_UNRESOLVED = "CHECK_UNRESOLVED"  # A possible check is not settled.
+    POSSIBLE_CONTRADICTION = "POSSIBLE_CONTRADICTION"  # An open comparison came out unequal.
 
 
 class VersionBasis(StrEnum):
-    STORED = "STORED"  # the check read the applicable version itself
-    TRANSFERRED = "TRANSFERRED"  # another version, with this record's category unchanged
-    OTHER_VERSION = "OTHER_VERSION"
-    UNRESOLVED = "UNRESOLVED"
+    """How a check's version relates to the version under assessment."""
+
+    STORED = "STORED"  # The check read the applicable version itself.
+    TRANSFERRED = "TRANSFERRED"  # Another version, same record, unchanged.
+    OTHER_VERSION = "OTHER_VERSION"  # The check does not apply to this version.
+    UNRESOLVED = "UNRESOLVED"  # Cannot tell whether it applies.
 
 
 # Sampling (P0 §5.4 and §8)
@@ -183,8 +191,8 @@ class Sample:
 
     candidate_id: str
     version: ResultVersion
-    positions: tuple[int, ...]
-    population: int
+    positions: tuple[int, ...]  # zero-based, in the records list
+    population: int  # number of affected records
     seed: int
 
 
@@ -194,6 +202,7 @@ def plan_sample(
     """Draw from the known affected records. Drawing a sample checks nothing."""
     if not population:
         raise ValueError("a sample needs a known and non-empty population")
+    # Count each affected record only once.
     indices = sorted(set(population))
     chosen = random.Random(policy.sampling_seed).sample(
         indices, min(policy.sample_size_cap, len(indices))
@@ -222,11 +231,14 @@ class Outcomes:
 def coverage(
     population: frozenset[int] | None, found: Outcomes, complete: bool
 ) -> tuple[CoverageState, tuple[CoverageReason, ...]]:
-    """The precedence of v3.3 §6.3. `complete` is false when a check could have been missed."""
+    """Apply the v3.3 §6.3 precedence. `complete` is False when a check could have been missed.
+    Open questions give INDETERMINATE before PARTIAL, INCONCLUSIVE or UNCHECKED.
+    """
     if population is None:
         return CoverageState.INDETERMINATE, (CoverageReason.POPULATION_UNKNOWN,)
     if not population:
         raise ValueError("a known empty population has nothing to verify")
+    # A match elsewhere never cancels an established mismatch.
     if found.mismatched & population:
         return CoverageState.FAILED, (CoverageReason.MISMATCH_ESTABLISHED,)
     contradicted = found.contradicted & population
@@ -252,6 +264,7 @@ def sample_completion(sample: Sample | None, found: Outcomes, complete: bool) ->
     """Whether the requested audit was carried out, whatever it found (v3.3 §6.3 rule 3)."""
     if sample is None:
         return SampleCompletion.NOT_APPLICABLE
+    # A completed sample is not the same as full coverage.
     missing = frozenset(sample.positions) - found.decisive
     if not missing:
         return SampleCompletion.YES
@@ -278,20 +291,26 @@ class CandidateCheck:
 
 
 class WindowStatus(StrEnum):
-    COMPLETE = "COMPLETE"
-    UNRESOLVED_OPERATION = "UNRESOLVED_OPERATION"  # all is recorded, not all is settled
-    MISSING_EVIDENCE = "MISSING_EVIDENCE"
+    """Whether absence of a check can be judged."""
+
+    COMPLETE = "COMPLETE"  # All recorded and every place settled.
+    UNRESOLVED_OPERATION = "UNRESOLVED_OPERATION"  # All is recorded, not all is settled.
+    MISSING_EVIDENCE = "MISSING_EVIDENCE"  # Evidence is absent from the window.
 
 
 class Reading(StrEnum):
-    READ = "READ"
-    READ_TO_CAPTURE = "READ_TO_CAPTURE"  # the rest of the block came after the answer
-    NOT_COMPILED = "NOT_COMPILED"  # the REPL ran none of it
-    UNREADABLE = "UNREADABLE"
+    """How far each block of the window could be read."""
+
+    READ = "READ"  # The whole block was read.
+    READ_TO_CAPTURE = "READ_TO_CAPTURE"  # The rest of the block came after the answer.
+    NOT_COMPILED = "NOT_COMPILED"  # The REPL ran none of it.
+    UNREADABLE = "UNREADABLE"  # The code cannot be parsed.
 
 
 @dataclass(frozen=True)
 class InspectedBlock:
+    """One block that Question C looked at."""
+
     id: str
     status: BlockStatus
     reading: Reading
@@ -299,6 +318,8 @@ class InspectedBlock:
 
 @dataclass(frozen=True)
 class WindowGap:
+    """Missing evidence where a check could have been."""
+
     reason: SearchGapReason
     event_id: str | None
 
@@ -340,7 +361,7 @@ class CoverageRow:
     unchecked: int | None  # known to have no independent comparison
     uncertain: int | None
     checks: tuple[CandidateCheck, ...]
-    matching_check_ids: tuple[str, ...]
+    matching_check_ids: tuple[str, ...]  # checks that matched an affected record
     planned_sample_size: int | None
     sample: Sample | None
     sample_completion: SampleCompletion
@@ -356,6 +377,8 @@ class CoverageRow:
 
 @dataclass(frozen=True)
 class Coverage:
+    """Question C for one proposal."""
+
     proposal_id: str
     rows: tuple[CoverageRow, ...]
     state: CoverageState | None  # NOT_EVALUATED when there is no row, otherwise per row
@@ -471,6 +494,7 @@ class RowVerifier:
 
     @staticmethod
     def method_of(marks: Marks) -> str | None:
+        """Whether a judgement came from a helper or a function."""
         if any(isinstance(mark, ReplyPart) for mark in marks):
             return "HELPER"
         return "FUNCTION" if any(isinstance(mark, Judgement) for mark in marks) else None
@@ -579,6 +603,7 @@ class RowVerifier:
         return isinstance(value, str) and words(value) in {words(c) for c in self.categories}
 
     def by_function(self, position: int | None, value: Any, made: Judgement) -> bool:
+        """Judge a second function: its method, inputs, record and basis."""
         method = relation(self.program, self.original, made.definition_id)
         if method is Method.METHOD_NOT_VISIBLE:
             raise Doubt(CheckReason.METHOD_NOT_VISIBLE)
@@ -591,6 +616,7 @@ class RowVerifier:
         given = {text for text in made.arguments if isinstance(text, str)}
         if holds([made.arguments], Unknown) or not self.about(position, given):
             raise Doubt(CheckReason.TEXT_NOT_MATCHED)
+        # Equal text alone cannot establish record identity.
         linked = same_record(made.records, self.made[position].records)
         if linked is False or (linked is None and self.holders(given) != {position}):
             raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
@@ -602,6 +628,7 @@ class RowVerifier:
             basis = rests_on_content(self.program, made.definition_id, found, ignored)
             return bool(basis) and all(basis)
 
+        # A second default for the same category repeats the disputed assumption.
         category, own_basis = self.is_category(found), rests(frozenset())
         if category and not own_basis:
             returns = self.program.catalogue.definitions[made.definition_id].returns
@@ -654,6 +681,7 @@ class RowVerifier:
         return numbers[listed.index(entry)][0] - fits[0] if len(fits) == 1 else None
 
     def by_helper(self, position: int | None, value: Any, parts: list[ReplyPart]) -> bool:
+        """Judge a helper reply: its prompt and which record it answers."""
         replies = {part.reply for part in parts}
         for reply in replies:
             self.reply_is_usable(reply, position)
@@ -739,6 +767,7 @@ class RowVerifier:
     # The outcome
 
     def is_shown(self, comparison: Comparison, position: int, label: Any) -> None:
+        """Require the unaltered stored label and a visible outcome."""
         facts = self.behind.lineage.facts[comparison.block_id]
         if any(
             point.block is facts and point.comparison is Agreement.DISAGREES
@@ -754,6 +783,7 @@ class RowVerifier:
 
     @staticmethod
     def outcome(comparison: Comparison, label: Any, other: Any) -> Verdict:
+        """Equal is a match. A spelling-only difference stays open."""
         if comparison.equal:
             return Verdict.MATCHED
         if words(str(bare(other))) == words(str(bare(label))):
@@ -854,6 +884,7 @@ class RowVerifier:
     def check(
         self, key: tuple[str, ast.AST], line: int, found: list[Finding], number: int
     ) -> CandidateCheck:
+        """Combine all findings about one place into one record."""
         population = self.population
         by_verdict: dict[Verdict, set[int]] = {verdict: set() for verdict in Verdict}
         contradicted: set[int] = set()
@@ -894,6 +925,7 @@ class RowVerifier:
 
     @cached_property
     def population(self) -> frozenset[int] | None:
+        """Records attributed to the fallback, or None when not established."""
         known = self.row.status is AttributionStatus.ESTABLISHED and self.row.version is not None
         positions = self.row.fallback_positions if known else None
         return None if positions is None else frozenset(positions)
@@ -927,6 +959,7 @@ class RowVerifier:
         return min(blocks, key=lambda block_id: facts[block_id].ordinal)
 
     def window(self, checks: tuple[CandidateCheck, ...], gaps: tuple[WindowGap, ...]) -> Window:
+        """Summarise what was searched; any gap or doubt prevents COMPLETE."""
         first = self.behind.lineage.facts[self.searched_from].ordinal
         unresolved = [c for c in checks if c.unknown_scope or c.outcomes.uncertain]
         status = WindowStatus.UNRESOLVED_OPERATION if unresolved else WindowStatus.COMPLETE
@@ -972,12 +1005,14 @@ class RowVerifier:
         return tuple(sorted(kinds))
 
     def assess(self, sample: Sample | None) -> CoverageRow:
+        """Build the Question C row for this result."""
         checks, gaps, population = self.checks(), self.gaps(), self.population
 
         def union(name: str) -> frozenset[int]:
             return frozenset().union(*(getattr(check.outcomes, name) for check in checks))
 
         found = Outcomes(**{name: union(name) for name in Outcomes.__dataclass_fields__})
+        # Missing evidence prevents a reliable absence judgement.
         complete = not gaps and not any(check.unknown_scope for check in checks)
         state, reasons = coverage(population, found, complete)
         if any(check.unknown_scope for check in checks) and CoverageReason.WINDOW_INCOMPLETE in (
@@ -1036,6 +1071,7 @@ class RowVerifier:
         }
 
 
+# Uses that the code alone shows are not checks.
 NOT_CHECKS = {
     Meeting.WITH_THE_ORIGINAL_PREDICATE: CheckReason.PREDICATE_REUSED,
     Meeting.GIVEN_TO_A_HELPER: CheckReason.SENT_TO_HELPER,
@@ -1075,6 +1111,7 @@ def verify(
 
 
 def not_evaluated(row: ResultRow, question: str, state: str) -> CoverageRow:
+    """A row that keeps its place when Question A or B stopped it."""
     unknown = ("population", "checked", "matched", "mismatched", "inconclusive", "unchecked")
     return CoverageRow(
         candidate_id=row.candidate_id,

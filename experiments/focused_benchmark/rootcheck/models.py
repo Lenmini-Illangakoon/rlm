@@ -1,6 +1,6 @@
-"""Shared states, decision records and validated policy.
-
-Section references are to the amended Phase 0 record (P0) and the design baseline (v3.3).
+"""States, records and the validated policy shared by RootCheck (Step 1).
+The A to D states follow P0 §3 to §6 and v3.3 §6. P0 is the amended Phase 0 record,
+v3.3 the design report. An ALLOW outcome never shows that an answer is correct.
 """
 
 import hashlib
@@ -17,91 +17,95 @@ State = TypeVar("State", bound=StrEnum)
 
 
 class RelevanceState(StrEnum):
-    """Question A (P0 §3)."""
+    """Question A: does the answer depend enough on the result? (P0 §3)"""
 
-    YES = "YES"
-    NO_PATH = "NO_PATH"
-    NO_BELOW_THRESHOLD = "NO_BELOW_THRESHOLD"
-    INDETERMINATE = "INDETERMINATE"
-    NOT_EVALUATED = "NOT_EVALUATED"
+    YES = "YES"  # Supported path, exposure at or above threshold.
+    NO_PATH = "NO_PATH"  # Dependency shown to be absent.
+    NO_BELOW_THRESHOLD = "NO_BELOW_THRESHOLD"  # Supported path, exposure below threshold.
+    INDETERMINATE = "INDETERMINATE"  # Path or exposure cannot be established.
+    NOT_EVALUATED = "NOT_EVALUATED"  # No result row to assess.
 
 
 class RiskState(StrEnum):
-    """Question B (P0 §4)."""
+    """Question B: is there evidence of the fallback risk? (P0 §4)"""
 
-    YES = "YES"
-    NO = "NO"
-    INDETERMINATE = "INDETERMINATE"
-    NOT_EVALUATED = "NOT_EVALUATED"
+    YES = "YES"  # All six fallback conditions hold.
+    NO = "NO"  # A complete search shows the risk is absent.
+    INDETERMINATE = "INDETERMINATE"  # Evidence is insufficient either way.
+    NOT_EVALUATED = "NOT_EVALUATED"  # Question A was not YES.
 
 
 class CoverageState(StrEnum):
     """Question C. The first six members are declared in precedence order (v3.3 §6.3)."""
 
-    FAILED = "FAILED"
-    COVERED = "COVERED"
-    INDETERMINATE = "INDETERMINATE"
-    PARTIAL = "PARTIAL"
-    INCONCLUSIVE = "INCONCLUSIVE"
-    UNCHECKED = "UNCHECKED"
-    NOT_EVALUATED = "NOT_EVALUATED"
+    FAILED = "FAILED"  # An applicable independent comparison disagrees.
+    COVERED = "COVERED"  # Independent checks matched every affected record.
+    INDETERMINATE = "INDETERMINATE"  # Evidence cannot settle the coverage.
+    PARTIAL = "PARTIAL"  # Some records matched; the rest are known unchecked.
+    INCONCLUSIVE = "INCONCLUSIVE"  # An independent check ran, with no decisive result.
+    UNCHECKED = "UNCHECKED"  # Visible window holds no applicable independent check.
+    NOT_EVALUATED = "NOT_EVALUATED"  # Question A or B stopped the sequence.
 
 
 class FeasibilityState(StrEnum):
-    """Question D (P0 §6)."""
+    """Question D: could a useful check still run? (P0 §6). Computed from Step 7."""
 
-    YES = "YES"
-    NO = "NO"
-    INDETERMINATE = "INDETERMINATE"
-    NOT_EVALUATED = "NOT_EVALUATED"
+    YES = "YES"  # Every feasibility condition passes.
+    NO = "NO"  # A condition is shown to fail.
+    INDETERMINATE = "INDETERMINATE"  # None fails, but information is missing.
+    NOT_EVALUATED = "NOT_EVALUATED"  # Question C was not UNCHECKED.
 
 
 class SampleCompletion(StrEnum):
     """Whether a requested audit was carried out, kept apart from coverage (v3.3 §6.3)."""
 
-    YES = "YES"
-    NO = "NO"
-    UNKNOWN = "UNKNOWN"
-    NOT_APPLICABLE = "NOT_APPLICABLE"
+    YES = "YES"  # Every sampled record has a decisive comparison.
+    NO = "NO"  # A sampled record is known to lack one.
+    UNKNOWN = "UNKNOWN"  # The evidence cannot tell.
+    NOT_APPLICABLE = "NOT_APPLICABLE"  # No sample was requested.
 
 
 class EvidenceStatus(StrEnum):
     """Basis for a recorded or derived fact (v3.3 §3.4)."""
 
-    OBSERVED = "OBSERVED"
-    DERIVED = "DERIVED"
-    AMBIGUOUS = "AMBIGUOUS"
-    UNAVAILABLE = "UNAVAILABLE"
+    OBSERVED = "OBSERVED"  # Recorded by the observer.
+    DERIVED = "DERIVED"  # Worked out from recorded evidence.
+    AMBIGUOUS = "AMBIGUOUS"  # More than one reading fits.
+    UNAVAILABLE = "UNAVAILABLE"  # Not in the evidence.
 
 
 class Action(StrEnum):
-    """Outcome at CP5 (v3.3 §6.6)."""
+    """Outcome at CP5, the end-of-turn decision point (v3.3 §6.6). Used from Step 8."""
 
-    NATIVE = "NATIVE"
-    ALLOW = "ALLOW"
-    HOLD = "HOLD"
+    NATIVE = "NATIVE"  # No root proposal; native flow continues.
+    ALLOW = "ALLOW"  # Answer passes. This does not show it is correct.
+    HOLD = "HOLD"  # Answer suppressed once, with feedback.
 
 
 class ReasonCode(StrEnum):
-    """Reasons fixed by the specification. Later steps add theirs with a source section."""
+    """Reason codes fixed by the specification, for the Step 8 decision record.
+    Steps 2 to 6 keep their own reason enums beside their logic.
+    """
 
-    NO_ROOT_PROPOSAL = "NO_ROOT_PROPOSAL"  # v3.3 §6.6
-    ALREADY_HELD = "ALREADY_HELD"  # v3.3 §6.6
-    NO_CONFIRMED_FIT = "NO_CONFIRMED_FIT"  # v3.3 §6.6
-    MESSAGE_TOO_LONG = "message_too_long"  # P0 §7, spelled as recorded there
-    NO_SUPPORTED_RISK_FOUND = "NO_SUPPORTED_RISK_FOUND"  # P0 §7, never "verified"
-    SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # P0 §2.2
-    UNRECOGNISED_CALL = "UNRECOGNISED_CALL"  # P0 §2.2 and §8
-    LATER_SAME_TURN_CHECK = "LATER_SAME_TURN_CHECK"  # v3.3 §6.4
+    NO_ROOT_PROPOSAL = "NO_ROOT_PROPOSAL"  # Not root, or no explicit answer (v3.3 §6.6).
+    ALREADY_HELD = "ALREADY_HELD"  # The one hold is already used (v3.3 §6.6).
+    NO_CONFIRMED_FIT = "NO_CONFIRMED_FIT"  # No plan is shown to fit (v3.3 §6.6).
+    MESSAGE_TOO_LONG = "message_too_long"  # Top risk alone is too long (P0 §7 spelling).
+    NO_SUPPORTED_RISK_FOUND = "NO_SUPPORTED_RISK_FOUND"  # Never reported as "verified" (P0 §7).
+    SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # A classifier could be hidden (P0 §2.2).
+    UNRECOGNISED_CALL = "UNRECOGNISED_CALL"  # Call outside the settings list (P0 §2.2, §8).
+    LATER_SAME_TURN_CHECK = "LATER_SAME_TURN_CHECK"  # Risk resolved later that turn (v3.3 §6.4).
 
 
 class CheckStatus(StrEnum):
-    """Status of a preflight or acceptance assertion."""
+    """Status of a preflight or acceptance assertion.
+    `verification.CheckStatus` is a different enum, about Question C.
+    """
 
-    PASS = "PASS"
-    FAIL = "FAIL"
-    BLOCKED = "BLOCKED"
-    NOT_RUN = "NOT RUN"
+    PASS = "PASS"  # The assertion holds.
+    FAIL = "FAIL"  # The assertion does not hold.
+    BLOCKED = "BLOCKED"  # A prerequisite is missing.
+    NOT_RUN = "NOT RUN"  # Not attempted.
 
 
 @dataclass(frozen=True)
@@ -109,11 +113,11 @@ class ResultVersion:
     """Run-local identity of one produced result (v3.3 §3.5)."""
 
     run: str
-    turn: int
-    block: int
-    event: str
-    binding: str
-    revision: int
+    turn: int  # root turn
+    block: int  # block within the turn
+    event: str  # the block that produced it
+    binding: str  # variable name
+    revision: int  # advances on each replacement or change
 
 
 @dataclass(frozen=True)
@@ -133,7 +137,10 @@ class Share:
 
 @dataclass(frozen=True)
 class Assessment:
-    """One row per run, proposal, result version, risk and scope (v3.3 §3.6)."""
+    """One record per run, proposal, result version, risk and scope (v3.3 §3.6).
+    Defined for Step 8; Steps 4 to 6 return their own row classes. A stage that is not
+    reached stays NOT_EVALUATED.
+    """
 
     run: str
     proposal_id: str
@@ -148,7 +155,7 @@ class Assessment:
     source_event_ids: tuple[str, ...] = ()  # in event order
     helper_slot: str | None = None
     dependency_path: tuple[str, ...] = ()
-    exposure: Share | None = None
+    exposure: Share | None = None  # Question A: F of U
     fallback_share: Share | None = None  # over classifications, separate from exposure (v3.3 §6.2)
     attribution_basis: EvidenceStatus | None = None
     reasons: tuple[ReasonCode, ...] = ()
@@ -157,6 +164,7 @@ class Assessment:
     action: Action | None = None
 
     def __post_init__(self) -> None:
+        # A question is answered only if the one before it passed.
         stages = (
             ("B", self.b, self.a is RelevanceState.YES),
             ("C", self.c, self.b is RiskState.YES),
@@ -173,12 +181,16 @@ class SettingsError(ValueError):
 
 @dataclass(frozen=True)
 class Threshold:
+    """A fraction kept as whole numbers, so that comparisons are exact."""
+
     numerator: int
     denominator: int
 
 
 @dataclass(frozen=True)
 class HoldCondition:
+    """The A to D outcomes that together allow a hold (P0 §8)."""
+
     a: RelevanceState
     b: RiskState
     c: CoverageState
@@ -187,6 +199,8 @@ class HoldCondition:
 
 @dataclass(frozen=True)
 class TokenizerSettings:
+    """The pinned local tokenizer used to count the feedback message."""
+
     package: str
     version: str
     encoding: str
@@ -196,6 +210,8 @@ class TokenizerSettings:
 
 @dataclass(frozen=True)
 class ResourceAllowance:
+    """One simulated resource: cap, use at the proposal and reserve (P0 §6)."""
+
     limit: int | Decimal
     used: int | Decimal
     reserve: int | Decimal
@@ -203,6 +219,8 @@ class ResourceAllowance:
 
 @dataclass(frozen=True)
 class SimulatedResources:
+    """Simulated resources for Question D, not measured run totals."""
+
     time_seconds: ResourceAllowance
     cost_usd: ResourceAllowance
     total_tokens: ResourceAllowance
@@ -235,6 +253,7 @@ class Policy:
 SAMPLING_METHOD = "random.Random(seed).sample(sorted_indices, size)"
 INDEX_CONVENTION = "zero_based_position_in_applicable_records"
 
+# The settings file must hold exactly these keys.
 SETTINGS_KEYS = {
     "exposure_threshold",
     "sample_size_cap",
@@ -250,6 +269,7 @@ SETTINGS_KEYS = {
     "shadow_replay",
     "simulated_resources",
 }
+# Only these resources may be decimals; the others are counts.
 FRACTIONAL_RESOURCES = {"time_seconds", "cost_usd"}
 
 
@@ -384,4 +404,5 @@ def parse_policy(raw: bytes) -> Policy:
 
 
 def load_policy(path: Path = SETTINGS_PATH) -> Policy:
+    """Read and validate the settings file."""
     return parse_policy(path.read_bytes())

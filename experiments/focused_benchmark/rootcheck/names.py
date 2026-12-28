@@ -1,7 +1,6 @@
 """What names mean in root-written code, and which definitions a call can reach.
-
-Recognition comes only from the settings file (P0 §8). A name can hold several possible
-meanings when its binding is conditional. An unknown meaning is never guessed.
+Step 2a (P0 §2.2 and §8). Recognition comes only from the settings file. A name may
+have several meanings when its binding is conditional. An unknown one is never guessed.
 """
 
 import ast
@@ -23,6 +22,7 @@ HARNESS_NAMES = {
     "rlm_query",
     "rlm_query_batched",
 }
+# These can run or rebind code that the text does not show.
 OPAQUE_BUILTINS = {
     "builtins.__import__",
     "builtins.compile",
@@ -45,7 +45,9 @@ FRESH_RESULTS = {
     *("abs", "all", "any", "bool", "chr", "float", "format", "frozenset", "hash", "id", "int"),
     *("isinstance", "len", "ord", "print", "range", "repr", "round", "set", "str", "type"),
 }
+# These give a new container holding the same elements.
 SHALLOW_COPIES = {"list", "reversed", "sorted", "tuple"}
+# Results from these share no object with their arguments.
 FRESH_LIBRARIES = {"datetime", "json", "math", "re", "textwrap"}
 FRESH_MEMBERS = {"collections.Counter", "copy.deepcopy"}
 FRESH_METHODS = {
@@ -56,20 +58,23 @@ FRESH_METHODS = {
 
 
 class MeaningKind(StrEnum):
-    MODULE = "MODULE"
-    MEMBER = "MEMBER"  # attribute of a module, built-ins included
-    HARNESS = "HARNESS"
-    DEFINITION = "DEFINITION"
-    VALUE = "VALUE"
-    OPAQUE = "OPAQUE"  # came from a call that could not be resolved
+    MODULE = "MODULE"  # An imported module.
+    MEMBER = "MEMBER"  # Attribute of a module, built-ins included.
+    HARNESS = "HARNESS"  # Name supplied by the REPL.
+    DEFINITION = "DEFINITION"  # Visible root-written function or class.
+    VALUE = "VALUE"  # Plain data.
+    OPAQUE = "OPAQUE"  # Came from a call that could not be resolved.
 
 
 @dataclass(frozen=True)
 class Meaning:
+    """One thing that a name can refer to."""
+
     kind: MeaningKind
     target: str = ""
 
 
+# Catch-all meanings: some data, or the result of an unresolved call.
 VALUE = frozenset({Meaning(MeaningKind.VALUE)})
 OPAQUE = frozenset({Meaning(MeaningKind.OPAQUE)})
 Meanings = frozenset[Meaning]
@@ -87,15 +92,17 @@ class Namespace:
 
 
 class CallKind(StrEnum):
-    BUILTIN = "BUILTIN"
-    LIBRARY = "LIBRARY"
-    METHOD = "METHOD"  # method of a built-in or recognised library type
-    HARNESS = "HARNESS"
-    DEFINITION = "DEFINITION"  # visible root-written code
-    OPAQUE_CODE = "OPAQUE_CODE"
-    UNRECOGNISED_LIBRARY = "UNRECOGNISED_LIBRARY"
-    UNRECOGNISED_HARNESS = "UNRECOGNISED_HARNESS"
-    UNRESOLVED = "UNRESOLVED"
+    """Where a call goes, which decides whether its behaviour is known."""
+
+    BUILTIN = "BUILTIN"  # Recognised built-in.
+    LIBRARY = "LIBRARY"  # Recognised library function.
+    METHOD = "METHOD"  # Method of a built-in or recognised library type.
+    HARNESS = "HARNESS"  # Recognised harness call.
+    DEFINITION = "DEFINITION"  # Visible root-written code.
+    OPAQUE_CODE = "OPAQUE_CODE"  # exec, eval and similar.
+    UNRECOGNISED_LIBRARY = "UNRECOGNISED_LIBRARY"  # Library not in the settings.
+    UNRECOGNISED_HARNESS = "UNRECOGNISED_HARNESS"  # Harness call not in the settings.
+    UNRESOLVED = "UNRESOLVED"  # The callee cannot be identified.
 
 
 # Where a recognised call takes a function: argument position, or None for keywords only.
@@ -115,6 +122,7 @@ CALLABLE_ARGUMENTS = {
 CALLABLE_KEYWORDS = {"key", "repl"}
 ANY_NAME = "*"  # environment entry for names that an unknown star import may have bound
 
+# Call kinds that count as resolved.
 KNOWN_CALLS = {
     CallKind.BUILTIN,
     CallKind.LIBRARY,
@@ -126,18 +134,22 @@ KNOWN_CALLS = {
 
 @dataclass(frozen=True)
 class Target:
+    """One possible callee."""
+
     kind: CallKind
     name: str = ""
 
 
 class DefinitionKind(StrEnum):
-    FUNCTION = "FUNCTION"
-    LAMBDA = "LAMBDA"
-    CLASS = "CLASS"
+    FUNCTION = "FUNCTION"  # def or async def.
+    LAMBDA = "LAMBDA"  # A lambda expression.
+    CLASS = "CLASS"  # A class.
 
 
 @dataclass(frozen=True)
 class Return:
+    """One return statement of a function."""
+
     text: str | None  # the returned string constant, or None for any other result
     unconditional: bool  # a direct statement of the function body
 
@@ -155,6 +167,7 @@ class Definition:
 
     @property
     def returns_category(self) -> bool:
+        """True when every return is a text constant and two or more differ."""
         texts = {item.text for item in self.returns}
         return None not in texts and len(texts) >= 2
 
@@ -192,6 +205,8 @@ def free_names(node: ast.AST, inner: frozenset[str] = frozenset()) -> set[str]:
 
 
 def read_returns(node: ast.AST) -> tuple[Return, ...]:
+    """Each return with its text constant, if it has one."""
+
     def text(value: ast.expr | None) -> str | None:
         constant = isinstance(value, ast.Constant) and isinstance(value.value, str)
         return value.value if constant else None
@@ -228,6 +243,7 @@ class Catalogue:
         }
 
     def add_block(self, block_id: str, tree: ast.Module) -> None:
+        """Register every definition of a block, with its owner."""
         count = 0
 
         def visit(node: ast.AST, owner: str | None) -> None:
@@ -278,6 +294,7 @@ class Catalogue:
         return list(getattr(loaded, "__all__", public))
 
     def member_call(self, path: str) -> Target:
+        """Classify a dotted path against the recognised libraries."""
         if path in OPAQUE_BUILTINS:
             return Target(CallKind.OPAQUE_CODE, path)
         if path.split(".")[0] not in self.libraries:
@@ -286,6 +303,7 @@ class Catalogue:
         return Target(kind, path)
 
     def method_call(self, name: str) -> set[Target]:
+        """A method name may be root-written, a library method or unknown."""
         found = {Target(CallKind.DEFINITION, item) for item in self.methods.get(name, ())}
         if name in self.library_methods:
             found.add(Target(CallKind.METHOD, name))

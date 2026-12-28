@@ -1,9 +1,7 @@
-"""Where the values of a proposal window came from (v3.3 §3.5 and §6.3).
-
-The blocks are read once more with the restricted evaluator. Every value keeps notes of the
-stored labels, second judgements and helper replies behind it, also when they only decided
-that it was stored. A value whose origin cannot be followed is noted as unknown. Recorded code
-is never executed and no function that returns a category is replayed.
+"""Where the values of a proposal window came from (v3.3 §3.5 and §6.3, Step 6).
+Blocks are evaluated again, noting the stored labels, second judgements and helper
+replies behind each value, also when they only decided that it was stored. Recorded
+code is never executed and no category function is replayed.
 """
 
 import ast
@@ -37,10 +35,14 @@ from .names import DefinitionKind
 from .program import Program
 from .versions import BlockFacts
 
+# Marks a harness call met during evaluation.
 HARNESS = "harness."
+# The only helper that is followed.
 HELPER = "llm_query"
 RECORDED_HELPER = "_llm_query"  # the method the observer wraps (observation.py:319)
+# These calls move items without combining them.
 PASS_ITEMS_ON = KEEP_ITEMS - {"all", "any", "bool", "len"}
+# Only equality tests can show agreement between two judgements.
 EQUALITY = (ast.Eq, ast.NotEq)
 
 
@@ -109,12 +111,14 @@ class Comparison:
     left: Any = field(repr=False)
     right: Any = field(repr=False)
     equal: bool | None = None  # None until a snapshot shows an outcome that was not derived
-    printed: bool = False
+    printed: bool = False  # the outcome was passed to print
     kept_in: set[str] = field(default_factory=set)  # lists that show the outcome by record
 
 
 @dataclass(frozen=True)
 class Outcome:
+    """A mark saying that a value holds the result of a comparison."""
+
     comparison: Comparison
 
 
@@ -132,12 +136,14 @@ class Pending(Unknown):
 
 
 def own_marks(value: Any) -> Marks:
+    """Marks on one value. An unmarked unknown has an unknown origin."""
     if isinstance(value, (Marked, Pending)):
         return value.marks
     return frozenset({UNKNOWN_ORIGIN}) if isinstance(value, Unknown) else NO_MARKS
 
 
 def marks_of(value: Any) -> Marks:
+    """All marks on a value and on its contents."""
     return NO_MARKS.union(*(own_marks(leaf) for leaf in leaves(value)))
 
 
@@ -383,6 +389,7 @@ class Tracer(Evaluator):
         return self.single(found, marks)
 
     def compare(self, node: ast.Compare, frame: Frame | None) -> Any:
+        """Evaluate a comparison and note it for Question C."""
         self.compared.add(node)
         left, marks = self.evaluate(node.left, frame), NO_MARKS
         single = len(node.ops) == 1 and isinstance(node.ops[0], EQUALITY)
@@ -406,6 +413,7 @@ class Tracer(Evaluator):
         return add_marks(found, marks)
 
     def noted(self, node: ast.Compare, left: Any, right: Any, equal: bool | None) -> Outcome:
+        """Keep each equality comparison with both sides."""
         found = Comparison(node, self.block_id, self.statement, left, right, equal)
         self.comparisons.append(found)
         return Outcome(found)
@@ -503,6 +511,7 @@ class Tracer(Evaluator):
         return add_marks(found, marks)
 
     def function(self, definition_id: str, arguments: list[Any], named: dict[str, Any]) -> Any:
+        """A classifier call is noted as a Judgement; its result stays unknown."""
         definition = self.catalogue.definitions[definition_id]
         found = super().function(definition_id, arguments, named)
         if definition.kind is not DefinitionKind.FUNCTION or not definition.returns_category:
@@ -554,6 +563,7 @@ class Tracer(Evaluator):
         return pieces(found, marks)
 
     def show(self, arguments: list[Any], named: dict[str, Any]) -> None:
+        """Note which comparison outcomes a print makes visible."""
         if "file" in named:
             raise Refused("print to a file")
         levels = [*map(own_marks, leaves(arguments)), *(self.control if self.by_record else ())]
@@ -668,6 +678,7 @@ class Provenance(Deriver):
         return found
 
     def compare_all(self, facts: BlockFacts, settled: set[str]) -> None:
+        """Compare with a snapshot. A name first seen there has unknown origin."""
         new = {name for name in facts.names_after or {} if name not in self.names}
         super().compare_all(facts, settled)
         for name in new & set(self.names):  # nothing that was read has bound it

@@ -1,8 +1,6 @@
 """Result versions, proven aliases and unresolved changes, tracked per object.
-
-A name points to one object when its binding is evidenced, or to several when it is not.
-A supported in-place change with evidenced execution gives a new revision to every proven
-alias. Any other change stays unresolved for every object it could reach.
+Steps 2 and 2a (P0 §2.5, v3.3 §3.5). A version is one evidenced assignment or supported
+change. Equal names or values never prove identity. Unresolved changes are recorded.
 """
 
 from collections.abc import Mapping
@@ -16,6 +14,7 @@ from .models import ResultVersion
 from .names import HARNESS_NAMES, CallKind
 from .program import Program
 
+# Each supported change applies to one container type only.
 ACCEPTS = {
     Operation.LIST_APPEND: {Container.LIST},
     Operation.GROUP_ADD: {Container.GROUPED_SETS},
@@ -25,48 +24,53 @@ ACCEPTS = {
 
 
 class BlockStatus(StrEnum):
-    COMPLETED = "COMPLETED"
-    FAILED = "FAILED"  # no statement is assumed to have run
-    INDETERMINATE = "INDETERMINATE"
+    """How a block ended."""
+
+    COMPLETED = "COMPLETED"  # Ran to the end.
+    FAILED = "FAILED"  # Raised; no statement is assumed to have run.
+    INDETERMINATE = "INDETERMINATE"  # Cannot tell whether it finished.
 
 
 class ChangeReason(StrEnum):
-    MUTATED_UNRESOLVED = "MUTATED_UNRESOLVED"
-    POSSIBLE_ALIAS = "POSSIBLE_ALIAS"
-    CALL_EFFECT_UNKNOWN = "CALL_EFFECT_UNKNOWN"
-    EXECUTION_UNKNOWN = "EXECUTION_UNKNOWN"
-    UNSUPPORTED_BINDING = "UNSUPPORTED_BINDING"
-    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"  # the producing statement is not in P0 §2.1
-    UNRESOLVED_CALL = "UNRESOLVED_CALL"  # an unresolved call takes part in the producer
-    CODE_UNAVAILABLE = "CODE_UNAVAILABLE"
-    OPAQUE_CODE = "OPAQUE_CODE"
-    CONTROL_UNRESOLVED = "CONTROL_UNRESOLVED"  # an input of a governing condition is unsettled
-    HELPER_UNRESOLVED = "HELPER_UNRESOLVED"  # a fact about a one-line helper is not established
-    NO_ROOT_PRODUCER = "NO_ROOT_PRODUCER"
+    """Why a version is not settled."""
+
+    MUTATED_UNRESOLVED = "MUTATED_UNRESOLVED"  # Changed in a way that is not followed.
+    POSSIBLE_ALIAS = "POSSIBLE_ALIAS"  # May be the same object as a changed one.
+    CALL_EFFECT_UNKNOWN = "CALL_EFFECT_UNKNOWN"  # A call may have changed it.
+    EXECUTION_UNKNOWN = "EXECUTION_UNKNOWN"  # Not shown whether the statement ran.
+    UNSUPPORTED_BINDING = "UNSUPPORTED_BINDING"  # Bound by an unsupported form.
+    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"  # The producing statement is not in P0 §2.1.
+    UNRESOLVED_CALL = "UNRESOLVED_CALL"  # An unresolved call takes part in the producer.
+    CODE_UNAVAILABLE = "CODE_UNAVAILABLE"  # Unreadable code may have changed it.
+    OPAQUE_CODE = "OPAQUE_CODE"  # exec, eval or similar may have changed it.
+    CONTROL_UNRESOLVED = "CONTROL_UNRESOLVED"  # An input of a governing condition is unsettled.
+    HELPER_UNRESOLVED = "HELPER_UNRESOLVED"  # A one-line helper fact is not established.
+    NO_ROOT_PRODUCER = "NO_ROOT_PRODUCER"  # No root statement is known to produce it.
 
 
 class VersionStatus(StrEnum):
-    NO_RECORDED_CHANGE = "NO_RECORDED_CHANGE"  # the producer is readable and still current
-    INDETERMINATE = "INDETERMINATE"
+    """Whether anything speaks against a version."""
+
+    NO_RECORDED_CHANGE = "NO_RECORDED_CHANGE"  # Readable producer, still current. Not proof.
+    INDETERMINATE = "INDETERMINATE"  # At least one reason stays open.
 
 
 @dataclass(frozen=True)
 class Version:
     """One evidenced assignment or supported in-place change.
-
-    Revision numbers follow source order and may skip. A skipped number is a change whose
-    execution is not evidenced, so identifiers stay the same when later evidence arrives.
+    Revision numbers follow source order and may skip an unevidenced change, so IDs stay
+    the same when later evidence arrives.
     """
 
     id: ResultVersion
     kind: SiteKind
     operation: Operation | None
     object_id: str  # proven aliases share it
-    order: tuple[int, int]
+    order: tuple[int, int]  # (block, source position)
     in_loop: bool  # one site, possibly many executions
-    reads: tuple[str, ...]
+    reads: tuple[str, ...]  # names its statement read
     unsupported: tuple[str, ...]
-    opaque: bool
+    opaque: bool  # an unresolved call takes part
     controls: tuple[str, ...]  # names read by the conditions that let this run
     control_calls: tuple[str, ...]  # definitions called by those conditions
     evidence_ids: tuple[str, ...]
@@ -86,6 +90,8 @@ class SkippedChange:
 
 @dataclass(frozen=True)
 class UnresolvedChange:
+    """A change that is not followed. It unsettles every object it could reach."""
+
     binding: str | None  # None when the changed object has no simple name
     reason: ChangeReason
     block_id: str
@@ -95,18 +101,21 @@ class UnresolvedChange:
 
 @dataclass(frozen=True)
 class Binding:
-    """Objects a name may point to, with reasons when that is not settled."""
+    """The objects behind a name: one if evidenced, several if not."""
 
     object_ids: tuple[str, ...]
     reasons: tuple[ChangeReason, ...] = ()
 
     @property
     def proven(self) -> bool:
+        """Exactly one object and no doubt."""
         return len(self.object_ids) == 1 and not self.reasons
 
 
 @dataclass(frozen=True)
 class Resolution:
+    """Current version of a name, with any reasons against trusting it."""
+
     status: VersionStatus
     version: Version | None
     reasons: tuple[ChangeReason, ...] = ()
@@ -135,6 +144,8 @@ class NameChange:
 
 @dataclass(frozen=True)
 class Edge:
+    """A possible sharing link between two objects."""
+
     left: str
     right: str
     sharing: Sharing  # HOLDS means left contains right
@@ -170,6 +181,7 @@ def reaches(edge: Edge, offset: int | None, down: bool) -> bool:
 
 
 def moved(edge: Edge, offset: int | None, down: bool) -> int | None:
+    """The offset from the changed object after following an edge, or None."""
     if offset is None or edge.sharing is Sharing.ANY:
         return None
     if edge.sharing is not Sharing.HOLDS:
@@ -196,6 +208,8 @@ def name_persists(name: str, names_after: Mapping[str, Any] | None) -> bool:
 
 
 class VersionTracker:
+    """Follows names, objects and versions through the root's blocks."""
+
     def __init__(self, run: str, program: Program):
         self.run, self.program = run, program
         self.versions: list[Version] = []
@@ -346,6 +360,7 @@ class VersionTracker:
             self.edges.setdefault(name, set()).add(edge)
 
     def relate(self, names: dict[str, Binding], new: str, links: tuple[Link, ...]) -> None:
+        """Add the sharing edges that a new binding creates."""
         for link in links:
             for other in self.linked(names, link):
                 if link.sharing is Sharing.PART:
@@ -382,6 +397,7 @@ class VersionTracker:
         self.changes.append(UnresolvedChange(None, reason, block.id, (block.ordinal, 0), ()))
 
     def add_block(self, scope: Scope, block: BlockFacts) -> None:
+        """Apply one block's sites in order, then settle what persists."""
         names = dict(self.repl)
         self.namespaces[block.id] = names
         # Numbering uses the text and earlier results only, so a later result cannot shift it.
@@ -437,6 +453,7 @@ class VersionTracker:
 
     @staticmethod
     def unsettled(old: Binding | None, new: Binding, reason: ChangeReason) -> Binding:
+        """Join old and new objects when it is unknown which one is bound."""
         old = old or Binding(())
         return Binding(
             tuple(dict.fromkeys((*old.object_ids, *new.object_ids))),
@@ -455,6 +472,7 @@ class VersionTracker:
         site: Site,
         ran: bool,
     ) -> None:
+        """Record a binding: a version if it ran, an open change if not."""
         order = (block.ordinal, site.at.order)
         if site.kind is SiteKind.OTHER:
             reason = ChangeReason.UNSUPPORTED_BINDING
@@ -467,6 +485,7 @@ class VersionTracker:
 
         revision = self.next_revision(site.name)
         self.numbers[order] = {site.name: revision}
+        # Only `y = x` proves that two names share one object.
         direct = (
             site.links[0]
             if site.kind is SiteKind.ASSIGN
@@ -562,7 +581,9 @@ class VersionTracker:
         ran: bool,
         skipped: bool,
     ) -> None:
+        """Record an in-place change; proven aliases get new revisions."""
         numbers = {}
+        # Numbers are reserved even if execution is unproven, so IDs never shift.
         if site.operation is not None and site.name is not None:
             group = groups.setdefault(site.name, site.name)
             aliases = sorted(name for name, value in groups.items() if value == group)
@@ -612,6 +633,7 @@ class VersionTracker:
             self.governed.append((site, object_id, inputs))
 
     def unsettled_input(self, block: BlockFacts, name: str, binding: Binding | None) -> bool:
+        """Whether a governing condition read a doubtful value."""
         if binding is None:
             if name not in (block.names_before or {}):
                 return True
@@ -674,6 +696,7 @@ class VersionTracker:
             )
 
     def apply_call(self, names: dict[str, Binding], block: BlockFacts, call: Call) -> None:
+        """Mark objects that a call may have changed."""
         order = (block.ordinal, call.at.order)
         if any(target.kind is CallKind.OPAQUE_CODE for target in call.targets):
             self.changes.append(
@@ -714,6 +737,7 @@ class VersionTracker:
         shown: set[int],
         ends: dict[int, int],
     ) -> None:
+        """Note calls to visible definitions and whether they ran."""
         for call in items:
             if not isinstance(call, Call):
                 continue

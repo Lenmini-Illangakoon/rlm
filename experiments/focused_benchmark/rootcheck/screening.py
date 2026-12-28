@@ -1,9 +1,7 @@
-"""Finds every place that could hold a check of a stored category (P0 §5.2, v3.3 §6.3).
-
-The absence of a recognised check shows nothing by itself. This screen reads all code of the
-window, supported or not, and lists each statement where a stored category meets something that
-could be a second judgement. Whatever provenance cannot settle there stays open. Comparing
-with a fixed category, counting, printing and viewing are observation only.
+"""Finds every place that could hold a check of a stored category (Step 6).
+P0 §5.2, v3.3 §6.3. Finding no recognised check shows nothing by itself, so all code in
+the window is screened, supported or not. Unsettled places keep a row open. Filters,
+counts and printing are observation only.
 """
 
 import ast
@@ -27,6 +25,7 @@ from .names import CallKind, Target, free_names
 from .versions import BlockFacts
 
 EQUALITY = (ast.Eq, ast.NotEq)
+# Set operators that can compare two collections.
 SET_OPERATORS = (ast.BitAnd, ast.BitXor, ast.Sub)
 COMPARING = {  # methods and library functions that can tell whether two values agree
     *("count", "difference", "difference_update", "endswith", "find", "findall", "finditer"),
@@ -34,6 +33,7 @@ COMPARING = {  # methods and library functions that can tell whether two values 
     *("issuperset", "match", "remove", "replace", "rfind", "search", "startswith", "subtract"),
     *("symmetric_difference", "symmetric_difference_update", "__contains__", "__eq__", "__ne__"),
 }
+# Calls that could be checking something that cannot be seen.
 UNKNOWN_CALLS = {
     CallKind.OPAQUE_CODE,
     CallKind.UNRECOGNISED_HARNESS,
@@ -49,16 +49,16 @@ Made = Callable[[ast.Call, str], bool | None]  # whether a call gives such a val
 class Meeting(StrEnum):
     """How a stored category is used. The first six could belong to a check."""
 
-    WITH_A_JUDGEMENT = "WITH_A_JUDGEMENT"
-    WITH_A_VALUE_FOR_THE_RECORD = "WITH_A_VALUE_FOR_THE_RECORD"  # typed or given
-    THROUGH_THE_SELECTION = "THROUGH_THE_SELECTION"  # records of one category, then its name
-    INSIDE_A_FUNCTION = "INSIDE_A_FUNCTION"
-    GIVEN_TO_UNKNOWN_CODE = "GIVEN_TO_UNKNOWN_CODE"
-    WITH_A_TEST_OF_THE_TEXT = "WITH_A_TEST_OF_THE_TEXT"
-    WITH_THE_ORIGINAL_PREDICATE = "WITH_THE_ORIGINAL_PREDICATE"
-    GIVEN_TO_A_HELPER = "GIVEN_TO_A_HELPER"
-    WITH_A_FIXED_VALUE = "WITH_A_FIXED_VALUE"  # a filter or a tally
-    WITH_OTHER_STORED_CATEGORIES = "WITH_OTHER_STORED_CATEGORIES"
+    WITH_A_JUDGEMENT = "WITH_A_JUDGEMENT"  # Compared with a second judgement or the text.
+    WITH_A_VALUE_FOR_THE_RECORD = "WITH_A_VALUE_FOR_THE_RECORD"  # Typed or given.
+    THROUGH_THE_SELECTION = "THROUGH_THE_SELECTION"  # Records of one category, then its name.
+    INSIDE_A_FUNCTION = "INSIDE_A_FUNCTION"  # Passed into a function that could compare.
+    GIVEN_TO_UNKNOWN_CODE = "GIVEN_TO_UNKNOWN_CODE"  # Passed to code that cannot be read.
+    WITH_A_TEST_OF_THE_TEXT = "WITH_A_TEST_OF_THE_TEXT"  # Decides together with a test of the text.
+    WITH_THE_ORIGINAL_PREDICATE = "WITH_THE_ORIGINAL_PREDICATE"  # Uses the classifier's test.
+    GIVEN_TO_A_HELPER = "GIVEN_TO_A_HELPER"  # Passed to a helper.
+    WITH_A_FIXED_VALUE = "WITH_A_FIXED_VALUE"  # A filter or a tally.
+    WITH_OTHER_STORED_CATEGORIES = "WITH_OTHER_STORED_CATEGORIES"  # Only stored labels compared.
 
 
 @dataclass(frozen=True)
@@ -161,6 +161,8 @@ class Carried(Spread):
 
 
 class Screen:
+    """Screens the window's code for uses of the stored category."""
+
     def __init__(self, behind: Slice, candidate_id: str, texts: frozenset[str]):
         self.behind, self.candidate_id, self.texts = behind, candidate_id, texts
         self.program, self.catalogue = behind.program, behind.program.catalogue
@@ -245,6 +247,7 @@ class Screen:
         return self.behind.lineage.observed(object_id, limit) if derived is None else derived
 
     def scan(self, value: object) -> Places:
+        """Where stored category texts appear inside a recorded value."""
         if isinstance(value, str):
             return whole_if([()] if words(value) in self.texts else ())
         if isinstance(value, Mapping):
@@ -263,6 +266,7 @@ class Screen:
     # What there is to read
 
     def find_leaves(self) -> Iterator[Leaf]:
+        """Each statement or header in the window, up to the capture."""
         for block in self.behind.ledger.block_facts:
             scope = self.program.blocks.get(block.id)
             if scope is None or block.id in self.behind.ledger.not_run:
@@ -319,6 +323,7 @@ class Screen:
     # Where a stored category meets something else
 
     def places(self) -> list[Place]:
+        """Every such use, in block and source order."""
         found: dict[tuple, Place] = {}
         for leaf in self.leaves:
             for kind, node in self.meetings(leaf):
@@ -330,6 +335,7 @@ class Screen:
         return self.behind.lineage.facts[block_id].ordinal
 
     def meetings(self, leaf: Leaf) -> Iterator[tuple[Meeting, ast.AST]]:
+        """Every way one statement uses a stored category."""
         nodes = [*self.expressions(leaf), *(test.node for test in leaf.at.conditions)]
         for node in nodes:
             for child, local in within(node, {}):
@@ -345,6 +351,7 @@ class Screen:
     def compared(
         self, leaf: Leaf, node: ast.Compare, local: Mapping[str, object]
     ) -> Iterator[tuple[Meeting, ast.AST]]:
+        """Classify a comparison that involves a stored category."""
         block_id, sides = leaf.block.id, [node.left, *node.comparators]
         for left, op, right in zip(sides, node.ops, sides[1:], strict=False):
             carried = [bool(self.labels.of(block_id, side)) for side in (left, right)]
@@ -483,6 +490,7 @@ class Screen:
     def tested_with_text(
         self, leaf: Leaf, nodes: Iterable[ast.expr]
     ) -> Iterator[tuple[Meeting, ast.AST]]:
+        """A category tested together with a test of the source text."""
         block_id = leaf.block.id
         conditions = [test.node for test in leaf.at.conditions]
         for node in nodes:

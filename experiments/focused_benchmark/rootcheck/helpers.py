@@ -1,8 +1,6 @@
 """Calls to one-line helpers that the root wrote (owner ruling of 2026-12-26 on P0 §2.1).
-
-A supported helper is replaced by its return expression with the arguments in place, as if it
-had been written at the call. The text is inspected and never executed. A helper is accepted
-for its form and its evidence, never for its name.
+Used from Step 3. A supported helper is read as its return expression with the
+arguments in place. Its text is inspected, never run. Its name earns no trust.
 """
 
 import ast
@@ -29,6 +27,7 @@ OUTSIDE_LIMITS = "OtherFunctionCall"  # root-written code that the ruling does n
 UNRESOLVED_HELPER = "HelperUnresolved"  # a fact the ruling needs is not established
 
 # Calls that change nothing and depend on nothing but their arguments.
+# Names with hidden inputs or effects are taken out.
 HIDDEN_INPUT_OR_EFFECT = {"dump", "id", "load", "now", "print", "today", "utcnow"}
 READ_ONLY_BUILTINS = {
     *(FRESH_RESULTS | SHALLOW_COPIES),
@@ -56,6 +55,7 @@ def has_supported_form(node: ast.AST) -> bool:
 
 
 def signature(node: ast.FunctionDef) -> inspect.Signature:
+    """The helper's parameters, used only to map the call's arguments."""
     arguments = node.args
     positional = [*arguments.posonlyargs, *arguments.args]
     missing: list[ast.expr | None] = [None] * (len(positional) - len(arguments.defaults))
@@ -112,6 +112,7 @@ def name_problem(name: str, catalogue: Catalogue, block_id: str) -> str | None:
 
 
 def is_read_only(target: Target) -> bool:
+    """Whether a call changes nothing and depends only on its inputs."""
     last = target.name.rsplit(".", 1)[-1]
     if target.kind is CallKind.BUILTIN:
         return target.name.removeprefix("builtins.") in READ_ONLY_BUILTINS

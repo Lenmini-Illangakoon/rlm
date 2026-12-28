@@ -1,6 +1,6 @@
-"""Read manifest-listed inputs only, after checking the path and the SHA-256 digest.
-
-Input identities, paths and digests stay here. The analyser receives parsed events.
+"""Reads manifest-listed inputs only, after path and SHA-256 checks (Step 1, P0 §1).
+Input identities, paths and digests stay here. The analyser receives parsed events,
+so it cannot pick up a score, a reference value or another run.
 """
 
 import hashlib
@@ -19,8 +19,8 @@ MANIFEST_PATH = Path(__file__).resolve().parent / "manifest.json"
 
 
 class InputKind(StrEnum):
-    RECORDED_TRACE = "recorded_trace"
-    TOKENIZER = "tokenizer"
+    RECORDED_TRACE = "recorded_trace"  # Event log of one recorded run.
+    TOKENIZER = "tokenizer"  # Cached tokenizer file.
 
 
 # The whole relative path must fit its kind, so no sibling file such as a score can be listed.
@@ -61,6 +61,8 @@ class MissingInputError(InputError):
 
 @dataclass(frozen=True)
 class ManifestEntry:
+    """One approved input with its expected digest."""
+
     id: str
     kind: InputKind
     path: str
@@ -68,6 +70,7 @@ class ManifestEntry:
 
 
 def parse_entry(value: Any) -> ManifestEntry:
+    """Validate one manifest entry, including where its path may point."""
     fields = set(ManifestEntry.__dataclass_fields__)
     if type(value) is not dict or set(value) != fields:
         raise ManifestError(f"each input needs exactly {sorted(fields)}")
@@ -84,6 +87,7 @@ def parse_entry(value: Any) -> ManifestEntry:
 
 
 def parse_manifest(raw: bytes) -> dict[str, ManifestEntry]:
+    """Read the manifest into entries by id; repeats are refused."""
     try:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=reject_duplicate_keys)
     except ValueError as exc:
@@ -99,23 +103,28 @@ def parse_manifest(raw: bytes) -> dict[str, ManifestEntry]:
 
 
 class TraceReader:
+    """Resolves, verifies and reads the inputs that the manifest lists."""
+
     def __init__(self, base_dir: Path = BENCHMARK_DIR, manifest_path: Path = MANIFEST_PATH):
         self.base_dir = base_dir.resolve(strict=True)
         self.entries = parse_manifest(manifest_path.read_bytes())
 
     def entry(self, input_id: str, kind: InputKind) -> ManifestEntry:
+        """The listed input with this id and kind; anything else is refused."""
         entry = self.entries.get(input_id)
         if entry is None or entry.kind is not kind:
             raise ManifestError(f"{input_id!r} is not a listed {kind}")
         return entry
 
     def resolve_path(self, entry: ManifestEntry) -> Path:
+        """The input's path, refused if it goes through a link or alias."""
         path = self.base_dir.joinpath(*entry.path.split("/"))
         # Any symlink, junction, short name or case variant makes the real path differ.
         if os.path.realpath(path) != str(path):
             raise UnsafePathError(f"{entry.id}: path passes through a link or alias")
         if not path.is_file():
             raise MissingInputError(f"{entry.id}: file not found")
+        # A hard link could give a protected file a permitted name.
         if path.stat().st_nlink != 1:
             raise UnsafePathError(f"{entry.id}: file has more than one hard link")
         return path

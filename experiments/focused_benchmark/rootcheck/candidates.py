@@ -1,7 +1,7 @@
-"""Classifier candidates, provisional result-risk rows and fallback attribution.
-
-Covers P0 §4 conditions 1, 2, 3 and 5. Later steps judge how a category is used and what it
-means. Rules follow structure and execution evidence, never a label or a name.
+"""Classifier candidates, provisional result-risk rows and fallback attribution (Step 3).
+Prepares Questions A and B: P0 §4 conditions 1, 2, 3 and 5, v3.3 §6.2. Attribution says
+which records came from a function's final default. It follows structure and execution
+evidence, never a label or a name.
 """
 
 import ast
@@ -35,43 +35,51 @@ PLAIN_DECORATORS = {"classmethod", "staticmethod"}  # they leave the returned va
 class CandidateReason(StrEnum):
     """Why a function does not qualify, or is not settled."""
 
-    NO_UNCONDITIONAL_DEFAULT = "NO_UNCONDITIONAL_DEFAULT"  # condition 1
-    OTHER_RETURN_NOT_A_CATEGORY = "OTHER_RETURN_NOT_A_CATEGORY"  # condition 2
-    FEWER_THAN_TWO_OTHER_CATEGORIES = "FEWER_THAN_TWO_OTHER_CATEGORIES"  # condition 2
-    DEFAULT_RETURNED_ELSEWHERE = "DEFAULT_RETURNED_ELSEWHERE"  # condition 3
-    NOT_A_PLAIN_FUNCTION = "NOT_A_PLAIN_FUNCTION"  # generator, coroutine or changed by a decorator
-    NOT_EXECUTED = "NOT_EXECUTED"  # nothing in the window calls it
-    EXECUTION_UNKNOWN = "EXECUTION_UNKNOWN"
+    NO_UNCONDITIONAL_DEFAULT = "NO_UNCONDITIONAL_DEFAULT"  # Condition 1: no final constant default.
+    OTHER_RETURN_NOT_A_CATEGORY = "OTHER_RETURN_NOT_A_CATEGORY"  # Condition 2: non-text return.
+    FEWER_THAN_TWO_OTHER_CATEGORIES = "FEWER_THAN_TWO_OTHER_CATEGORIES"  # Condition 2 fails.
+    DEFAULT_RETURNED_ELSEWHERE = "DEFAULT_RETURNED_ELSEWHERE"  # Condition 3: default not unique.
+    NOT_A_PLAIN_FUNCTION = "NOT_A_PLAIN_FUNCTION"  # Generator, coroutine or altered by decorator.
+    NOT_EXECUTED = "NOT_EXECUTED"  # Nothing in the window calls it.
+    EXECUTION_UNKNOWN = "EXECUTION_UNKNOWN"  # It may have run; not shown.
 
 
 class CandidateStatus(StrEnum):
-    QUALIFIES = "QUALIFIES"
-    REJECTED = "REJECTED"
-    UNCERTAIN = "UNCERTAIN"  # the structure fits but its execution is not shown
+    """Whether a function is a fallback classifier that ran."""
+
+    QUALIFIES = "QUALIFIES"  # Conditions 1 to 3 hold and it ran.
+    REJECTED = "REJECTED"  # A condition fails, or it never ran.
+    UNCERTAIN = "UNCERTAIN"  # The structure fits but execution is not shown.
 
 
 class CandidateSet(StrEnum):
-    FOUND = "FOUND"
-    EMPTY = "EMPTY"  # complete search, no candidate. Never "verified" (P0 §2.2)
-    INDETERMINATE = "INDETERMINATE"
+    """The outcome of the candidate search as a whole."""
+
+    FOUND = "FOUND"  # At least one candidate is not rejected.
+    EMPTY = "EMPTY"  # Complete search, none. Never "verified" (P0 §2.2).
+    INDETERMINATE = "INDETERMINATE"  # Incomplete search or nothing to rule out.
 
 
 class AttributionStatus(StrEnum):
-    ESTABLISHED = "ESTABLISHED"
-    INDETERMINATE = "INDETERMINATE"
+    """Whether stored results can be traced to their producer."""
+
+    ESTABLISHED = "ESTABLISHED"  # Stored items are traced to this producer.
+    INDETERMINATE = "INDETERMINATE"  # Producer, version or items are not settled.
 
 
 class AttributionReason(StrEnum):
-    PENDING_DERIVATION = "pending Step 4 derivation"  # P0 §2.4
-    DERIVATION_UNRESOLVED = "DERIVATION_UNRESOLVED"  # derivation ran and could not settle it
-    DERIVATION_DISAGREES = "DERIVATION_DISAGREES"  # a snapshot contradicts the derived value
-    UNSETTLED_VERSION = "UNSETTLED_VERSION"  # the result itself
-    UNSETTLED_INPUT = "UNSETTLED_INPUT"  # something it was built from
-    SEVERAL_PRODUCERS = "SEVERAL_PRODUCERS"
-    OUTPUT_NOT_STORED = "OUTPUT_NOT_STORED"  # used without a readable place in a stored item
-    VALUE_NOT_RETURNED = "VALUE_NOT_RETURNED"  # a stored value that the function cannot return
-    ALIGNMENT_LOSS = "ALIGNMENT_LOSS"  # P0 §2.3
-    ALIGNMENT_UNRESOLVED = "ALIGNMENT_UNRESOLVED"  # P0 §2.3
+    """Why attribution is not established."""
+
+    PENDING_DERIVATION = "pending Step 4 derivation"  # Value unobserved, not derived yet (P0 §2.4).
+    DERIVATION_UNRESOLVED = "DERIVATION_UNRESOLVED"  # Derivation ran and could not settle it.
+    DERIVATION_DISAGREES = "DERIVATION_DISAGREES"  # A snapshot contradicts the derived value.
+    UNSETTLED_VERSION = "UNSETTLED_VERSION"  # The result itself.
+    UNSETTLED_INPUT = "UNSETTLED_INPUT"  # Something it was built from.
+    SEVERAL_PRODUCERS = "SEVERAL_PRODUCERS"  # Items may come from another source.
+    OUTPUT_NOT_STORED = "OUTPUT_NOT_STORED"  # No readable place in a stored item.
+    VALUE_NOT_RETURNED = "VALUE_NOT_RETURNED"  # A stored value the function cannot return.
+    ALIGNMENT_LOSS = "ALIGNMENT_LOSS"  # Source records are missing (P0 §2.3).
+    ALIGNMENT_UNRESOLVED = "ALIGNMENT_UNRESOLVED"  # Records cannot be matched (P0 §2.3).
 
 
 ALIGNMENT_REASONS = {
@@ -91,10 +99,8 @@ class Candidate:
 
 @dataclass(frozen=True)
 class ResultRow:
-    """Provisional link between one result version and one candidate's fallback risk.
-
-    Attribution says which stored items came from the unconditional default. It says nothing
-    about relevance, correctness or verification.
+    """One result version linked to one candidate's fallback risk, before Questions A to D.
+    Attribution says nothing about relevance, correctness or verification.
     """
 
     candidate_id: str
@@ -103,7 +109,7 @@ class ResultRow:
     reasons: tuple[AttributionReason, ...]
     doubts: tuple[ChangeReason, ...]  # unsettled versions behind the reasons
     path: tuple[int | str, ...] | None  # place of the category inside a stored item
-    items: int | None
+    items: int | None  # number of stored items
     fallback_positions: tuple[int, ...] | None  # None unless attribution is established
     alignment: tuple[Alignment, ...]  # from the result back to its source
     read_by: tuple[tuple[str, int], ...]  # (block, source position) of each reader
@@ -113,17 +119,18 @@ class ResultRow:
 
 
 class SetAsideReason(StrEnum):
-    OVERWRITTEN_BEFORE_USE = "OVERWRITTEN_BEFORE_USE"
-    STALE = "STALE"  # an earlier attempt, replaced and not behind the answer
-    UNUSED = "UNUSED"  # nothing recorded reads or prints it
+    """Why a settled result is not a producer for this proposal."""
+
+    OVERWRITTEN_BEFORE_USE = "OVERWRITTEN_BEFORE_USE"  # Replaced before anything read it.
+    STALE = "STALE"  # An earlier attempt, not behind the answer.
+    UNUSED = "UNUSED"  # Nothing recorded reads or prints it.
 
 
 @dataclass(frozen=True)
 class SetAside:
-    """A settled result that is not a producer for the current proposal (P0 §2.5).
-
-    A result keeps its row when its attribution or version is uncertain (v3.3 §6.1 step 1), and
-    when it was printed, also by a block that then failed: a typed answer could copy it.
+    """A settled result that is not a producer for this proposal (P0 §2.5).
+    A row is kept if attribution is uncertain (v3.3 §6.1 step 1), or if the result was
+    printed, even by a failed block: a typed answer could copy it.
     """
 
     candidate_id: str
@@ -134,6 +141,8 @@ class SetAside:
 
 @dataclass(frozen=True)
 class Extraction:
+    """The candidate search and provisional rows for one proposal."""
+
     proposal_id: str
     search: Search
     candidates: tuple[Candidate, ...]
@@ -142,6 +151,7 @@ class Extraction:
 
     @property
     def candidate_set(self) -> CandidateSet:
+        """EMPTY needs a complete search; otherwise the set is unknown."""
         if any(item.status is not CandidateStatus.REJECTED for item in self.candidates):
             return CandidateSet.FOUND
         return CandidateSet.EMPTY if self.search.complete else CandidateSet.INDETERMINATE
@@ -185,6 +195,8 @@ def structure_problems(definition: Definition, node: ast.AST) -> list[CandidateR
 
 
 class Extractor:
+    """Finds candidates and follows their results within the frozen prefix."""
+
     def __init__(self, prefix: ProposalPrefix, deriver: Deriver | None = None):
         self.prefix, self.ledger, self.deriver = prefix, prefix.ledger, deriver
         self.lineage = Lineage(prefix.ledger)
@@ -208,6 +220,7 @@ class Extractor:
     # Candidates
 
     def candidates(self) -> tuple[Candidate, ...]:
+        """Judge each category-returning function on structure and execution."""
         found = []
         for definition in self.ledger.definitions:
             texts = [item.text for item in definition.returns if item.text is not None]
@@ -226,6 +239,7 @@ class Extractor:
         return tuple(found)
 
     def execution(self, definition_id: str) -> CandidateReason | None:
+        """None when a call is evidenced, else why execution is not shown."""
         if any(c.evidenced and c.definition_ids == (definition_id,) for c in self.ledger.calls):
             return None
         if definition_id in self.search.reachable_ids or not self.search.complete:
@@ -351,6 +365,7 @@ class CandidateResults:
         return not source.in_place and object_id.rpartition("#")[0] == source.site.name
 
     def follow(self, object_id: str) -> None:
+        """Decide whether one stored result gets rows or is set aside."""
         makers = self.lineage.by_object[object_id]
         own = [source for source in makers if source in self.outputs]
         if not any(source.in_place or self.creates(source, object_id) for source in own):
@@ -467,6 +482,7 @@ class CandidateResults:
         )
 
     def put_aside(self, object_id: str, reason: SetAsideReason | None) -> None:
+        """Set a result aside with a reason, or keep a row if none applies."""
         name = object_id.rpartition("#")[0]
         made = max(s.order for s in self.lineage.by_object[object_id] if s in self.outputs)
         later = [
@@ -496,6 +512,7 @@ class CandidateResults:
     # One row
 
     def row(self, object_id: str, readers: list[Reader]) -> ResultRow:
+        """Build one provisional row. Any doubt blocks attribution."""
         unread = self.unread(object_id)
         limit = min((reading.limit for _, reading in readers), default=unread.limit)
         makers = [
@@ -528,6 +545,7 @@ class CandidateResults:
         values = self.values(object_id, makers, limit, path, reasons)
         version = self.lineage.latest(object_id, limit)
         fallback = None
+        # Fallback positions are given only when nothing is in doubt.
         if not reasons and values is not None:
             fallback = tuple(i for i, value in enumerate(values) if value == self.default)
         evidence = {i for s in makers if s.version for i in s.version.evidence_ids}
@@ -642,6 +660,7 @@ class CandidateResults:
         added: list[Source],
         path: tuple[int | str, ...] | None,
     ) -> tuple[Alignment, Reading | None]:
+        """Check one loop, and give the list it went through."""
         unresolved = Alignment(AlignmentStatus.UNRESOLVED)
         targets = self.loop_targets(added[0])
         if len(added) != 1 or len({target.site.at.path for target in targets}) != 1:

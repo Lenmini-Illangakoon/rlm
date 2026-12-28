@@ -1,9 +1,7 @@
-"""Derive values the observer did not record, and check them against those it did (P0 §2.4).
-
-The root's blocks are read in order with the restricted evaluator, from visible values only.
-A statement that cannot be evaluated makes everything it could touch unknown. Each result is
-compared with the next snapshot that shows the same version. One disagreement makes that
-object, and all that was derived from it, unusable.
+"""Derives values the observer did not record, and checks them (P0 §2.4, Step 4a).
+Blocks are read in order from visible values only. What cannot be evaluated becomes
+unknown. Results are compared with later snapshots; one disagreement makes that object,
+and all derived from it, unusable.
 """
 
 import ast
@@ -34,18 +32,23 @@ from .models import ResultVersion
 from .names import CallKind
 from .versions import BlockFacts, BlockStatus, name_persists
 
+# The object behind `answer`, which holds the submitted content.
 SUBMISSION = "answer#0"
 
 
 class DerivationStatus(StrEnum):
-    DERIVED = "DERIVED"
-    INDETERMINATE = "INDETERMINATE"
+    """Whether a value could be derived."""
+
+    DERIVED = "DERIVED"  # The value was fully worked out.
+    INDETERMINATE = "INDETERMINATE"  # The value is not settled.
 
 
 class Comparison(StrEnum):
-    AGREES = "AGREES"
-    DISAGREES = "DISAGREES"
-    NO_VISIBLE_VALUE = "NO_VISIBLE_VALUE"
+    """A derived value checked against a snapshot."""
+
+    AGREES = "AGREES"  # A snapshot confirms the derived value.
+    DISAGREES = "DISAGREES"  # A snapshot shows another value.
+    NO_VISIBLE_VALUE = "NO_VISIBLE_VALUE"  # No snapshot value to compare with.
 
 
 @dataclass(frozen=True)
@@ -109,6 +112,8 @@ class Statement:
 
 
 class Deriver:
+    """Evaluates the supported statements of a prefix and keeps what objects held."""
+
     def __init__(self, prefix: ProposalPrefix):
         self.prefix, self.ledger = prefix, prefix.ledger
         self.program = prefix.ledger.program
@@ -132,6 +137,7 @@ class Deriver:
     # Reading the blocks
 
     def read_block(self, facts: BlockFacts) -> None:
+        """Evaluate one block, settle which names persist, then compare."""
         if facts.ordinal == 0:
             self.names.update({n: recorded(v) for n, v in (facts.names_before or {}).items()})
         if facts.id in self.ledger.not_run:
@@ -262,6 +268,7 @@ class Deriver:
     # Forgetting
 
     def forget_everything(self) -> None:
+        """Make every value unknown after code that could change anything."""
         self.evaluator.hidden = True
         for name in self.names:
             self.names[name] = Unknown()
@@ -485,6 +492,7 @@ class Deriver:
         return None if isinstance(found, Unknown) else found
 
     def changed_between(self, object_id: str, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Whether the object may have changed between two points."""
         items = (*self.ledger.versions, *self.ledger.skipped)
         return any(i.object_id == object_id and start < i.order < end for i in items) or any(
             start < change.order < end
@@ -495,6 +503,7 @@ class Deriver:
         )
 
     def loop(self, block_id: str, statement: int, name: str) -> LoopResult | None:
+        """Records stored and skipped by one loop, if it was evaluated."""
         return self.loops.get((block_id, statement, name))
 
     def version_of(self, point: Point) -> ResultVersion | None:

@@ -1,4 +1,6 @@
-"""Whether a step meant to give one output per source record did so (P0 §2.3)."""
+"""Whether a step meant to give one output per source record did so (P0 §2.3).
+Step 3: unexplained or unclear loss keeps fallback attribution INDETERMINATE.
+"""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -7,16 +9,18 @@ from typing import Any
 
 
 class AlignmentStatus(StrEnum):
-    ALIGNED = "ALIGNED"
+    ALIGNED = "ALIGNED"  # One output for every record.
     FILTER = "FILTER"  # an explicit condition drops records on purpose, so counts may differ
     LOSS = "LOSS"  # records are missing and nothing explains it
-    UNRESOLVED = "UNRESOLVED"
+    UNRESOLVED = "UNRESOLVED"  # Records cannot be matched.
     SKIPPED = "SKIPPED"  # exceptions dropped records, and each one is identified
     PENDING = "PENDING"  # needs a value the observer did not record (P0 §2.4)
 
 
 @dataclass(frozen=True)
 class Alignment:
+    """The outcome of one record-to-output check."""
+
     status: AlignmentStatus
     records: int | None = None
     outputs: int | None = None
@@ -36,11 +40,9 @@ def field_texts(item: Any) -> list[str]:
 
 
 def align_lines(lines: Sequence[str], items: Sequence[Any]) -> Alignment:
-    """Match parsed items to text lines in order, then explain every line left over.
-
-    Data rows share a template: the words found in every matched line. A leftover line with none
-    of them is a header or an instruction. One with all of them is a lost record. Anything in
-    between is unresolved.
+    """Match parsed items to text lines in order, then explain each leftover line.
+    Words found in every matched line form a template. A leftover with none of them is a
+    header, one with all of them is a lost record, and anything between is unresolved.
     """
     unresolved = Alignment(AlignmentStatus.UNRESOLVED, None, len(items))
     matched: list[int] = []

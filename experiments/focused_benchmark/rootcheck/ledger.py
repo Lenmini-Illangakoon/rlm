@@ -1,6 +1,5 @@
-"""Evidence ledger: ordered events, root turns and blocks, proposals and result versions.
-
-`Event.raw` is the recorded evidence. Every other value in this module is derived from it.
+"""Evidence ledger: ordered events, root turns, blocks, proposals and result versions.
+Steps 2 and 2a (P0 §2, v3.3 §3). `Event.raw` is recorded evidence; all else is derived.
 A missing or unclear fact becomes a gap or an unresolved change. Nothing is filled in.
 """
 
@@ -39,10 +38,12 @@ OBSERVED_FIRST_TURN = 1  # observation.py:241, `logger.iteration_count + 1`
 # local_repl.py:592 appends this after any exception inside a block.
 EXCEPTION_TEXT = re.compile(r"\n[^\W\d]\w*: ")
 COMPILE_ERROR = re.compile(r"\n(?:SyntaxError|IndentationError|TabError): ")
+# Code with these words may write exception-like text to stderr itself.
 STDERR_WRITERS = ("stderr", "traceback", "logging", "warn")
 # Root events that show the run went on after a block, so its result should have been recorded.
 RUN_CONTINUES = {"python_start", "iteration_selection", "actual_return", "node_failure"}
 
+# Fields each event kind needs; a missing one is recorded as a gap.
 REQUIRED_FIELDS = {
     "node_start": ("depth", "parent_node"),
     "python_start": ("code", "phase"),
@@ -62,38 +63,46 @@ class LedgerError(ValueError):
 
 
 class Scope(StrEnum):
-    ROOT = "ROOT"
-    CHILD = "CHILD"
-    OUTSIDE = "OUTSIDE"  # recorded outside any RLM node
-    HOST = "HOST"  # harness event with no node and no order relative to the run
-    UNKNOWN = "UNKNOWN"
+    """Where an event was recorded. Only ROOT events are analysed."""
+
+    ROOT = "ROOT"  # The root run.
+    CHILD = "CHILD"  # A recursive child run.
+    OUTSIDE = "OUTSIDE"  # Recorded outside any RLM node.
+    HOST = "HOST"  # Harness event with no node or run order.
+    UNKNOWN = "UNKNOWN"  # Its node cannot be identified.
 
 
 class NonProposalKind(StrEnum):
-    PLAIN_TEXT = "PLAIN_TEXT"
-    DEFAULT_ANSWER = "DEFAULT_ANSWER"
-    UNSELECTED_CANDIDATE = "UNSELECTED_CANDIDATE"  # the turn never reached native selection
-    MISSING = "MISSING"  # the run holds no explicit proposal
+    """Answers that are not proposals, so they can never be held (P0 §2.7)."""
+
+    PLAIN_TEXT = "PLAIN_TEXT"  # A reply with text and no code.
+    DEFAULT_ANSWER = "DEFAULT_ANSWER"  # A native fallback answer.
+    UNSELECTED_CANDIDATE = "UNSELECTED_CANDIDATE"  # The turn never reached native selection.
+    MISSING = "MISSING"  # The run holds no explicit proposal.
 
 
 class GapCode(StrEnum):
-    HOST_EVENTS_UNORDERED = "HOST_EVENTS_UNORDERED"
-    MISSING_FIELD = "MISSING_FIELD"
-    MISSING_EVENTS = "MISSING_EVENTS"
-    UNKNOWN_NODE = "UNKNOWN_NODE"
-    NO_SINGLE_ROOT = "NO_SINGLE_ROOT"
-    MISSING_RESULT = "MISSING_RESULT"
-    CODE_UNAVAILABLE = "CODE_UNAVAILABLE"
-    BLOCK_COUNT_MISMATCH = "BLOCK_COUNT_MISMATCH"
-    TURN_NUMBER_MISMATCH = "TURN_NUMBER_MISMATCH"
-    CANDIDATE_UNCERTAIN = "CANDIDATE_UNCERTAIN"
-    CAPTURE_UNMATCHED = "CAPTURE_UNMATCHED"
-    CAPTURE_POSITION_UNKNOWN = "CAPTURE_POSITION_UNKNOWN"
-    SELECTION_MISMATCH = "SELECTION_MISMATCH"
+    """Missing or inconsistent evidence that later stages must not read past."""
+
+    HOST_EVENTS_UNORDERED = "HOST_EVENTS_UNORDERED"  # Host events cannot be ordered in the run.
+    MISSING_FIELD = "MISSING_FIELD"  # An expected event field is absent.
+    MISSING_EVENTS = "MISSING_EVENTS"  # Sequence numbers skip.
+    UNKNOWN_NODE = "UNKNOWN_NODE"  # An event or parent node is not recorded.
+    NO_SINGLE_ROOT = "NO_SINGLE_ROOT"  # The root run cannot be identified.
+    MISSING_RESULT = "MISSING_RESULT"  # The run went on without the block's result.
+    CODE_UNAVAILABLE = "CODE_UNAVAILABLE"  # Block code cannot be read.
+    BLOCK_COUNT_MISMATCH = "BLOCK_COUNT_MISMATCH"  # The turn reports another number of blocks.
+    TURN_NUMBER_MISMATCH = "TURN_NUMBER_MISMATCH"  # The recorded turn number differs.
+    CANDIDATE_UNCERTAIN = "CANDIDATE_UNCERTAIN"  # A block's answer is not recorded.
+    CAPTURE_UNMATCHED = "CAPTURE_UNMATCHED"  # Block answer differs from its last capture.
+    CAPTURE_POSITION_UNKNOWN = "CAPTURE_POSITION_UNKNOWN"  # Capture has no place in the code.
+    SELECTION_MISMATCH = "SELECTION_MISMATCH"  # Native choice differs from the mirrored one.
 
 
 @dataclass(frozen=True)
 class Gap:
+    """One recorded problem with the evidence."""
+
     code: GapCode
     event_id: str | None = None
     detail: str = ""
@@ -101,14 +110,16 @@ class Gap:
 
 @dataclass(frozen=True)
 class Event:
+    """One recorded event with the facts about its node."""
+
     id: str
-    seq: int
+    seq: int  # recorded order
     kind: str
     scope: Scope
     node: str | None
     parent: str | None
     depth: int | None
-    action: str | None
+    action: str | None  # id of the enclosing action
     raw: Mapping[str, Any]
 
 
@@ -124,6 +135,8 @@ class Node:
 
 @dataclass(frozen=True)
 class HelperCall:
+    """A root helper call and any child run it started."""
+
     start_id: str
     return_id: str | None
     block_id: str | None
@@ -135,19 +148,23 @@ class HelperCall:
 
 @dataclass(frozen=True)
 class Block:
+    """One executed root code block."""
+
     id: str
     turn: int
     index: int
     status: BlockStatus
     result_id: str | None
     write_ids: tuple[str, ...]
-    capture_ids: tuple[str, ...]
+    capture_ids: tuple[str, ...]  # successful ready captures
     helper_ids: tuple[str, ...]
     final_answer: str | None
 
 
 @dataclass(frozen=True)
 class Turn:
+    """One root turn and its blocks."""
+
     number: int
     native_index: int
     block_ids: tuple[str, ...]
@@ -166,6 +183,8 @@ class Candidate:
 
 @dataclass(frozen=True)
 class Proposal:
+    """An explicit answer that native selection would return (P0 §2.7)."""
+
     id: str
     turn: int
     candidate: Candidate
@@ -173,6 +192,8 @@ class Proposal:
 
 @dataclass(frozen=True)
 class NonProposal:
+    """An answer or ending that is not a proposal."""
+
     kind: NonProposalKind
     turn: int | None
     event_id: str | None
@@ -180,6 +201,8 @@ class NonProposal:
 
 @dataclass(frozen=True)
 class Ledger:
+    """Everything read from one run's events, up to where the events were cut."""
+
     run: str
     root: str | None
     events: tuple[Event, ...]
@@ -191,10 +214,10 @@ class Ledger:
     helper_calls: tuple[HelperCall, ...]
     proposals: tuple[Proposal, ...]
     non_proposals: tuple[NonProposal, ...]
-    versions: tuple[Version, ...]
-    changes: tuple[UnresolvedChange, ...]
-    skipped: tuple[SkippedChange, ...]
-    calls: tuple[CallRecord, ...]
+    versions: tuple[Version, ...]  # evidenced result revisions
+    changes: tuple[UnresolvedChange, ...]  # possible changes that are not settled
+    skipped: tuple[SkippedChange, ...]  # conditional appends shown not to run
+    calls: tuple[CallRecord, ...]  # root calls to visible definitions
     definitions: tuple[Definition, ...]
     not_run: tuple[str, ...]  # blocks the REPL could not compile
     gaps: tuple[Gap, ...]
@@ -278,6 +301,7 @@ class ProposalPrefix:
 
 
 def freeze(value: Any) -> Any:
+    """A read-only copy, so that evidence cannot be changed later."""
     if isinstance(value, Mapping):
         return MappingProxyType({key: freeze(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
@@ -326,6 +350,7 @@ def ordered_events(rows: Iterable[Mapping[str, Any]]) -> tuple[list[Event], list
 def block_status(
     code: str | None, result: Event | None, raised: bool, new_names: set[str]
 ) -> BlockStatus:
+    """Whether a block completed, failed or cannot be told (local_repl.py:576-603)."""
     if raised:
         return BlockStatus.FAILED
     if result is None or type(result.raw.get("stderr")) is not str:
@@ -341,6 +366,8 @@ def block_status(
 
 
 class LedgerBuilder:
+    """Builds a ledger in order: fields, nodes, turns, proposals, then code."""
+
     def __init__(self, rows: Iterable[Mapping[str, Any]], policy: Policy):
         self.events, self.host_events, self.run = ordered_events(rows)
         self.gaps: list[Gap] = []
@@ -396,6 +423,7 @@ class LedgerBuilder:
         )
 
     def check_fields(self) -> None:
+        """Record gaps for missing events and fields."""
         if self.host_events:
             self.gap(
                 GapCode.HOST_EVENTS_UNORDERED,
@@ -412,6 +440,7 @@ class LedgerBuilder:
                     self.gap(GapCode.MISSING_FIELD, event.id, name)
 
     def identify_nodes(self) -> None:
+        """Find the root node and link child nodes to their dispatch."""
         for event in self.events:
             if event.kind == "node_start":
                 dispatch = self.by_id.get(event.action or "")
@@ -587,6 +616,7 @@ class LedgerBuilder:
         return None
 
     def read_proposals(self) -> tuple[Proposal, ...]:
+        """Turns that reached native selection with an explicit answer."""
         proposals = []
         for turn in self.turns:
             if turn.selection_id is None:
@@ -610,6 +640,7 @@ class LedgerBuilder:
         return tuple(proposals)
 
     def read_helpers(self) -> tuple[HelperCall, ...]:
+        """Root helper calls, with dispatches and confirmed child runs."""
         calls = []
         for start in self.events:
             if start.kind != "helper_start" or start.scope is not Scope.ROOT:
@@ -746,6 +777,7 @@ def proposal_prefix(ledger: Ledger, proposal: Proposal) -> ProposalPrefix | None
     capture_id = proposal.candidate.capture_id
     if capture_id is None:
         return None
+    # A later event cannot change an earlier proposal.
     cutoff = ledger.event(capture_id).seq
     rows = [{"source": "worker", "event": e.raw} for e in ledger.events if e.seq <= cutoff]
     prefix = build_ledger(rows, ledger.policy)

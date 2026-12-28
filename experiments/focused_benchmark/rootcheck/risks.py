@@ -1,7 +1,6 @@
-"""Question B: does the result carry the fallback risk? (P0 §4, v3.3 §6.2)
-
-All six conditions of P0 §4 must hold. A row is assessed only when Question A is `YES`. Every
-other row keeps its place with the stage recorded as not evaluated.
+"""Question B: does the result carry the fallback risk? (P0 §4, v3.3 §6.2, Step 5)
+All six conditions must hold. Only a row whose Question A is YES is assessed; every
+other row keeps its place as NOT_EVALUATED. YES is a reason to check, not an error.
 """
 
 import ast
@@ -23,35 +22,38 @@ from .models import RelevanceState, ResultVersion, RiskState, Share
 from .specification import Role, Specification, mentions, read_specification
 from .usage import CategoryUse, category_use
 
+# A different unit from the members counted in Question A.
 UNIT = "classifications stored in the attributed result"
 
 
 class Condition(StrEnum):
     """The six conditions, in the order of P0 §4."""
 
-    UNCONDITIONAL_DEFAULT = "1_UNCONDITIONAL_DEFAULT"
-    OTHER_CATEGORIES = "2_OTHER_CATEGORIES"
-    DEFAULT_NOWHERE_ELSE = "3_DEFAULT_NOWHERE_ELSE"
-    CATEGORY_USE = "4_CATEGORY_USE"
-    ATTRIBUTION = "5_ATTRIBUTION"
-    SUBSTANTIVE_CATEGORY = "6_SUBSTANTIVE_CATEGORY"
+    UNCONDITIONAL_DEFAULT = "1_UNCONDITIONAL_DEFAULT"  # Ends with a constant default.
+    OTHER_CATEGORIES = "2_OTHER_CATEGORIES"  # Two or more other categories.
+    DEFAULT_NOWHERE_ELSE = "3_DEFAULT_NOWHERE_ELSE"  # No other return gives it.
+    CATEGORY_USE = "4_CATEGORY_USE"  # The category decides later logic.
+    ATTRIBUTION = "5_ATTRIBUTION"  # Stored items came from this function.
+    SUBSTANTIVE_CATEGORY = "6_SUBSTANTIVE_CATEGORY"  # A real category of the task.
 
 
 class ConditionState(StrEnum):
-    ESTABLISHED = "ESTABLISHED"
-    DISPROVEN = "DISPROVEN"
-    INDETERMINATE = "INDETERMINATE"
-    NOT_EVALUATED = "NOT_EVALUATED"
+    ESTABLISHED = "ESTABLISHED"  # The evidence shows it holds.
+    DISPROVEN = "DISPROVEN"  # The evidence shows it does not hold.
+    INDETERMINATE = "INDETERMINATE"  # Neither is shown.
+    NOT_EVALUATED = "NOT_EVALUATED"  # Question A stopped the row.
 
 
 class UseReason(StrEnum):
     NO_CATEGORY_TEST = "NO_CATEGORY_TEST"  # it is only stored, printed, counted or displayed
-    USE_NOT_SETTLED = "USE_NOT_SETTLED"
+    USE_NOT_SETTLED = "USE_NOT_SETTLED"  # A use is neither shown nor excluded.
     NOT_USED_IN_DECISIONS = "NOT_USED_IN_DECISIONS"  # condition 6 also needs condition 4
 
 
 @dataclass(frozen=True)
 class Finding:
+    """The state of one condition, with reasons and evidence."""
+
     state: ConditionState
     reasons: tuple[str, ...] = ()  # of condition 6 also when it holds: what shows the role
     evidence_ids: tuple[str, ...] = ()
@@ -83,6 +85,8 @@ class RiskRow:
 
 @dataclass(frozen=True)
 class Risks:
+    """Question B for one proposal."""
+
     proposal_id: str
     rows: tuple[RiskRow, ...]
     state: RiskState | None  # NOT_EVALUATED when there is no row, otherwise per row
@@ -96,6 +100,7 @@ def judge(states: Mapping[Condition, ConditionState], complete: bool) -> RiskSta
         raise ValueError("Question B needs all six conditions")
     if found == {ConditionState.ESTABLISHED}:
         return RiskState.YES
+    # Absence needs a disproven condition and a complete search.
     absent = ConditionState.DISPROVEN in found and complete
     return RiskState.NO if absent else RiskState.INDETERMINATE
 
@@ -122,6 +127,7 @@ def attribution(row: ResultRow, status: CandidateStatus) -> Finding:
 
 
 def use(found: CategoryUse) -> Finding:
+    """Condition 4, from what the category-use trace found."""
     if found.established:
         return Finding(ConditionState.ESTABLISHED, (), found.evidence_ids)
     if found.possible:
@@ -147,6 +153,8 @@ def substantive(
 
 
 class RiskAssessor:
+    """Judges the six conditions for each row."""
+
     def __init__(self, prefix: ProposalPrefix, extraction: Extraction, deriver: Deriver):
         self.ledger, self.extraction = prefix.ledger, extraction
         self.behind = Slice(prefix, deriver)
@@ -168,6 +176,7 @@ class RiskAssessor:
         return False
 
     def assess(self, row: ResultRow, relevance: RelevanceRow) -> RiskRow:
+        """Judge all six conditions for one row, if its Question A is YES."""
         fallback = None
         if row.fallback_positions is not None and row.items is not None:
             fallback = Share(len(row.fallback_positions), row.items, UNIT)

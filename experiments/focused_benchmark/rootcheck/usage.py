@@ -1,7 +1,6 @@
-"""Whether a stored category is used as a category on the way to the answer (P0 §4 condition 4).
-
-A category is used when a comparison or membership test reads its text and the outcome of that
-test decides the submitted content. Storing, printing, counting or displaying it is no use.
+"""Whether a stored category is used as a category on the way to the answer (Step 5).
+P0 §4 condition 4. A comparison or membership test must read its text, and the outcome
+must decide the submitted content. Storing, printing, counting or display is no use.
 """
 
 import ast
@@ -26,10 +25,14 @@ from .flow import (
 from .lineage import InputKind, Source
 from .names import Catalogue
 
+# Only these tests clearly read the category's text.
 TESTS = (ast.Eq, ast.NotEq, ast.In, ast.NotIn)
 MEMBERSHIP = (ast.In, ast.NotIn)
+# The text survives these calls.
 KEEP_ITEMS = COPIES | {"builtins.frozenset", "builtins.set", "builtins.sorted"}
+# These turn categories into a number or truth value.
 REDUCING = {f"builtins.{name}" for name in ("all", "any", "bool", "int", "sum")}
+# Text methods whose result still holds the category.
 KEEP_TEXT = {"capitalize", "casefold", "join", "lower", "lstrip", "rstrip", "strip", "upper"}
 KEEPING_FORMS = (ast.Attribute, ast.FormattedValue, ast.NamedExpr, ast.Set, ast.Starred)
 Lookup = Callable[[str], Places]
@@ -37,6 +40,8 @@ Lookup = Callable[[str], Places]
 
 @dataclass
 class Uses:
+    """Uses found while following the category's text."""
+
     tests: set[ast.expr] = field(default_factory=set)  # comparisons that read the text
     unclear: set[ast.expr] = field(default_factory=set)  # it decides in an unreadable way
     unread: set[tuple[Source, int]] = field(default_factory=set)  # parts without an expression
@@ -44,6 +49,8 @@ class Uses:
 
 @dataclass(frozen=True)
 class CategoryUse:
+    """The result of condition 4 for one row."""
+
     established: bool
     possible: bool  # when not established, whether some use cannot be excluded
     positions: tuple[tuple[int, int], ...]  # (block, source position) of the deciding statements
@@ -56,7 +63,7 @@ def shows_nothing(node: ast.expr) -> bool:
 
 
 class TextFlow(Flow):
-    """Where a value still holds the category's own text, noting each use on the way."""
+    """Follows category text through expressions and notes tests that read it."""
 
     def __init__(self, catalogue: Catalogue, scope: Scope, uses: Uses):
         super().__init__(catalogue, scope)
@@ -92,6 +99,7 @@ class TextFlow(Flow):
             self.uses.unclear.add(node)
 
     def compare(self, node: ast.Compare, lookup: Lookup) -> None:
+        """A test that reads category text is a use; other comparisons are unclear."""
         operands = [node.left, *node.comparators]
         for left, operator, right in zip(operands, node.ops, operands[1:], strict=False):
             first, second = self.places(left, lookup), self.places(right, lookup)
@@ -145,7 +153,7 @@ class TextFlow(Flow):
 
 
 class Text(Spread):
-    """Follows the category's text through data only, and collects its uses."""
+    """Traces the category's text along the dependency path."""
 
     def __init__(self, behind: Slice, row: ResultRow, settled_only: bool):
         self.uses = Uses()
@@ -159,6 +167,7 @@ class Text(Spread):
         return self.text_flows[block_id]
 
     def passed(self, source: Source, index: int, part: Part, only: str | None) -> Places:
+        """Treat a category that only controls or keys a value as unclear."""
         found = super().passed(source, index, part, only)
         if part.node is None:
             if found:
@@ -173,7 +182,7 @@ class Text(Spread):
 
 
 class DecisionFlow(Flow):
-    """Where a value depends on the outcome of one of the given expressions."""
+    """Follows which values the category's tests decide."""
 
     def __init__(self, catalogue: Catalogue, scope: Scope, deciding: set[ast.expr]):
         super().__init__(catalogue, scope)
@@ -184,7 +193,7 @@ class DecisionFlow(Flow):
 
 
 class Decisions(Spread):
-    """Follows what the uses of a category decide."""
+    """Traces whether those decisions reach the submitted content."""
 
     def __init__(self, behind: Slice, row: ResultRow, settled_only: bool, uses: Uses):
         self.unread = uses.unread
@@ -217,6 +226,7 @@ class Decisions(Spread):
 
 def category_use(behind: Slice, row: ResultRow) -> CategoryUse:
     """P0 §4 condition 4 for the attributed revision of one result."""
+    # Settled evidence can establish a use; then ask what stays possible.
     settled = Text(behind, row, settled_only=True)
     tests = Uses(tests=settled.uses.tests)
     decided = Decisions(behind, row, settled_only=True, uses=tests)

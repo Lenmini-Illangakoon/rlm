@@ -1,8 +1,7 @@
-"""Question A: does the submitted answer depend on an attributed result? (P0 §3, v3.3 §6.1)
-
-The category of one result version is followed through reaching definitions, data and
-conditions to the submitted content. Every edge needs one settled producing version and a
-shown execution. Equal values, possible reuse and fallback counts never create an edge.
+"""Question A: does the submitted answer depend on an attributed result? (Step 4b)
+P0 §3, v3.3 §6.1. A category is followed through data and conditions to the content.
+Every edge needs one settled version and a shown execution. Equal values, possible
+reuse and fallback counts never create an edge.
 """
 
 import ast
@@ -30,6 +29,7 @@ from .names import OPAQUE, VALUE, CallKind, free_names
 from .reuse import is_typed
 from .versions import Binding, BlockFacts, ChangeReason, Version, resolve_binding
 
+# Changes that add a value under a key of a grouping.
 GROUPINGS = (Operation.GROUP_ADD, Operation.GROUP_APPEND)
 # What the ledger alone could not read. An evaluated statement settles it.
 SETTLED_BY_EVALUATION = {
@@ -40,26 +40,30 @@ SETTLED_BY_EVALUATION = {
 
 
 class PathStatus(StrEnum):
-    SUPPORTED = "SUPPORTED"
-    ABSENT = "ABSENT"  # shown by a complete search
-    UNRESOLVED = "UNRESOLVED"
+    """Whether a dependency path reaches the submitted content."""
+
+    SUPPORTED = "SUPPORTED"  # An evidenced path reaches the content.
+    ABSENT = "ABSENT"  # Shown by a complete search.
+    UNRESOLVED = "UNRESOLVED"  # A path can be neither shown nor excluded.
 
 
 class RelevanceReason(StrEnum):
+    """Why Question A has its state."""
+
     # No row to assess
-    EMPTY_CANDIDATE_SET = "EMPTY_CANDIDATE_SET"
-    SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # P0 §2.2
-    NO_CURRENT_RESULT = "NO_CURRENT_RESULT"  # Step 3 set aside every result, each one settled
+    EMPTY_CANDIDATE_SET = "EMPTY_CANDIDATE_SET"  # A complete search found no candidate.
+    SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # A classifier could be hidden (P0 §2.2).
+    NO_CURRENT_RESULT = "NO_CURRENT_RESULT"  # Every result was settled and set aside.
     # The path
-    VERSION_NOT_EVIDENCED = "VERSION_NOT_EVIDENCED"
-    SUBMISSION_UNRESOLVED = "SUBMISSION_UNRESOLVED"
-    DEFINITION_UNRESOLVED = "DEFINITION_UNRESOLVED"  # what a statement read is not settled
-    SHOWN_BEFORE_TYPED_ANSWER = "SHOWN_BEFORE_TYPED_ANSWER"  # P0 §2.6, a copy is not excluded
+    VERSION_NOT_EVIDENCED = "VERSION_NOT_EVIDENCED"  # The row has no evidenced version.
+    SUBMISSION_UNRESOLVED = "SUBMISSION_UNRESOLVED"  # The content write is not settled.
+    DEFINITION_UNRESOLVED = "DEFINITION_UNRESOLVED"  # What a statement read is not settled.
+    SHOWN_BEFORE_TYPED_ANSWER = "SHOWN_BEFORE_TYPED_ANSWER"  # A copy is not excluded (P0 §2.6).
     # The exposure
-    NO_COMPARABLE_UNIT = "NO_COMPARABLE_UNIT"  # v3.3 §6.1 step 5
-    ATTRIBUTION_UNRESOLVED = "ATTRIBUTION_UNRESOLVED"
-    EXPOSURE_UNRESOLVED = "EXPOSURE_UNRESOLVED"
-    NO_MEMBERS = "NO_MEMBERS"  # U is 0
+    NO_COMPARABLE_UNIT = "NO_COMPARABLE_UNIT"  # Path only, no unit (v3.3 §6.1 step 5).
+    ATTRIBUTION_UNRESOLVED = "ATTRIBUTION_UNRESOLVED"  # Fallback records are not established.
+    EXPOSURE_UNRESOLVED = "EXPOSURE_UNRESOLVED"  # The counts cannot be settled.
+    NO_MEMBERS = "NO_MEMBERS"  # U is 0.
 
 
 class Basis(StrEnum):
@@ -102,6 +106,8 @@ class RelevanceRow:
 
 @dataclass(frozen=True)
 class Relevance:
+    """Question A for one proposal."""
+
     proposal_id: str
     rows: tuple[RelevanceRow, ...]
     state: RelevanceState | None  # NOT_EVALUATED when there is no row, otherwise per row
@@ -157,6 +163,8 @@ class Part:
 
 @dataclass(frozen=True)
 class Stored:
+    """The value a supported statement stores, and where it lands."""
+
     value: ast.expr
     key: ast.expr | None  # of a grouping
     place: Callable[[Places], Places]
@@ -244,6 +252,7 @@ class Slice:
         return self.program.catalogue.lookup(name, scope.env) <= VALUE | OPAQUE
 
     def read(self, point: Point, name: str, inside: str | None = None) -> Read:
+        """What a name stood for at a point, kept for reuse."""
         key = (point.block.id, point.order, point.path, name, inside)
         if key not in self.known_reads:
             local = None if inside not in (None, point.block.id) else self.same_loop(point, name)
@@ -329,6 +338,7 @@ class Slice:
         doubts: Iterable[str],
         not_taken: tuple[Source, ...],
     ) -> Read:
+        """Describe one reading; several or no objects leave it in doubt."""
         found = {str(item) for item in doubts}
         for object_id in objects:
             found |= self.doubts(name, object_id, limit)
@@ -410,6 +420,7 @@ class Slice:
     def controls(
         self, block: BlockFacts, at: Position, place: Callable[[Places], Places]
     ) -> Iterator[Part]:
+        """What decided whether the statement ran: tests, skips and helper globals."""
         for test in at.conditions:
             point = Point(block, test.order, test.path, at.statement, at.in_loop)
             yield self.part(test.node, InputKind.CONTROL, point, place)
@@ -496,6 +507,7 @@ class Slice:
         )
 
     def basis(self, object_id: str, limit: tuple[int, int]) -> Basis:
+        """Which evidence supports the version that an edge reads."""
         makers = [source for source in self.makers(object_id, limit) if not source.in_place]
         shown = self.lineage.observed(object_id, limit)
         if any(source.site.at.in_loop for source in makers) or isinstance(shown, Mapping):
@@ -550,6 +562,7 @@ class Spread:
         self.values = {}
 
     def starting_places(self, row: ResultRow) -> Places:
+        """Where the attributed version holds the category."""
         if row.path is None:  # only a possible place
             return NOWHERE if self.settled_only else WHOLE
         order = self.origin.order
@@ -579,8 +592,10 @@ class Spread:
         return self.values[read]
 
     def find_value(self, read: Read) -> Places:
+        """Where the category sits in the value that was read."""
         if self.settled_only and not read.settled:
             return NOWHERE
+        # The version actually read matters, not the name's latest value.
         found: set = set(self.seed) if self.is_origin(read) else set()
         for object_id in read.objects:
             if object_id == self.origin.object_id:
@@ -650,6 +665,7 @@ class Spread:
         return seen, [edges[key] for key in sorted(edges)]
 
     def edge(self, source: Source, item: Input, object_id: str) -> Edge:
+        """One evidenced reading on the path."""
         behind, site = self.slice, source.site
         producer = behind.version(object_id, item.read.limit)
         assert producer is not None  # a settled object that carries the category has a producer
@@ -714,6 +730,7 @@ def outcome(exposure: Exposure, cutoff: Threshold) -> RelevanceState:
 
 
 def assess_row(behind: Slice, row: ResultRow, complete: bool) -> RelevanceRow:
+    """Question A for one provisional row."""
     cutoff = behind.ledger.policy.exposure_threshold
     unknown = Exposure(None, None, None, cutoff, "no supported path")
 
@@ -763,6 +780,7 @@ def assess_row(behind: Slice, row: ResultRow, complete: bool) -> RelevanceRow:
             return result(*unresolved, RelevanceReason.DEFINITION_UNRESOLVED, doubts=doubts)
         return without_path(lambda: lost_was_shown(behind, row))
 
+    # Settled evidence builds the path. Possible links only block NO_PATH.
     settled = Spread(behind, row, settled_only=True)
     if settled.origin.order == behind.submission.order:  # the call itself is the content
         return result(

@@ -794,3 +794,21 @@ The ledger records the attempt's block as completed and its reply as returned. T
 - The limitations above on unsupported forms and on checks inside the capturing block remain.
 
 **Next gate:** owner review, then Step 7 (Question D).
+
+## Commenting standard
+
+- Plain English and short sentences. Keep the RootCheck terms (evidence ledger, candidate, proposal, attribution, dependency, result version, verification coverage, independent check, applicable risk).
+- Module docstring of at most four lines: what it does, the step or question, and a checked section reference (`P0 §`, `v3.3 §`).
+- A short comment on every enum member. Keep NO and INDETERMINATE, UNCHECKED and INDETERMINATE, PARTIAL and COVERED, INCONCLUSIVE and FAILED, and NOT_EVALUATED distinct. ALLOW never means correct.
+- One to three line docstrings for classes, public functions and non-obvious decision logic. None for trivial helpers.
+- Inline comments say why, in one line. Keep tool directives.
+- No recorded values, case labels, run names, reference counts, expected outcomes, sample positions or evaluation information in production code.
+
+## Documentation pass (28 December 2026)
+
+- **Scope:** comments and docstrings in the 28 modules directly under `rootcheck\`; all 28 updated. No logic, settings, tests or frozen records changed.
+- **AST comparison with `284ecfa`, docstrings excluded:** identical for all 28 modules. This shows the parsed code is unchanged; it does not prove identical runtime behaviour.
+- **Regression:** 1,193 passed before and after. Ruff check and format check of `rootcheck\` passed.
+- **Corrected wording:** `reuse.py` said dependency code does not read reuse, but `dependence.py` imports `is_typed`; only the matches are unread. `ReasonCode` said later steps add their codes to it; Steps 2 to 6 use their own enums.
+- **Noted, not changed:** `Assessment`, `Action`, `ReasonCode` and `EvidenceStatus` are not used yet. Several class names repeat across modules with different meanings, for example `CheckStatus`, `Candidate` and `Reading`.
+- **Behaviour discrepancies with the frozen rules:** none seen in this reading. It was not a conformance audit.

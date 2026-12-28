@@ -1,4 +1,7 @@
-"""The root's visible code as a whole: function bodies, reachable code and call effects."""
+"""The root's visible code as a whole: function bodies, reachable code and call effects.
+Step 2a (P0 §2.2 and §2.5). Shows what could run or change, never what did run.
+Unknown calls are assumed able to change what they are given.
+"""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -52,6 +55,8 @@ class Effects:
 
 
 class Program:
+    """All readable blocks and function bodies, with what their calls may change."""
+
     def __init__(self, policy: Policy):
         self.catalogue = Catalogue(policy)
         self.blocks: dict[str, Scope] = {}
@@ -109,7 +114,9 @@ class Program:
         return list(found)
 
     def effects(self, definition_ids: Iterable[str]) -> Effects:
+        """What running these could change outside their own objects."""
         items = self.functions(definition_ids)
+        # An unresolved call could run any function passed around as a value.
         if any(self.is_unresolved(call) for item in items for call in self.body(item).calls):
             items = self.functions([*items, *self.passed_around()])
         direct = [self.direct_effects(item) for item in items]
@@ -122,6 +129,7 @@ class Program:
         return Effects(arguments, frozenset(names))
 
     def functions(self, definition_ids: Iterable[str]) -> list[str]:
+        """Everything reachable from these, with classes left out."""
         definitions = self.catalogue.definitions
         return [
             item
@@ -154,6 +162,7 @@ class Program:
         return loaded_names(*arguments.defaults, *arguments.kw_defaults)
 
     def local_names(self, definition_id: str) -> set[str]:
+        """Names the function binds itself, parameters included."""
         if self.catalogue.definitions[definition_id].kind is DefinitionKind.CLASS:
             return set()
         scope = self.body(definition_id)
@@ -209,6 +218,7 @@ class Program:
         return own
 
     def direct_effects(self, definition_id: str) -> Effects:
+        """Changes that one function body makes itself."""
         scope, own = self.body(definition_id), self.own_objects(definition_id)
 
         def stays_inside(site: Site) -> bool:

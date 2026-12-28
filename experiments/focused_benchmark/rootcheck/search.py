@@ -1,7 +1,6 @@
-"""Whether the search for classification producers is complete (P0 §2.2).
-
-Only a complete search can support "no risk found". Unsupported code matters here only when it
-could hide a classifier: code that is not visible, or a call whose definition is unknown.
+"""Whether the search for classification producers is complete (P0 §2.2, Step 2a).
+Only a complete search can support "no risk found". Unsupported code matters here only
+when it could hide a classifier: code that is not visible, or an unknown callee.
 """
 
 from dataclasses import dataclass
@@ -14,18 +13,20 @@ from .versions import BlockStatus
 
 
 class SearchGapReason(StrEnum):
-    MISSING_BLOCK = "MISSING_BLOCK"
-    PARSE_FAILURE = "PARSE_FAILURE"
-    OPAQUE_CODE = "OPAQUE_CODE"  # exec, eval and other generated or dynamic code
-    REBOUND_NAME = "REBOUND_NAME"  # the callee may no longer be the visible definition
-    UNRESOLVED_CALL = "UNRESOLVED_CALL"
-    UNRECOGNISED_LIBRARY = "UNRECOGNISED_LIBRARY"
-    UNRECOGNISED_HARNESS = "UNRECOGNISED_HARNESS"
-    MISSING_HELPER_RESULT = "MISSING_HELPER_RESULT"
+    MISSING_BLOCK = "MISSING_BLOCK"  # A root block could be absent.
+    PARSE_FAILURE = "PARSE_FAILURE"  # Block code cannot be read.
+    OPAQUE_CODE = "OPAQUE_CODE"  # exec, eval and other generated or dynamic code.
+    REBOUND_NAME = "REBOUND_NAME"  # The callee may not be the visible definition.
+    UNRESOLVED_CALL = "UNRESOLVED_CALL"  # An unknown callee could classify.
+    UNRECOGNISED_LIBRARY = "UNRECOGNISED_LIBRARY"  # An unlisted library call could classify.
+    UNRECOGNISED_HARNESS = "UNRECOGNISED_HARNESS"  # An unlisted harness result is used.
+    MISSING_HELPER_RESULT = "MISSING_HELPER_RESULT"  # A helper call has no recorded return.
 
 
 @dataclass(frozen=True)
 class SearchGap:
+    """One reason why a hidden classifier cannot be ruled out."""
+
     reason: SearchGapReason
     block_id: str | None
     detail: str = ""  # private: may name something from the trace
@@ -65,6 +66,7 @@ def could_classify(call: Call, target: Target) -> bool:
 
 
 def call_gaps(call: Call, block_id: str) -> list[SearchGap]:
+    """Gaps that one call leaves in the search."""
     found = []
     known = any(target.kind in KNOWN_CALLS for target in call.targets)
     for target in sorted((*call.targets, *call.callbacks), key=lambda item: (item.kind, item.name)):
@@ -84,6 +86,7 @@ def call_gaps(call: Call, block_id: str) -> list[SearchGap]:
 
 
 def scope_gaps(scope: Scope, calls: list[Call], block_id: str) -> list[SearchGap]:
+    """Gaps from the calls and opaque references of one scope."""
     found = [gap for call in calls for gap in call_gaps(call, block_id)]
     names = sorted({m.target for m in scope.references} & OPAQUE_BUILTINS)
     return found + [SearchGap(SearchGapReason.OPAQUE_CODE, block_id, name) for name in names]
@@ -104,6 +107,7 @@ def search_window(ledger: Ledger) -> Search:
     ]
     statuses = {block.id: block.status for block in ledger.blocks}
     for helper in ledger.helper_calls:
+        # A failed block explains a helper call with no return.
         if helper.return_id is None and statuses.get(helper.block_id) is not BlockStatus.FAILED:
             gaps.append(SearchGap(SearchGapReason.MISSING_HELPER_RESULT, helper.block_id))
 
@@ -112,6 +116,7 @@ def search_window(ledger: Ledger) -> Search:
         scope = program.blocks.get(block.id)
         if scope is None:
             continue  # unreadable, which is already a gap unless nothing ran
+        # Only code up to the capture belongs to the window.
         cut = not block.has_result and block.reached is not None
         calls = [call for call in scope.calls if not cut or call.at.order <= block.reached]
         gaps += scope_gaps(scope, calls, block.id)

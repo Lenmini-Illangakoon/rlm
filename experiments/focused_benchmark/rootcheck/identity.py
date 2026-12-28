@@ -1,8 +1,6 @@
-"""Which source records a value was read from (v3.3 §3.5).
-
-Equal texts do not show that two values belong to one record. A record is named by the object
-that holds it and its place there. A list that a loop fills, or that one expression gives, is
-followed back to the records behind it. What cannot be followed stays unknown.
+"""Which source records a value was read from (v3.3 §3.5; Step 6 record identity).
+Equal texts do not show that two values belong to one record. A record is named by the
+object holding it and its place there. What cannot be followed stays unknown.
 """
 
 import ast
@@ -16,8 +14,10 @@ from .marks import bare
 Record = tuple[Any, Any]  # the holder, and the place in it. None stands for all of it
 Records = frozenset[Record]
 Place = Callable[[int], Records | None]
+# These keep each item at the same position.
 SAME_ORDER = {Library(f"builtins.{name}") for name in ("enumerate", "list", "tuple")}
 ZIP = Library("builtins.zip")
+# Records are not followed through these forms.
 NOT_FOLLOWED = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.Lambda)
 
 
@@ -29,6 +29,7 @@ class Scoped(Frame):
 
 
 def joined(found: Iterable[Records | None]) -> Records | None:
+    """The union of the records, or None if any part is unknown."""
     parts = list(found)
     return None if None in parts else frozenset().union(*parts)
 
@@ -62,11 +63,13 @@ class SourceRecords:
         self.revisions = 0  # changes to lists that did not start empty
 
     def forget(self) -> None:
+        """Drop name links after a statement could not be evaluated."""
         self.names.clear()
 
     # What the evaluator does
 
     def bound(self, targets: list[ast.expr], node: ast.expr, found: Records | None) -> None:
+        """Note the records behind newly bound names."""
         for target in targets:
             for name in target_names(target):
                 self.names.pop(name, None)

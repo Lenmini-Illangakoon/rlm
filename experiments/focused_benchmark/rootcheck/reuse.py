@@ -1,8 +1,7 @@
-"""Possible reuse of earlier text in an answer that the root typed by hand (P0 §2.6).
-
-Only what the root had seen before it wrote the submitting response is searched. A match is a
-possible source. It never establishes dependency, verification or correctness, and nothing in
-the dependency code reads it.
+"""Possible reuse of earlier text in an answer the root typed by hand (P0 §2.6, Step 4a).
+Only text seen before the submitting response is searched. A match is a possible source.
+It never establishes dependency, verification or correctness, and dependency code
+never reads a match.
 """
 
 import json
@@ -23,15 +22,15 @@ LABEL = re.compile(r"[^:=]*[^:=\s]\s*[:=]\s+(.*\S)")  # `label: value` or `label
 
 
 class MatchType(StrEnum):
-    OUTPUT_TEXT = "OUTPUT_TEXT"
-    OUTPUT_JSON = "OUTPUT_JSON"
-    COMPUTED_FIELD = "COMPUTED_FIELD"
-    MODEL_RESPONSE = "MODEL_RESPONSE"
+    OUTPUT_TEXT = "OUTPUT_TEXT"  # The whole answer was printed earlier.
+    OUTPUT_JSON = "OUTPUT_JSON"  # Same JSON in earlier output.
+    COMPUTED_FIELD = "COMPUTED_FIELD"  # One answer field appears in earlier output.
+    MODEL_RESPONSE = "MODEL_RESPONSE"  # The answer is in an earlier model response.
 
 
 class ReuseStatus(StrEnum):
-    POSSIBLE_REUSE = "POSSIBLE_REUSE"
-    NO_MATCH = "NO_MATCH"
+    POSSIBLE_REUSE = "POSSIBLE_REUSE"  # A possible earlier source was found.
+    NO_MATCH = "NO_MATCH"  # Searched; nothing matched.
     NOT_TYPED = "NOT_TYPED"  # the answer was not typed as a literal, so nothing is searched
     INDETERMINATE = "INDETERMINATE"  # the write behind the answer is not evidenced
 
@@ -48,6 +47,8 @@ class Shown:
 
 @dataclass(frozen=True)
 class ReuseMatch:
+    """One possible source of the answer."""
+
     type: MatchType
     event_id: str
     place: tuple[int | str, ...] = ()  # of the field inside the answer
@@ -55,6 +56,8 @@ class ReuseMatch:
 
 @dataclass(frozen=True)
 class Reuse:
+    """The reuse search for one proposal."""
+
     proposal_id: str
     status: ReuseStatus
     matches: tuple[ReuseMatch, ...] = ()
@@ -220,6 +223,7 @@ def is_typed(lineage: Lineage, source: Source, turn: int, seen: frozenset[Source
 
 
 def find_reuse(prefix: ProposalPrefix) -> Reuse:
+    """Search for possible sources of the proposal's typed answer."""
     ledger, lineage = prefix.ledger, Lineage(prefix.ledger)
     block = next(item for item in ledger.blocks if item.id == prefix.block_id)
     end = (lineage.facts[block.id].ordinal + 1, 0)

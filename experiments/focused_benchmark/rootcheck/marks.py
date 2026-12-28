@@ -1,7 +1,6 @@
-"""Values that carry a note of where they came from.
-
-A mark is any hashable note. A marked value compares and sorts like the plain one, so lists,
-sets and dictionaries of the restricted evaluator can hold both.
+"""Values that carry a note of where they came from (Step 6, Question C).
+A mark is any hashable note. A marked value compares and sorts like the plain one,
+so the restricted evaluator's lists, sets and dictionaries can hold both.
 """
 
 from collections import defaultdict
@@ -79,4 +78,5 @@ def rebuilt(value: Any, change: Any) -> Any:
 
 
 def all_bare(value: Any) -> Any:
+    """A copy with every mark removed."""
     return rebuilt(value, bare)

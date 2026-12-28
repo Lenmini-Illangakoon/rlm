@@ -1,8 +1,6 @@
-"""A restricted evaluator for the P0 §2.1 operations, used to derive unobserved values (§2.4).
-
-It reads syntax trees and applies a closed list of operations to visible values. Recorded code
-is never executed or compiled. Anything outside the list is refused. The classifier itself is
-never replayed (P0 §8, shadow replay off), so its result stays unknown until a snapshot shows it.
+"""Restricted evaluator for the P0 §2.1 operations, used to derive unobserved values (§2.4).
+Step 4a. Recorded code is never executed or compiled; anything unlisted is refused.
+The classifier is never replayed (P0 §8), so its result stays unknown.
 """
 
 import ast
@@ -26,7 +24,9 @@ from .marks import Marked, all_bare, bare
 from .names import DefinitionKind
 from .program import Program
 
+# The step limit stops runaway loops.
 STEP_LIMIT = 5_000_000  # evaluated nodes in one block
+# Library calls are limited to these modules.
 MODULES = {
     "builtins": builtins,
     "collections": collections,
@@ -38,10 +38,12 @@ MODULES = {
     "textwrap": textwrap,
 }
 # Results that depend on the interpreter, the machine or more than P0 §2.1 covers.
+# Unrelated to the NOT_EVALUATED assessment state.
 NOT_EVALUATED = {
     *("astimezone", "format", "format_map", "fromtimestamp", "hash", "isinstance"),
     *("purge", "timestamp", "type"),
 }
+# These give the same result whatever order a set has.
 IGNORE_ORDER = {"all", "any", "bool", "frozenset", "len", "max", "min", "set", "sorted"}
 KEEP_ITEMS = {  # these never look inside an item, or fail safely on an unknown one
     *IGNORE_ORDER,
@@ -62,6 +64,7 @@ COMPARISONS = {
     ast.Is: operator.is_,
     ast.IsNot: operator.is_not,
 }
+# Arithmetic is allowed only in indexes and range bounds.
 INDEX_ARITHMETIC = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -140,11 +143,15 @@ class Recorded(list):
 
 @dataclass(frozen=True)
 class Library:
+    """A library name, kept as a dotted path."""
+
     path: str
 
 
 @dataclass(frozen=True)
 class Function:
+    """A root-written function, known only by its definition."""
+
     definition_id: str
 
 
@@ -161,6 +168,8 @@ class LoopRun:
 
 @dataclass
 class Frame:
+    """Local names of a comprehension or helper call."""
+
     names: dict[str, Any]
     outer: "Frame | None" = None
     block_id: str | None = None  # a helper sees the names of its defining block, then nothing
@@ -170,6 +179,7 @@ class Frame:
 
 
 def walk(value: Any, seen: frozenset[int] = frozenset()) -> Iterator[Any]:
+    """A value and every value inside its containers."""
     yield value
     if isinstance(value, CONTAINERS):
         if id(value) in seen:
@@ -288,6 +298,7 @@ class Evaluator:
             raise Unresolved("too many steps")
 
     def unknown(self) -> Unknown:
+        """An unknown value. Refused inside a `try`, where the call might raise."""
         if self.trying:
             raise Unresolved("an unknown call may raise inside a try")
         return Unknown()
@@ -374,6 +385,7 @@ class Evaluator:
             self.unpack(item, part)
 
     def loop(self, node: ast.For) -> None:
+        """Run a supported loop, noting which positions were skipped or filtered."""
         run = LoopRun()
         for position, item in enumerate(self.iterate(self.evaluate(node.iter))):
             self.tick()
@@ -393,6 +405,7 @@ class Evaluator:
         """One iteration has bound its targets."""
 
     def attempt(self, node: ast.Try) -> str | None:
+        """A `try` whose handlers only continue."""
         if any(len(h.body) != 1 or type(h.body[0]) is not ast.Continue for h in node.handlers):
             raise Refused("handler does more than continue")
         self.trying += 1
@@ -499,6 +512,7 @@ class Evaluator:
         return bool(self.evaluate(node, frame))
 
     def evaluate(self, node: ast.expr, frame: Frame | None = None) -> Any:
+        """Evaluate one supported expression; anything else is refused."""
         self.tick()
         if self.active:
             run, position = self.active[0]
@@ -630,6 +644,7 @@ class Evaluator:
     # Calls
 
     def call(self, node: ast.Call, frame: Frame | None) -> Any:
+        """Apply a supported call, without running recorded code."""
         method = None
         if isinstance(node.func, ast.Name):
             callee = self.lookup(node.func.id, frame)
@@ -659,6 +674,7 @@ class Evaluator:
         raise Unresolved("call to an unknown function")
 
     def function(self, definition_id: str, arguments: list[Any], named: dict[str, Any]) -> Any:
+        """A classifier call gives an unknown value; only one-line helpers are read."""
         definition = self.catalogue.definitions[definition_id]
         node = self.catalogue.nodes[definition_id]
         if definition.kind is DefinitionKind.FUNCTION and definition.returns_category:
@@ -682,6 +698,7 @@ class Evaluator:
         return self.evaluate(node.body[0].value, Frame(names, None, definition.block_id))
 
     def library(self, path: str, arguments: list[Any], named: dict[str, Any]) -> Any:
+        """Apply one recognised, read-only library call to known values."""
         if self.catalogue.patched:
             raise Unresolved("library code may have been replaced")
         if path == "collections.defaultdict":
@@ -716,6 +733,7 @@ class Evaluator:
 
     @staticmethod
     def check(name: str, values: list[Any]) -> None:
+        """Refuse unknown or unordered inputs that could change the result."""
         if any(isinstance(value, Unknown) for value in values):
             raise Unresolved("unknown argument")
         if name not in IGNORE_ORDER and any(is_unordered(value) for value in values):

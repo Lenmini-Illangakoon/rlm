@@ -1,8 +1,6 @@
-"""Exposure of the members behind an answer to attributed items (P0 §3, v3.3 §6.1 step 4).
-
-Only one pattern is supported: a list whose membership a filter decides, and whose members
-are then paired. It is found from the structure of the code, never from names. Everything
-else has no comparable unit.
+"""Exposure for Question A: how many members behind the answer used fallback records.
+Step 4b, P0 §3 and v3.3 §6.1 step 4. One pattern is supported: a filtered list whose
+members are then paired, found by code structure, never by names. Else there is no unit.
 """
 
 import ast
@@ -19,8 +17,10 @@ if TYPE_CHECKING:
     from .dependence import Point, Read, Spread
     from .lineage import Source
 
+# Reported with F and U, so the numbers keep their meaning.
 UNIT = "distinct members of the filtered list that enters pair construction"
 KNOWN_LIMIT = "members that the filter excluded earlier are not counted"
+# Copies that keep every distinct member.
 KEEP_MEMBERS = {
     f"builtins.{name}" for name in ("frozenset", "list", "reversed", "set", "sorted", "tuple")
 }
@@ -54,10 +54,13 @@ def measure(
     possible: Iterable["Source"],
     fallback: tuple[int, ...] | None,
 ) -> Exposure:
+    """F of U for the path found. Raise NoUnit when the pattern does not fit."""
     return Measure(spread).result(set(statements), set(possible), fallback)
 
 
 class Measure:
+    """Finds the paired list and which records decided each member."""
+
     def __init__(self, spread: "Spread"):
         self.spread, self.slice = spread, spread.slice
         self.catalogue = self.slice.program.catalogue
@@ -89,6 +92,7 @@ class Measure:
         if fallback is None:
             reason = "the attributed items are not established"
             return Exposure(None, len(members), UNIT, self.cutoff, reason)
+        # Each member counts once, however many fallback records it had.
         exposed = [member for member in members if decided[member] & set(fallback)]
         return Exposure(len(exposed), len(members), UNIT, self.cutoff)
 
@@ -154,6 +158,7 @@ class Measure:
         return self.decisions[key]
 
     def decide(self, read: "Read") -> Decisions:
+        """Which records decided each member: a filtered list or a grouping."""
         makers = self.slice.makers(read.objects[0], read.limit)
         created = [source for source in makers if not source.in_place]
         stores = [source for source in makers if source.in_place]
@@ -237,6 +242,7 @@ class Measure:
         return self.slice.flows[source.block_id].callee(node)
 
     def settled(self, read: "Read") -> "Read":
+        """A read that exposure may rely on."""
         if not read.settled:
             raise NotEstablished("a value behind the membership is not settled")
         return read

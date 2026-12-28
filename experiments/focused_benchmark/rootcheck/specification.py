@@ -1,9 +1,7 @@
-"""Categories that the recorded task names, and the role it documents for each (P0 §4 condition 6).
-
-Only the text the run was given counts. What the root wrote, helper prompts included, is never
-read here. A category is substantive only on positive evidence: the task declares a closed set of
-categories and names it there on equal terms, or states its role. Finding no residual wording is
-never enough. The word patterns below are general and hold no category of any task.
+"""Categories that the recorded task names, and the role it gives each (Step 5).
+P0 §4 condition 6. Only the run's given input is read, never anything the root wrote.
+A category is substantive only on positive evidence; finding no residual wording is
+not enough. The word patterns are general and hold no category of any task.
 """
 
 import re
@@ -129,40 +127,44 @@ MAX_WORDS = 6  # in the name of a category
 
 
 class Role(StrEnum):
-    ORDINARY = "ORDINARY"  # named on equal terms with the other categories
-    EXCLUDED = "EXCLUDED"  # not a category of the task, or documented as no ordinary one
-    UNCLEAR = "UNCLEAR"
+    ORDINARY = "ORDINARY"  # Named on equal terms with the other categories.
+    EXCLUDED = "EXCLUDED"  # Not a task category, or documented as residual.
+    UNCLEAR = "UNCLEAR"  # The evidence does not settle the role.
 
 
 class RoleReason(StrEnum):
     # Positive evidence of a substantive role
-    LISTED_AS_A_PEER = "LISTED_AS_A_PEER"  # in the closed list, on the same terms as the others
-    DEFINED_LIKE_THE_OTHERS = "DEFINED_LIKE_THE_OTHERS"
-    STATED_AS_ORDINARY = "STATED_AS_ORDINARY"
+    LISTED_AS_A_PEER = "LISTED_AS_A_PEER"  # In the closed list, on equal terms.
+    DEFINED_LIKE_THE_OTHERS = "DEFINED_LIKE_THE_OTHERS"  # Every listed category is described.
+    STATED_AS_ORDINARY = "STATED_AS_ORDINARY"  # The task calls it ordinary.
     # Membership and completeness
-    INPUT_NOT_RECORDED = "INPUT_NOT_RECORDED"
-    NO_CATEGORY_LIST = "NO_CATEGORY_LIST"  # the task names no list that the function follows
-    LIST_NOT_COMPLETE = "LIST_NOT_COMPLETE"  # nothing declares it as the whole set
-    LISTS_DISAGREE = "LISTS_DISAGREE"
-    NOT_NAMED_BY_THE_TASK = "NOT_NAMED_BY_THE_TASK"
-    MAPPING_NOT_SETTLED = "MAPPING_NOT_SETTLED"  # the default may stand for a listed category
+    INPUT_NOT_RECORDED = "INPUT_NOT_RECORDED"  # Part of the run's input is missing.
+    NO_CATEGORY_LIST = "NO_CATEGORY_LIST"  # No task list that the function follows.
+    LIST_NOT_COMPLETE = "LIST_NOT_COMPLETE"  # Nothing declares it as the whole set.
+    LISTS_DISAGREE = "LISTS_DISAGREE"  # The task's lists differ.
+    NOT_NAMED_BY_THE_TASK = "NOT_NAMED_BY_THE_TASK"  # A closed list leaves the default out.
+    MAPPING_NOT_SETTLED = "MAPPING_NOT_SETTLED"  # Default may stand for a listed category.
     # The documented role
-    DOCUMENTED_EXCLUSION = "DOCUMENTED_EXCLUSION"  # residual, uncertain or a placeholder
-    CONTRADICTORY_ROLE = "CONTRADICTORY_ROLE"
-    SUSPECT_NAME = "SUSPECT_NAME"
-    SUSPECT_WORDING = "SUSPECT_WORDING"  # near the category, but not attached to it
-    DESCRIBED_BY_OTHER_CATEGORIES = "DESCRIBED_BY_OTHER_CATEGORIES"
-    DESCRIBED_UNLIKE_THE_OTHERS = "DESCRIBED_UNLIKE_THE_OTHERS"
+    DOCUMENTED_EXCLUSION = "DOCUMENTED_EXCLUSION"  # Residual, uncertain or a placeholder.
+    CONTRADICTORY_ROLE = "CONTRADICTORY_ROLE"  # Statements about it conflict.
+    SUSPECT_NAME = "SUSPECT_NAME"  # Its name looks residual.
+    SUSPECT_WORDING = "SUSPECT_WORDING"  # Doubtful wording near the category.
+    DESCRIBED_BY_OTHER_CATEGORIES = "DESCRIBED_BY_OTHER_CATEGORIES"  # Defined via other categories.
+    DESCRIBED_UNLIKE_THE_OTHERS = "DESCRIBED_UNLIKE_THE_OTHERS"  # Unlike its peers.
 
 
 @dataclass(frozen=True)
 class Listed:
+    """One entry of a category list in the task."""
+
     name: str
     note: str  # what the list says about it, empty when it only names it
 
 
 @dataclass(frozen=True)
 class CategoryList:
+    """A list of categories in the task."""
+
     items: tuple[Listed, ...]
     closed: bool  # the task declares it as its set of categories, and nothing leaves it open
 
@@ -173,6 +175,8 @@ class CategoryList:
 
 @dataclass(frozen=True)
 class Specification:
+    """The task text and the category lists found in it."""
+
     texts: tuple[str, ...]
     lists: tuple[CategoryList, ...]
     complete: bool  # False when part of what the run was given is not recorded as text
@@ -299,6 +303,7 @@ def plain(text: str) -> str:
 
 
 def is_suspect(name: str) -> bool:
+    """Whether a name looks like a residual or placeholder category."""
     words = plain(name).split()
     return not words or bool(SUSPECT_WORDS & {*words, "".join(words)})
 
@@ -368,6 +373,7 @@ def refers_to_category(clause: str, name: str, others: Iterable[str]) -> bool:
 
 
 def read_item(text: str) -> Listed | None:
+    """A list entry's name and any note, or None."""
     found = NAME.match(text.strip())
     if found is None:
         return None

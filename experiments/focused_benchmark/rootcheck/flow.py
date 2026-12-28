@@ -23,10 +23,12 @@ NOWHERE: Places = frozenset()
 WHOLE: Places = frozenset({()})
 MAX_DEPTH = 6  # deeper places count as the whole value
 
+# These copy items in order, so their places stay separate.
 COPIES = {"builtins.list", "builtins.reversed", "builtins.tuple"}
 
 
 def whole_if(places: Iterable[Place]) -> Places:
+    """The whole value if anything carries the category, else nothing."""
     return WHOLE if any(True for _ in places) else NOWHERE
 
 
@@ -70,6 +72,7 @@ class Flow:
         return next(iter(targets)) if len(targets) == 1 else None
 
     def places(self, node: ast.AST | None, lookup: Callable[[str], Places]) -> Places:
+        """Which places of an expression's value depend on the category."""
         match node:
             case None | ast.Constant():
                 return NOWHERE
@@ -95,10 +98,12 @@ class Flow:
         return self.any_part(node, lookup)
 
     def any_part(self, node: ast.AST, lookup: Callable[[str], Places]) -> Places:
+        """Any other form: the whole result depends on any dependent part."""
         parts = [self.places(child, lookup) for child in ast.iter_child_nodes(node)]
         return whole_if(NOWHERE.union(*parts))
 
     def call(self, node: ast.Call, lookup: Callable[[str], Places]) -> Places:
+        """Follow exactly the few built-ins and `.get` that are understood."""
         name = self.callee(node)
         method = node.func.attr if isinstance(node.func, ast.Attribute) else None
         first = self.places(node.args[0], lookup) if node.args else NOWHERE

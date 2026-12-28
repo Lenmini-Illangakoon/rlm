@@ -1,7 +1,6 @@
 """What each recorded statement read, at the revision it read (P0 §2.5, v3.3 §3.5).
-
-Readings follow source order inside a block, never the current value. A function reads the
-globals of its defining block. Doubt about an input stays with everything built from it.
+Shared by Steps 3 to 6. Readings follow source order inside a block, never the current
+value. A function reads its defining block's globals. Doubt about an input carries on.
 """
 
 import ast
@@ -27,9 +26,9 @@ from .versions import (
 
 
 class InputKind(StrEnum):
-    DATA = "DATA"
-    CONTROL = "CONTROL"  # read by a condition that decides whether the statement runs
-    GLOBAL = "GLOBAL"  # read by a called function in its defining block
+    DATA = "DATA"  # A value the statement uses.
+    CONTROL = "CONTROL"  # Read by a condition deciding whether it runs.
+    GLOBAL = "GLOBAL"  # Read by a called function in its defining block.
 
 
 @dataclass(frozen=True)
@@ -62,6 +61,8 @@ class Reading:
 
 @dataclass(frozen=True)
 class Trace:
+    """Everything found behind a set of readings."""
+
     sources: frozenset[Source]
     object_ids: frozenset[str]
     reasons: tuple[ChangeReason, ...]
@@ -88,6 +89,8 @@ def is_plain_print(node: ast.stmt, call: Call) -> bool:
 
 
 class Lineage:
+    """Statements indexed by the objects they affect, for backward tracing."""
+
     def __init__(self, ledger: Ledger):
         self.ledger = ledger
         self.facts = {block.id: block for block in ledger.block_facts}
@@ -112,6 +115,7 @@ class Lineage:
                 key = (block.id, item.at.statement)
                 self.ends[key] = max(self.ends.get(key, 0), item.at.order)
         for site in scope.sites:
+            # A statement after the capture is not evidence.
             if site.name is None or (cut is not None and site.at.order > cut):
                 continue
             order = (block.ordinal, site.at.order)
@@ -170,6 +174,7 @@ class Lineage:
     def read_at(
         self, block: BlockFacts, name: str, inside: str, position: int, kind: InputKind
     ) -> Reading:
+        """The objects behind a name at one source position, with doubts."""
         limit = (block.ordinal, position)
         binding = self.ledger.binding_at(name, inside, block.id, position)
         known = binding is None and name in (self.facts[inside].names_before or {})
@@ -294,6 +299,7 @@ class Lineage:
     # Observed values
 
     def latest(self, object_id: str, limit: tuple[int, int]) -> Version | None:
+        """The newest evidenced version before a point."""
         found = [v for v in self.ledger.versions if v.object_id == object_id and v.order < limit]
         return max(found, key=lambda version: version.order, default=None)
 
@@ -307,6 +313,7 @@ class Lineage:
         return None if marked else value
 
     def snapshot(self, object_id: str, limit: tuple[int, int]) -> Any | None:
+        """The first later snapshot that shows this version unchanged."""
         name = supplied(object_id)
         if name is not None:
             block = self.facts_by_ordinal[limit[0]]
