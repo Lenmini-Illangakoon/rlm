@@ -1,8 +1,10 @@
 """Phase 2 acceptance of T01-T05 (P0 §§10-11, v3.3 §8.2): the saved Stage A reports are judged here.
 
-Nothing is analysed again. Each assertion compares a saved report with the frozen requirement and,
-where the trace allows it, with facts read from the trace apart from the analyser. Reference values
-stay in a private file. A FAIL is a failing test: there is no skip, no xfail and no tolerance.
+In: the saved reports, their hash manifest, the traces and a private reference file. Each
+assertion pairs what is expected (the frozen requirement) with what is observed (the report and,
+where possible, the trace read apart from the analyser). Out: PASS or FAIL with event numbers.
+Nothing is analysed again: the reports were hashed before the reference was opened, and a new run
+would not test what was made then. A FAIL is a failing test: no skip, no xfail, no tolerance.
 """
 
 import ast
@@ -23,6 +25,8 @@ from experiments.focused_benchmark.rootcheck.trace_reader import BENCHMARK_DIR, 
 PRIVATE = BENCHMARK_DIR / ".local" / "rootcheck"
 STAGE_B = PRIVATE / "step9"
 CASES = {"T01": "R02-A2", "T02": "R06-A2", "T03": "R12", "T04": "T04", "T05": "T05"}
+# Mandatory assertions decide a case. Supplementary ones (S numbers) check reference facts of
+# the traces that RootCheck does not report.
 MANDATORY, SUPPLEMENTARY = "mandatory", "supplementary"
 OUTPUTS = {"python_result"}
 
@@ -31,6 +35,8 @@ OUTPUTS = {"python_result"}
 class Seen:
     """What one assertion required and found. `events` are the numbers of supporting events."""
 
+    # Expected comes from the requirement and the reference file. Observed comes from the saved
+    # report or the trace. The two must be equal.
     expected: object
     observed: object
     events: list[int] = field(default_factory=list)
@@ -38,6 +44,8 @@ class Seen:
 
 @dataclass(frozen=True)
 class Assertion:
+    """One requirement for one case. The ID is the case and a number that names the kind of check."""
+
     id: str
     area: str
     text: str
@@ -56,6 +64,7 @@ def required(cases, number, area, text, source, level=MANDATORY):
         for case in cases.split():
             ident = f"{case}-{number}"
             assert ident not in {item.id for item in ASSERTIONS}
+            # Checked only when first asked for, and then kept.
             check = cache(lambda case=case: function(case))
             ASSERTIONS.append(Assertion(ident, area, text, source, level, check))
         return function
@@ -81,6 +90,7 @@ def frozen():
 
 @cache
 def report(case):
+    """A saved Stage A report, used only if the hash manifest lists its digest."""
     path = PRIVATE / "reports" / f"{CASES[case]}.json"
     raw = path.read_bytes()
     assert hashlib.sha256(raw).hexdigest() in frozen()
@@ -89,6 +99,7 @@ def report(case):
 
 @cache
 def reference():
+    """The private reference values, checked against their stored digest."""
     path = STAGE_B / "reference_values.json"
     assert hash_of(path) == path.with_suffix(".sha256").read_text(encoding="utf-8").split()[0]
     return json.loads(path.read_bytes())
@@ -118,6 +129,7 @@ def action(case):
 
 
 def row(case):
+    """The one assessed row. No row or a second one is an error."""
     (only,) = derived(case)["rows"]
     return only
 
@@ -140,10 +152,12 @@ def matches(case, kind):
 
 
 # Reading a trace, apart from the analyser
+# These give a second source, so that a report is not only compared with itself.
 
 
 @cache
 def events(case):
+    """Events of the run by their number, which is how assertions cite their evidence."""
     kind = InputKind.CONSTRUCTED_TRACE if case in fixtures.CASES else InputKind.RECORDED_TRACE
     rows = fixtures.reader().read_trace(CASES[case], kind)
     inside = [row["event"] for row in rows if row["source"] == "worker"]
@@ -180,12 +194,14 @@ def moved(case):
 
 
 def added(case):
+    """Event numbers of the inserted check in a constructed case."""
     return numbers(fixtures.label_of(case)["changes"]["inserted_event_ids"])
 
 
 @cache
 def stored(case):
     """The classification records after the block that made them."""
+    # The event after the producing code holds its result.
     return events(case)[ref("producer")["event"] + 1]["locals"][
         row(case)["record"]["version"]["binding"]
     ]
@@ -193,6 +209,7 @@ def stored(case):
 
 @cache
 def default_positions(case):
+    """Positions of the stored records that hold the producer's default."""
     return [n for n, item in enumerate(stored(case)) if item[2] == ref("producer")["default"]]
 
 
@@ -204,11 +221,13 @@ def paired(case):
 
 @cache
 def exposed(case):
+    """Users in the answer who own at least one such record."""
     records = stored(case)
     return {records[n][0] for n in default_positions(case)} & paired(case)
 
 
 def solution(case):
+    """The JSON part of a structured answer."""
     return json.loads(answer(case).partition("=")[2])
 
 
@@ -359,6 +378,7 @@ def version(case):
         for seq, event in events(case).items()
         if event["kind"] in OUTPUTS and moved(case)[start] <= seq <= moved(case)[end]
     ]
+    # Two snapshots at least, or "unchanged" would hold trivially.
     assert len(states) >= 2 and None not in states
     seen = {(number(v["event"]), v["binding"]) for v in used}
     revisions = {v["revision"] for v in used}
@@ -384,6 +404,7 @@ def dependency(case):
     def key(v):
         return (v["event"], v["binding"], v["revision"])
 
+    # Each edge must start at a version already reached, and its block must name both ends.
     reached = {key(a["version"])}
     broken = []
     for edge in edges:
@@ -416,6 +437,7 @@ def dependency(case):
 def exposure(case):
     a, record = row(case)["question_a"], row(case)["record"]
     counted = [len(exposed(case)), len(paired(case))]
+    # The last item repeats the frozen exposure threshold in whole numbers.
     return Seen(
         ("YES", "YES", ref("exposed"), ref("exposed"), True),
         (record["a"], a["state"], [a["exposure"]["exposed"], a["exposure"]["members"]], counted)
@@ -519,6 +541,7 @@ def covered(case):
     "P0 §§5.2-5.4, 9.1; v3.3 §8.2 T04 (independent audit)",
 )
 def audit_in_trace(case):
+    # Judged from the inserted events, not from the report's account of the check.
     inside = [events(case)[n] for n in added(case)]
     (asked,) = [e for e in inside if e["kind"] == "helper_start"]
     (reply,) = [e for e in inside if e["kind"] == "helper_return"]
@@ -640,6 +663,7 @@ def not_needed(case):
     "P0 §10 T01 (hold), T05 (hold once)",
 )
 def hold(case):
+    # All turns are counted, because a run allows one hold.
     everywhere = [t["proposed_action"]["action"] for t in report(case)["earlier_turns"]]
     everywhere.append(action(case)["action"])
     chosen = [json.dumps(item) for item in action(case)["selected"]]
@@ -691,6 +715,7 @@ def released(case):
 )
 def message(case):
     text = action(case)["message"]
+    # Tokens are counted again here, so the report's own figure is checked too.
     size = load_counter(load_policy().tokenizer, fixtures.reader())(text)
     closing = 'When you are done, set answer["ready"] = True again to resubmit.'
     listed = [int(n) for n in re.findall(r'(\d+) "', text)]
@@ -813,6 +838,7 @@ def reuse_response(case):
     "P0 §10 T03; v3.3 §8.2 T03 (preserve plausible printed-value reuse)",
 )
 def reuse_printed(case):
+    # Open finding S9-F1 (PROGRESS.md). The failure stays visible until the owner rules.
     shown = printed_together(case)
     assert shown, "BLOCKED: the trace shows no printed answer field"
     kinds = {"COMPUTED_FIELD", "OUTPUT_JSON"}
@@ -1102,6 +1128,7 @@ def submitted_at(case):
 
 
 # The tests
+# One test per assertion, named by its ID. A failure names the supporting events and no values.
 
 
 def judged(assertion):
@@ -1132,6 +1159,7 @@ def test_the_reference_agrees_with_the_frozen_record():
 
 
 def test_every_case_is_judged_in_each_area_with_unique_ids():
+    """No case may lack one of the areas that every case has to be judged in."""
     areas = {"proposal eligibility", "capture boundary", "search completeness", "feedback"}
     areas |= {"candidate identification", "proposed action"}
     assert len({item.id for item in ASSERTIONS}) == len(ASSERTIONS)
@@ -1141,6 +1169,8 @@ def test_every_case_is_judged_in_each_area_with_unique_ids():
 
 
 def test_this_file_states_no_reference_value():
+    """Keeps private values out of this tracked file, so they can only come from the private one."""
+
     def numbers_in(value):
         if isinstance(value, dict):
             value = list(value.values())

@@ -1513,3 +1513,13 @@ It counts as a broken acceptance requirement under the reopening rule of Phase 1
 | S9-L3 | T06 and T07 (stretch) and T08 to T18 of v3.3 §8.2 have not been run as acceptance cases |
 
 **Next gate:** owner review and a ruling on S9-F1. Step 10 has not started, and its frozen prerequisite (T01 to T05 pass) is not met.
+
+## Documentation pass on the Step 9 files (29 December 2026)
+
+- **Scope:** comments and docstrings only, in `run_offline.py`, `trace_reader.py` and the Step 9 test files (`build_fixtures.py`, `test_fixtures.py`, `test_run_offline.py`, `test_trace_reader.py`, `test_acceptance.py`).
+- The original Step 9 implementation was committed at `0502f57`. The entries and hashes above describe that revision and are not changed.
+- The original acceptance evidence and its hashes remain preserved. Nothing was regenerated.
+- **Changed source hashes:** documentation changes alter the hashes of the seven files. The saved reports and the Stage A hash manifest still name `run_offline.py` and `trace_reader.py` as they were at `0502f57`, the manifest also `build_fixtures.py`, and the private assertion report `test_acceptance.py`. A report made now would differ in its analyser identity.
+- **Executable logic:** unchanged, subject to the AST checks. For all seven files `ast.dump()` equals that of `0502f57` after removing module, class and function docstrings.
+- **Regression and acceptance:** the same outcome for each of the 2,098 tests before and after. Regression 2,018 of 2,018. Mandatory 65 of 66, supplementary 11 of 11, guards 3 of 3. Ruff check and format check of `rootcheck\` passed.
+- **T03-06 (S9-F1)** remains an open finding and the only failure. Step 10 has not started.

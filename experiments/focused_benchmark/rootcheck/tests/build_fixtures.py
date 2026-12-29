@@ -1,8 +1,8 @@
 """Builds the constructed cases T04 and T05 from the verified R02-A2 trace (Step 9, P0 §9).
 
-Names, categories, criteria and record positions are read from the recorded evidence when a
-case is built, so this file holds none of them. Only the inserted code runs, on copies of
-recorded values. Recorded Python is never run. Output is private and never replaces a file.
+Stages: read, run the inserted code on copies of recorded values, insert its events, renumber
+what follows, label every change. Recorded Python is never run. Names, categories and positions
+come from the evidence, so none is typed here. Output is private and never replaces a file.
 """
 
 import contextlib
@@ -89,6 +89,8 @@ def refuse(self: Unrecorded, *_: Any) -> Any:
     raise FixtureBlocked("inserted code used a value that was not recorded")
 
 
+# The marker can be carried along, but reading it in these ways raises, so no code can build on
+# a value nobody saw.
 for name in "bool call contains eq format getitem hash iter len lt repr str".split():
     setattr(Unrecorded, f"__{name}__", refuse)
 
@@ -128,6 +130,10 @@ class Executed:
     calls: list[tuple[str, str]] = field(default_factory=list)  # prompt and scripted reply
 
 
+# Recorded Python is never run: it is untrusted code that a model wrote, and a second run
+# could differ from the recorded one. Only the reviewed blocks of this file are executed.
+
+
 def require_blocked_network() -> None:
     """Refuse to run code unless the audit hook of `conftest.py` stops connections."""
     try:
@@ -152,6 +158,7 @@ def execute(
             calls.append((prompt, helper(prompt)))
             return calls[-1][1]
 
+        # Few builtins and a scripted helper only: no imports, files or providers.
         shared = {"__builtins__": BUILTINS, HELPER: ask}
         names, shown = {**shared, **space}, io.StringIO()
         with contextlib.redirect_stdout(shown):
@@ -185,11 +192,13 @@ def applicable_result(rows: list[dict[str, Any]], state: Mapping[str, Any]) -> A
     """Read the affected records with the existing extraction. No count or sample is typed here."""
     ledger = build_ledger(rows, load_policy())
     prefix = proposal_prefix(ledger, ledger.proposals[-1])
+    # Exactly one candidate row is supported.
     (row,) = extract_candidates(prefix, derive_values(prefix)).rows
     if row.fallback_positions is None or row.version is None or len(row.path or ()) != 1:
         raise FixtureBlocked("the affected records are not established")
     records, (place,) = state[row.version.binding], row.path
     (width,) = {len(item) for item in records}
+    # The source text must be the only field, besides the label, that is text in every record.
     texts = [
         index
         for index in range(width)
@@ -210,6 +219,8 @@ def applicable_result(rows: list[dict[str, Any]], state: Mapping[str, Any]) -> A
     if not sentences:
         raise FixtureBlocked("no sentence of the task names every category")
     items = tuple((item[texts[0]], item[place]) for item in records)
+    # The inserted code picks records by their label, so that must pick exactly the records that
+    # the analyser attributes to the fallback.
     if [i for i, (_, label) in enumerate(items) if label == fallback] != [*row.fallback_positions]:
         raise FixtureBlocked("the fallback label does not select the affected records")
     return Applicable(
@@ -248,6 +259,7 @@ def audit_blocks(found: Applicable) -> tuple[str, str]:
 
 
 def audit_head(found: Applicable) -> str:
+    """The task's own criteria, then the reply format. No record's stored label is given."""
     return f"{found.criteria}\n{INSTRUCTION}"
 
 
@@ -312,6 +324,7 @@ class Submission:
 
 def submission(rows: list[dict[str, Any]]) -> Submission:
     """Find the turn that submits. It must have the simple layout that the builder supports."""
+    # The first selection with an answer marks the turn. The block before it captured the answer.
     kinds = [(row["source"], row["event"]["kind"]) for row in rows]
     selection = next(
         i
@@ -337,7 +350,9 @@ def fenced(codes: tuple[str, ...]) -> str:
 def build_trace(
     case: str, rows: list[dict[str, Any]], executed: list[Executed]
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Insert executed blocks in front of the capturing block and regenerate what follows."""
+    """Insert executed blocks in front of the capturing block and regenerate what follows.
+    Returns the new rows and the list of changes that the label file stores.
+    """
     place = submission(rows)
     old, new = rows[0]["event"]["run_id"], f"constructed-{case}"
     before = rows[place.start - 1]["event"]
@@ -363,6 +378,7 @@ def build_trace(
         inserted.append({"source": "worker", "event": event, MARK: mark})
         return event["event_id"]
 
+    # Insert: each executed block becomes events as the observer would have written them.
     recorded = rows[place.result]["event"]
     names: list[str] = []
     for block in executed:
@@ -401,9 +417,11 @@ def build_trace(
         names = [name for name in block.state if name not in recorded["locals"]]
         blocks.append({"code": block.code, "code_sha256": digest(block.code.encode())})
 
+    # The original computation is kept: the check may add names but change no recorded value.
     last = executed[-1].state
     if {name: last[name] for name in recorded["locals"]} != recorded["locals"]:
         raise FixtureBlocked("the inserted code changed a recorded value")
+    # Renumber: later events move up by the number inserted, and references to them move too.
     shift, moved = len(inserted), re.compile(re.escape(old) + r":e(\d{5})")
     prefix = fenced(tuple(block.code for block in executed))
     changes: list[dict[str, Any]] = []
@@ -427,12 +445,14 @@ def build_trace(
         if row["source"] == "worker":
             event["seq"] += shift * (event["seq"] >= first["seq"])
             correspondence.append([row["event"]["event_id"], event["event_id"]])
+        # Wherever the submitting response is repeated, it now starts with the inserted blocks.
         told = renamed(event, lambda t: prefix + t if t == place.response else t)
         if told != event:
             event, fields = told, ["response text"]
         if index == place.selection:
             event["code_block_count"] += len(executed)
             fields.append("code_block_count")
+        # That block is not run again. Its recorded snapshot only gains the new names.
         if index == place.result:
             event["locals"] = {**event["locals"], **{name: last[name] for name in names}}
             fields.append("locals")
@@ -441,6 +461,7 @@ def build_trace(
             made[-1][MARK] = {"status": "changed", "fields": fields, "synthetic": []}
             position = event.get("event_id") or f"{row['source']}:{event['seq']}"
             changes.append({"event": position, "fields": fields})
+    # Label: enough to tell every change apart and to take it back.
     label = {
         "run": {"from": old, "to": new},
         "inserted_event_ids": [row["event"]["event_id"] for row in inserted],
@@ -490,6 +511,7 @@ class Built:
 
 
 def read_source() -> tuple[list[dict[str, Any]], str]:
+    """The recorded rows, only if writing them again gives the very same bytes."""
     reader = TraceReader()
     entry = reader.entry(SOURCE, InputKind.RECORDED_TRACE)
     rows = list(reader.read_trace(SOURCE))
@@ -500,6 +522,7 @@ def read_source() -> tuple[list[dict[str, Any]], str]:
 
 def build(case: str, freeze: Callable[[bytes], None] = lambda raw: None) -> Built:
     """Build one case. `freeze` stores the prepared reply before any inserted code runs."""
+    # Read the verified source and the state before the submitting turn.
     rows, source_digest = read_source()
     place = submission(rows)
     earlier = max(
@@ -508,6 +531,7 @@ def build(case: str, freeze: Callable[[bytes], None] = lambda raw: None) -> Buil
     state = rows[earlier]["event"]["locals"]
     prepared, audit = None, None
     synthetic, inherited = list(COMMON_SYNTHETIC), list(INHERITED)
+    # Run: the relevant audit for one case, the unrelated check for the other.
     if case == "T04":
         found = applicable_result(rows, state)
         prepared = prepare_reply(found)
@@ -534,6 +558,7 @@ def build(case: str, freeze: Callable[[bytes], None] = lambda raw: None) -> Buil
         executed = execute((PAIR_COUNT_CHECK,), state)
     else:
         raise ValueError(f"unknown case {case!r}")
+    # Insert, renumber and label.
     made, changes = build_trace(case, rows, executed)
     trace = dump(made)
     label = {
@@ -561,6 +586,7 @@ def write_new(path: Path, raw: bytes) -> None:
 
 def main(case: str, folder: Path = FOLDER) -> None:
     """Write one case, the prepared reply first."""
+    # Block the network before any inserted code can run.
     sys.addaudithook(block_network)
     target = folder / case
     built = build(case, lambda raw: write_new(target / "prepared_reply.json", raw))

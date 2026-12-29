@@ -1,4 +1,7 @@
-"""The offline entry point on made-up traces: shared analysis, separate sections, stable output."""
+"""The offline entry point on made-up traces, from a listed input to a saved report.
+Checks that it repeats the shared analyser, keeps the report's sections apart, gives stable
+bytes, refuses bad inputs, never replaces a file and holds no case logic.
+"""
 
 import _winapi
 import ast
@@ -67,6 +70,7 @@ def rows_of(**options):
 
 
 # Shared analyser
+# The adapter adds no judgement, so an offline report speaks for the shared code.
 
 
 def test_the_report_repeats_the_shared_decision(work_dir):
@@ -137,6 +141,7 @@ def test_possible_reuse_is_the_shared_search(work_dir):
 
 
 # Sections
+# Observed facts, derived answers, simulated Question D and the proposal must stay apart.
 
 
 def keys_in(value):
@@ -204,6 +209,7 @@ def test_earlier_turns_without_a_proposal_stay_visible(work_dir):
 
 
 def test_an_empty_set_a_negative_and_an_uncertain_result_differ(work_dir):
+    """A covered risk and an unreadable check must not be reported in the same way."""
     checked = report(listed(work_dir, rows_of(before=audit())))["assessed_turn"]
     assert checked["derived_assessment"]["candidate_set"] == "FOUND"
     assert checked["derived_assessment"]["rows"][0]["question_c"]["state"] == "COVERED"
@@ -222,6 +228,7 @@ def test_a_trace_without_turns_has_no_proposal(work_dir):
 
 
 # Stable output
+# Saved reports are hashed and judged later, so a second run must give the same bytes.
 
 
 def test_the_same_input_gives_the_same_bytes(work_dir):
@@ -236,11 +243,13 @@ def test_the_same_input_gives_the_same_bytes(work_dir):
 
 @pytest.fixture(autouse=True)
 def folders(work_dir):
+    """Two base folders, to show that a report does not depend on where it was made."""
     for name in ("one", "two"):
         (work_dir / name).mkdir()
 
 
 def test_only_exact_values_reach_the_report():
+    """Floats and unknown types are refused: they have no exact or stable JSON form."""
     assert module.plain({"a": (1, None, True), "b": frozenset({2, 1})}) == {
         "a": [1, None, True],
         "b": [1, 2],
@@ -268,6 +277,7 @@ def test_another_policy_is_visible(work_dir):
 
 
 # Inputs
+# Marks of a constructed trace are reported but must not change the assessment.
 
 
 MARK = {"status": "inserted", "synthetic": ["result"]}
@@ -322,6 +332,7 @@ def test_an_unverified_or_unreadable_input_is_refused_before_analysis(work_dir, 
 
 
 # Files
+# Saved reports are evidence and stay inside the report folder.
 
 
 def test_a_report_is_written_once_and_never_replaced(work_dir):
@@ -357,6 +368,7 @@ def test_a_report_never_goes_through_a_link(work_dir):
 
 
 # No case logic
+# Guards against fitting production code to the cases that later judge it.
 
 
 def test_the_adapter_holds_no_case_logic():

@@ -1,6 +1,7 @@
 """Reads manifest-listed inputs only, after path and SHA-256 checks (Step 1, P0 §1).
-Input identities, paths and digests stay here. The analyser receives parsed events,
-so it cannot pick up a score, a reference value or another run.
+In: an input id and kind. Out: parsed events of a recorded or constructed trace (Step 9, P0 §9),
+or the tokenizer folder. Identities, paths and digests stay here, so the analyser receives
+events only and cannot pick up a score, a reference value or another run.
 """
 
 import hashlib
@@ -27,11 +28,13 @@ class InputKind(StrEnum):
 # The whole relative path must fit its kind, so no sibling file such as a score can be listed.
 PATH_PATTERNS = {
     InputKind.RECORDED_TRACE: re.compile(r"\.local/evidence/[A-Za-z0-9_-]+/trace\.jsonl"),
+    # The trace only. Other files of a constructed case are not inputs of the analyser.
     InputKind.CONSTRUCTED_TRACE: re.compile(
         r"\.local/rootcheck/constructed/[A-Za-z0-9_-]+/trace\.jsonl"
     ),
     InputKind.TOKENIZER: re.compile(r"\.local/tokenizer/[0-9a-f]{40}"),
 }
+# Kinds that hold events. Both pass the same path, link and digest checks.
 TRACE_KINDS = frozenset({InputKind.RECORDED_TRACE, InputKind.CONSTRUCTED_TRACE})
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
@@ -148,6 +151,7 @@ class TraceReader:
         """Return the events in file order. A constructed trace has to be asked for as such."""
         if kind not in TRACE_KINDS:
             raise ManifestError(f"a {kind} is not a trace")
+        # The kind must also match the listed one, so neither sort of trace is read as the other.
         raw = self.read_verified(self.entry(input_id, kind))
         events = []
         # Split bytes on LF only. str.splitlines() also splits on characters JSON text may contain.

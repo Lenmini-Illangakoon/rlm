@@ -1,6 +1,7 @@
 """Offline entry point: one manifest-listed trace in, one deterministic JSON report out.
-Step 9 (P0 §1 and §6, v3.3 §3.6 and §8.1). A thin adapter over the shared analyser. It adds
-no rule of its own, and it holds, sends and changes nothing.
+Flow: verify the input, build the ledger, decide each root turn, write the report (Step 9,
+P0 §1 and §6, v3.3 §3.6 and §8.1). A thin adapter over the shared analyser: it adds no rule
+of its own, and it holds, sends and changes nothing.
 """
 
 import argparse
@@ -86,6 +87,7 @@ def split_marks(
             marked.append({"event": place, "kind": event["kind"], **row[MARK]})
         else:
             inherited += 1
+    # A constructed trace must carry marks and a recorded one none, so neither passes as the other.
     if bool(marked) != (kind is InputKind.CONSTRUCTED_TRACE):
         raise ConstructedMarkError(f"the rows do not carry the marks of a {kind}")
     return events, {"marked_events": marked, "unmarked_events": inherited} if marked else None
@@ -93,6 +95,8 @@ def split_marks(
 
 def analyser_identity(revision: str, policy: Policy) -> dict[str, Any]:
     """Which code and settings made the report. The caller states the source revision."""
+    # File bytes are hashed, so a comment edit changes these digests too. A saved report keeps
+    # the ones it was made with.
     folder = Path(__file__).resolve().parent
     modules = {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()
@@ -109,6 +113,12 @@ def analyser_identity(revision: str, policy: Policy) -> dict[str, Any]:
 
 
 # Sections of one root turn
+
+
+# Each turn has four sections, kept apart so that no reader takes one for another:
+# recorded_evidence is what the trace shows. derived_assessment answers Questions A to C from
+# that evidence. simulated_feasibility answers Question D, partly on assumed amounts.
+# proposed_action is what RootCheck would do. None of it is carried out here.
 
 
 def recorded_evidence(ledger: Ledger, decision: Decision) -> dict[str, Any]:
@@ -150,6 +160,7 @@ def assessed_result(row: AssessedRow) -> dict[str, Any]:
 
 
 def derived_assessment(decision: Decision, reuse: Reuse | None) -> dict[str, Any]:
+    """Questions A to C and possible reuse. No simulated amount enters this section."""
     search = decision.search
     return {
         "candidate_search": None
@@ -163,6 +174,7 @@ def derived_assessment(decision: Decision, reuse: Reuse | None) -> dict[str, Any
 
 
 def simulated_feasibility(decision: Decision) -> list[dict[str, Any]]:
+    """Question D of each row, for the result version that the row assesses."""
     return [
         {
             "risk_id": row.record.risk_id,
@@ -175,6 +187,7 @@ def simulated_feasibility(decision: Decision) -> list[dict[str, Any]]:
 
 
 def ranked_risk(item: Qualified) -> dict[str, Any]:
+    """One ranked risk as a plain record, with its risk id first."""
     return {"risk_id": item.key.risk_id, **plain(item)}
 
 
@@ -238,6 +251,7 @@ def build_report(
     rows, marks = split_marks(reader.read_trace(input_id, kind), kind)
     entry = reader.entry(input_id, kind)
     ledger = build_ledger(rows, policy)
+    # Without a turn number, `decide` assesses the last root turn.
     last = decide(ledger, count_tokens)
     earlier = [
         decide(ledger, count_tokens, turn=turn.number)
@@ -266,6 +280,8 @@ def build_report(
     }
 
 
+# The same input, code and settings must give the same bytes, so that a report can be hashed
+# once and checked later. Hence no clock time or machine path, no floats and sorted sets.
 def report_bytes(report: Mapping[str, Any]) -> bytes:
     return (json.dumps(report, indent=2, ensure_ascii=True, allow_nan=False) + "\n").encode()
 
@@ -276,15 +292,18 @@ def write_report(input_id: str, folder: str, raw: bytes, root: Path = REPORT_ROO
         raise ValueError("the input id and the folder need plain names")
     target = root.resolve(strict=True).joinpath(*folder.split("/"))
     target.mkdir(parents=True, exist_ok=True)
+    # A link inside the folder could send the report somewhere else.
     if target.resolve() != target:
         raise ValueError("the folder passes through a link")
     path = target / f"{input_id}.json"
+    # "x" fails on an existing file, so saved evidence cannot be overwritten.
     with path.open("xb") as file:
         file.write(raw)
     return path
 
 
 def main(arguments: list[str]) -> int:
+    """Assess one input, save its report and print the id, proposed action and report digest."""
     parser = argparse.ArgumentParser(description="Assess one listed trace offline.")
     parser.add_argument("input_id")
     parser.add_argument("--revision", required=True, help="source revision, 40 hex digits")

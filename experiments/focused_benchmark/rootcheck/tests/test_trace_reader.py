@@ -1,4 +1,5 @@
 """The reader opens listed files only, checks digests first and refuses unsafe paths.
+This holds for recorded and for constructed traces.
 
 Bad cases use made-up files. The last tests confirm the real inputs without showing content.
 """
@@ -253,9 +254,11 @@ def test_tokenizer_with_wrong_hash_is_refused(work_dir):
 
 
 # Constructed traces (Step 9)
+# Same safety checks as recorded traces, and neither kind may be read as the other.
 
 
 def built(**changes):
+    """A manifest entry for a made-up constructed trace."""
     return item(**{"kind": "constructed_trace", "path": BUILT_PATH, **changes})
 
 
@@ -280,6 +283,8 @@ def test_the_tokenizer_kind_is_no_trace(work_dir):
         reader(work_dir, entry).read_trace("made-up", InputKind.TOKENIZER)
 
 
+# Only `trace.jsonl` in one case folder may be listed: not the files beside it, not another
+# folder and not another spelling of the same place.
 @pytest.mark.parametrize(
     "path",
     [
@@ -323,6 +328,7 @@ def test_wrong_hash_of_a_constructed_trace_stops_before_parsing(work_dir, monkey
 
 
 def test_links_to_a_constructed_trace_are_rejected(work_dir):
+    """Neither a junction nor a hard link may give a protected file a permitted name."""
     real = write(work_dir, ".local/gold/made-up/trace.jsonl", GOOD)
     folder = work_dir / ".local" / "rootcheck" / "constructed" / "made-up"
     folder.parent.mkdir(parents=True)
@@ -361,6 +367,7 @@ def test_real_manifest_matches_the_settings():
 
 
 def test_the_manifest_holds_identities_only():
+    """The manifest has no field in which an outcome or a reference value could travel."""
     data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     assert set(data) == {"inputs"}
     assert all(set(entry) == {"id", "kind", "path", "sha256"} for entry in data["inputs"])

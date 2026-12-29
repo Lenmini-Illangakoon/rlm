@@ -1,7 +1,8 @@
 """Integrity of the constructed cases (Step 9, P0 §9): origin, reversal, state and repeatability.
 
-The reversal here is written apart from the builder and uses only a trace and its label file.
-Expected decisions are no subject of this file.
+In: the saved traces, their labels and the recorded source. The reversal here is written apart
+from the builder and uses only a trace and its label file. Expected decisions are no subject of
+this file.
 """
 
 import copy
@@ -68,6 +69,7 @@ def inserted(case):
 
 
 def undone(value, change):
+    """Apply `change` to every text inside a recorded value."""
     return (
         change(value)
         if isinstance(value, str)
@@ -135,6 +137,7 @@ def result_of(name):
 
 
 # 1. The original
+# The source is untouched, and both labels name it by the same digest.
 
 
 def test_the_source_trace_is_the_recorded_one():
@@ -147,6 +150,7 @@ def test_the_source_trace_is_the_recorded_one():
 
 
 # 2. Reversal
+# Restoring the source from a case and its label shows that no change is left undocumented.
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -178,6 +182,7 @@ def test_every_changed_row_is_marked_and_documented(case):
 
 
 def test_answer_and_classifications_are_the_same_in_all_three():
+    """The inserted check must not change what is judged: answer, stored labels and submitting code."""
     answers, results, submitting = set(), set(), set()
     for name in ALL:
         ledger, proposal, row = result_of(name)
@@ -200,6 +205,7 @@ def plain(value):
 
 
 # 4. Result version
+# A case must assess the same result as the source. Only the run name and event numbers move.
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -321,6 +327,7 @@ def audited():
 
 
 def test_the_audit_covers_every_affected_record_exactly_once():
+    """Each affected record is asked about, answered and compared once, in the same order."""
     _, request, reply, _, ended, row, items = audited()
     affected = list(row.fallback_positions)
     numbered = [re.fullmatch(r"(\d+)\. (.+)", line) for line in request.split("\n")]
@@ -339,6 +346,7 @@ def test_the_audit_covers_every_affected_record_exactly_once():
 
 
 def test_the_request_gives_the_criteria_and_no_stored_label():
+    """Independence: the request must not hint at the classifier or at what it had stored."""
     _, request, _, _, _, row, items = audited()
     head = request.split("\n")[: -len(row.fallback_positions)]
     ledger, _, _ = result_of("T04")
@@ -354,6 +362,7 @@ def test_the_request_gives_the_criteria_and_no_stored_label():
 
 
 def test_the_judgements_come_from_the_frozen_synthetic_reply():
+    """The reply is the prepared one, and neither block reuses the classifier or edits a record."""
     folder = module.FOLDER / "T04"
     raw = (folder / "prepared_reply.json").read_bytes()
     prepared, audit = json.loads(raw), label_of("T04")["audit"]
@@ -367,6 +376,7 @@ def test_the_judgements_come_from_the_frozen_synthetic_reply():
     ledger, _, _ = result_of("T04")
     for name in {d.name for d in ledger.definitions if d.name}:
         assert name not in ask["code"] + compare["code"]  # the classifier is not used again
+    # No item assignment, so the check cannot rewrite a stored label.
     assert not re.search(r"\w\[[^]]*\] = ", ask["code"] + compare["code"])
 
 
@@ -387,6 +397,7 @@ def test_the_label_names_the_case_as_constructed(case):
 
 
 # 8. Repeatability
+# A new build must give the saved bytes, so the saved files are what the builder makes.
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -402,6 +413,7 @@ def test_building_again_gives_the_same_files(case):
 
 
 # 9. Safeguards of the builder
+# These use made-up values and check that the builder stops instead of guessing.
 
 
 def test_a_file_that_exists_is_never_replaced(work_dir):
@@ -411,10 +423,12 @@ def test_a_file_that_exists_is_never_replaced(work_dir):
     assert (work_dir / "x" / "trace.jsonl").read_bytes() == b"one"
 
 
+# One value here stands for something that the observer could not record.
 HIDDEN = {"items": [["a", {"unobserved": "non-builtin value"}, "b"]], "n": 1}
 
 
 def test_a_value_that_was_not_recorded_stops_the_build():
+    """Code may carry such a value along, but any use of it stops the build."""
     (block,) = module.execute(("size = len(items)\nfor a, hidden, b in items:\n    m = b",), HIDDEN)
     assert block.state["hidden"] == {"unobserved": "non-builtin value"}
     assert block.state["items"] == HIDDEN["items"] and block.state["size"] == 1
@@ -424,6 +438,7 @@ def test_a_value_that_was_not_recorded_stops_the_build():
 
 
 def test_inserted_code_has_few_tools_and_works_on_copies():
+    """No imports, files or unscripted helper, and the given state is never changed in place."""
     for code in ("import os", "open('x')", "eval('1')", "llm_query('x')"):
         with pytest.raises((ImportError, NameError, module.FixtureBlocked)):
             module.execute((code,), HIDDEN)
@@ -439,6 +454,7 @@ def test_code_runs_only_while_the_network_is_blocked(monkeypatch):
 
 
 def test_the_scripted_helper_knows_one_request():
+    """One known request, answered once, and only from the reply that was frozen."""
     prepared = module.as_json(
         {"request_sha256": hashlib.sha256(b"ask").hexdigest(), "reply": "0. plant"}
     )
