@@ -213,6 +213,7 @@ class Ledger:
     setup_block_ids: tuple[str, ...]
     helper_calls: tuple[HelperCall, ...]
     proposals: tuple[Proposal, ...]
+    pending: Proposal | None  # answer of a last turn that native selection has not reached
     non_proposals: tuple[NonProposal, ...]
     versions: tuple[Version, ...]  # evidenced result revisions
     changes: tuple[UnresolvedChange, ...]  # possible changes that are not settled
@@ -378,6 +379,7 @@ class LedgerBuilder:
         self.blocks: list[Block] = []
         self.setup_block_ids: list[str] = []
         self.non_proposals: list[NonProposal] = []
+        self.pending: Proposal | None = None
         self.policy = policy
         self.program = Program(policy)
         self.tracker = VersionTracker(self.run, self.program)
@@ -405,6 +407,7 @@ class LedgerBuilder:
             setup_block_ids=tuple(self.setup_block_ids),
             helper_calls=self.read_helpers(),
             proposals=proposals,
+            pending=self.pending,
             non_proposals=tuple(self.non_proposals),
             versions=tuple(self.tracker.versions),
             changes=tuple(self.tracker.changes),
@@ -546,6 +549,7 @@ class LedgerBuilder:
             complete = self.blocks[-1].result_id is not None
             candidate = self.find_candidate(self.turns[-1]) if complete else None
             if candidate is not None:
+                self.pending = Proposal(f"proposal:{number}", number, candidate)
                 self.non_proposals.append(
                     NonProposal(NonProposalKind.UNSELECTED_CANDIDATE, number, candidate.block_id)
                 )

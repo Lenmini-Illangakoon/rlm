@@ -16,7 +16,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 4b | Question A, dependency and exposure | Accepted by the owner, 26 December 2026. Ruling on printed results and one correction accepted provisionally |
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
-| 7 | Question D, verification feasibility | Provisionally accepted and committed by the owner as a checkpoint (`44a317f`, 1,343 tests). Nine owner rulings applied 28 December 2026 (1,433 tests), awaiting owner review |
+| 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
+| 8 | Decision and feedback | Implemented 29 December 2026 (1,592 tests), awaiting owner review. Last implementation step of Phase 1 |
 
 ## Interpretations
 
@@ -853,6 +854,8 @@ Question C is frozen for the POC, except for the authorised correction of C-L8. 
 
 ## Note for Step 8
 
+Done in Step 8. The text below is the note as it was written.
+
 `Assessment`, `Action`, `ReasonCode` and `EvidenceStatus` in `models.py` are defined, but the pipeline does not use them yet. Step 8 should use these types where they apply when it builds the decision record of v3.3 §3.6. They were not changed in Step 7.
 
 ## Step 7: Question D, verification feasibility (28 December 2026)
@@ -1035,3 +1038,93 @@ R02-A2 has one risk. The plans for two and three checks are calculations only.
 | External calls | 0 |
 
 **Next gate:** owner review, then Step 8 (decision and feedback).
+
+## Step 8: decision and feedback (29 December 2026)
+
+- **Base revision:** `dd64218`. **Sources:** Phase 0 §§2.7, 5.4, 6, 7, 8. v3.3 §§3.6, 4.1, 6.5, 6.6, 6.8, 7.1, 7.2. The owner rulings above.
+
+| File | Content |
+|---|---|
+| `decide.py` | The decision procedure: proposal boundary, Questions A to D, record, ranking, fitting and the closing sentence |
+| `feedback.py` | What the message says about one risk, and the complete message |
+| `tokens.py` | Verified, offline token count of the complete message |
+| `intervention.py` | The state of the one hold. The Step 10 adapter owns it |
+| `reassess.py` | Passive observation after a hold |
+| `tests/` | `test_decide.py`, `test_feedback.py`, `test_tokens.py`, `test_reassess.py`. The source scan of `test_trace_reader.py` covers the five new modules |
+
+**Small additions to accepted modules.** No rule of Steps 1 to 7 changed.
+
+| Module | Addition | Why |
+|---|---|---|
+| `models.py` | Eleven reason codes. `Assessment.version` may be None | Reasons for silence stay apart. A result that only a failed block held has no version, and none is invented |
+| `ledger.py` | `Ledger.pending`, the answer of a last turn without a selection event | The ledger already computed it. CP5 comes before that event |
+| `feasibility.py` | `Feasibility.turn_state`, the CP5 state that Question D read | The message names variables from it. It takes no part in comparisons |
+
+**How it decides**
+
+- A turn without a selection event counts only when the caller gives its number and its number of code blocks. This states that every block finished and that the native limits passed. Otherwise the action is `NATIVE`.
+- No explicit root answer gives `NATIVE`. A used hold gives `ALLOW` with `ALREADY_HELD`, before any analysis runs.
+- The hold condition is read from the settings. Each row keeps its first stopping reason and the full detail of every stage.
+- The leading group is tried with 3, 2, then 1 risks. A higher-ranked risk is never passed over. Every attempt is kept with its combined amounts, token count and reasons.
+- Offline, `HOLD` is a proposed action under simulated resources. Nothing is suppressed, sent or used up.
+- `NO_SUPPORTED_RISK_FOUND` appears only for an empty candidate set after a complete search. It never means verified, correct or safe.
+
+**Interpretations for the owner to confirm**
+
+| Point | Interpretation |
+|---|---|
+| Supporting event for ranking | The block that produced the result version |
+| Ties after the risk ID | Scope, position in the code, variable and function, only to make the order complete |
+| Exposures of different units | Not compared. Such groups keep the order of their first event, because v3.3 §6.6 predeclares one risk family here |
+| `message_too_long` | Used when the top risk alone exceeds the limit. `NO_CONFIRMED_FIT` is added if it also fails for another reason |
+| Names that contain the stored label | The function and the member list are then described without a name. If the variable needed to find the labels or texts has such a name and no other holds them, no complete message exists and the proposal is allowed |
+| Record details | Position and five words of the text, without the stored label. More words are used only when the texts have to be searched for |
+| Reassessed risks | Only the risks in the message. Omitted ones stay in the original decision |
+
+**Passive reassessment**
+
+- Question C is run again for the same version on the evidence at the new answer, or at the end of the run.
+- Sample completion, coverage and the link to the new answer are three separate facts. A removed dependency is not a check.
+- Other versions get their own A to C. A relation is stated only when the variable or the function shows it.
+- Delivery is taken from the next recorded root request, otherwise from the adapter. Tokens stay unknown, because the observer records run totals only.
+
+**Recorded traces.** Execution evidence only, no tuning.
+
+| | R02-A2 | R06-A2 | R12 |
+|---|---|---|---|
+| Effective proposal | Turn 6, capture e00042, CP5 after e00043 | Turn 6, capture e00061, CP5 after e00062 | Turn 7, capture e00049, CP5 after e00050 |
+| Rows | 1 | 0 | 0 |
+| A, B, C (observed) | `YES` 47/97, `YES` 306/787, `UNCHECKED` | `NOT_EVALUATED` | `NOT_EVALUATED` |
+| D (simulated) | `YES` | `NOT_EVALUATED` | `NOT_EVALUATED` |
+| Proposed action | `HOLD` | `ALLOW` | `ALLOW` |
+| Reason | `QUALIFYING_RISK` | `NO_SUPPORTED_RISK_FOUND` | `NO_SUPPORTED_RISK_FOUND` |
+| Search gaps | 0 | 0 | 0 |
+| Eligible, selected, omitted | 1, 1, 0 | 0, 0, 0 | 0, 0, 0 |
+| Message | 372 of 600 tokens, 10 records | None | None |
+
+The simulated margins of the one-risk plan are those of the Step 7 table. For R02-A2, the message uses the planned sample in its order, contains none of the task's categories, and ends with the closing sentence once.
+
+**Message size, observed with made-up records of five words.** One concern fits with up to 32 records, two with 10 each, three with 3 each. This is no general maximum.
+
+**Limitations**
+
+- Three risks with full samples of ten did not fit in 600 tokens. The third risk is then omitted and recorded.
+- The message says that the listed labels come from the catch-all branch. It shows no label, but a root that reads its own function can tell which one it is.
+- The message cannot make the root follow the order of the check. Question C judges what was really done.
+- A variable name could contain the label of another concern. Only the labels of the own concern are looked for.
+- The wording covers the one supported exposure unit. Another unit is refused, not described loosely.
+- The hold state, delivery and follow-up were tested on made-up events only. No native wrapper exists.
+
+**Disclosure of prior knowledge.** The states of Questions A to D for the three recorded traces were known before this step. The rules and the wording were written and tested on made-up traces. The first version of the message had 386 tokens for R02-A2. The wording was then shortened because two made-up concerns with ten records each missed the limit by two tokens. No rule was adjusted to a recorded outcome. Phase 0 §§10 and 11 were not opened.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Tests | 1,592 passed, 0 failed, 0 blocked, 0 skipped (1,433 before): 91 in `test_decide.py`, 31 in `test_feedback.py`, 25 in `test_reassess.py`, 7 in `test_tokens.py`, 5 more in `test_trace_reader.py` |
+| Earlier expectations changed | None |
+| Deliberate breaks | 39 new rules broken one at a time in memory. 37 were noticed at once. A test was added for each of the other two, and both are now noticed |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Next gate:** owner review, then Step 9 (constructed fixtures and acceptance tests).

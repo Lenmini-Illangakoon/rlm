@@ -79,12 +79,12 @@ class Action(StrEnum):
 
     NATIVE = "NATIVE"  # No root proposal; native flow continues.
     ALLOW = "ALLOW"  # Answer passes. This does not show it is correct.
-    HOLD = "HOLD"  # Answer suppressed once, with feedback.
+    HOLD = "HOLD"  # Hold proposed. Suppression and delivery are recorded apart.
 
 
 class ReasonCode(StrEnum):
-    """Reason codes fixed by the specification, for the Step 8 decision record.
-    Steps 2 to 6 keep their own reason enums beside their logic.
+    """Reason codes of the decision record (v3.3 §3.6). The first eight are fixed by the records.
+    Steps 2 to 7 keep their own, more detailed reason enums beside their logic.
     """
 
     NO_ROOT_PROPOSAL = "NO_ROOT_PROPOSAL"  # Not root, or no explicit answer (v3.3 §6.6).
@@ -95,6 +95,18 @@ class ReasonCode(StrEnum):
     SEARCH_INCOMPLETE = "SEARCH_INCOMPLETE"  # A classifier could be hidden (P0 §2.2).
     UNRECOGNISED_CALL = "UNRECOGNISED_CALL"  # Call outside the settings list (P0 §2.2, §8).
     LATER_SAME_TURN_CHECK = "LATER_SAME_TURN_CHECK"  # Risk resolved later that turn (v3.3 §6.4).
+    # Added in Step 8, so that different reasons for silence stay apart
+    QUALIFYING_RISK = "QUALIFYING_RISK"  # All four questions meet the hold condition.
+    NO_CURRENT_RESULT = "NO_CURRENT_RESULT"  # Every found result was settled and set aside.
+    NO_DEPENDENCY = "NO_DEPENDENCY"  # A: the answer is shown not to use the result.
+    BELOW_THRESHOLD = "BELOW_THRESHOLD"  # A: used, but by too few members.
+    RISK_NOT_PRESENT = "RISK_NOT_PRESENT"  # B: a condition is disproven. Never "verified".
+    CHECK_COVERED = "CHECK_COVERED"  # C: independent checks matched every record.
+    CHECK_DISAGREES = "CHECK_DISAGREES"  # C: a check found a mismatch.
+    CHECK_PARTIAL = "CHECK_PARTIAL"  # C: only some records were checked.
+    CHECK_INCONCLUSIVE = "CHECK_INCONCLUSIVE"  # C: a check ran without a decisive result.
+    NOT_FEASIBLE = "NOT_FEASIBLE"  # D: a check is shown not to be possible.
+    EVIDENCE_UNCERTAIN = "EVIDENCE_UNCERTAIN"  # Some question or boundary is not settled.
 
 
 class CheckStatus(StrEnum):
@@ -138,13 +150,13 @@ class Share:
 @dataclass(frozen=True)
 class Assessment:
     """One record per run, proposal, result version, risk and scope (v3.3 §3.6).
-    Defined for Step 8; Steps 4 to 6 return their own row classes. A stage that is not
-    reached stays NOT_EVALUATED.
+    The detailed rows of Steps 3 to 7 are kept beside it. A stage that is not reached stays
+    NOT_EVALUATED.
     """
 
     run: str
     proposal_id: str
-    version: ResultVersion
+    version: ResultVersion | None  # None when the evidence shows no version
     risk_id: str
     scope: str
     policy_revision: str
@@ -152,7 +164,7 @@ class Assessment:
     b: RiskState = RiskState.NOT_EVALUATED
     c: CoverageState = CoverageState.NOT_EVALUATED
     d: FeasibilityState = FeasibilityState.NOT_EVALUATED
-    source_event_ids: tuple[str, ...] = ()  # in event order
+    source_event_ids: tuple[str, ...] = ()  # in event order, up to the capture
     helper_slot: str | None = None
     dependency_path: tuple[str, ...] = ()
     exposure: Share | None = None  # Question A: F of U
@@ -161,7 +173,7 @@ class Assessment:
     reasons: tuple[ReasonCode, ...] = ()
     matching_check_ids: tuple[str, ...] = ()
     budget_snapshot: "SimulatedResources | None" = None
-    action: Action | None = None
+    action: Action | None = None  # for the whole proposal
 
     def __post_init__(self) -> None:
         # A question is answered only if the one before it passed.

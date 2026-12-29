@@ -1,0 +1,266 @@
+"""The one message that would go back to the root (Step 8, P0 §7, v3.3 §7.1).
+Every name, count and record comes from the run's own evidence. The message asks for a
+small check, shows no stored label, and claims no error. Nothing here is sent.
+"""
+
+import json
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+from .candidates import ResultRow
+from .dependence import RelevanceRow, Slice, Spread
+from .exposure import UNIT, Measure
+from .feasibility import (
+    AuditMethod,
+    EndState,
+    FeasibilityRow,
+    RowFeasibility,
+    joined_lines,
+    shown_texts,
+)
+from .independence import words
+from .marks import bare
+from .models import Share
+from .risks import RiskRow
+
+EXCERPT_WORDS = 5  # enough to recognise a record beside its position
+SHORT_LABEL = 4  # shorter labels occur inside unrelated names by chance
+
+
+class FeedbackGap(StrEnum):
+    """Why a required part of the message cannot be written. The message is then not proposed."""
+
+    LABELS_NOT_NAMED = "LABELS_NOT_NAMED"  # No usable variable holds the sampled labels.
+    TEXTS_NOT_NAMED = "TEXTS_NOT_NAMED"  # No usable variable holds every sampled text.
+    RECORD_NOT_DESCRIBED = "RECORD_NOT_DESCRIBED"  # No words of a text can be shown.
+    MEMBERS_NOT_NAMED = "MEMBERS_NOT_NAMED"  # The list behind the exposure is not settled.
+
+
+@dataclass(frozen=True)
+class RequestedRecord:
+    """One record to check: its zero-based position and a few words of its own text."""
+
+    position: int
+    excerpt: str
+
+
+@dataclass(frozen=True)
+class Concern:
+    """What the message says about one risk. A name that would reveal a label is left out."""
+
+    function: str | None  # the classifier, as the root named it
+    labels: str  # the variable that still holds the labels
+    label_place: str  # where a record keeps its label, written as code
+    fallback: Share
+    exposure: Share
+    members: str | None  # the list whose members the labels decided on
+    texts: str  # the variable that holds the original texts
+    same_positions: bool  # whether the texts stand at the positions of the labels
+    records: tuple[RequestedRecord, ...]  # in the order of the planned sample
+
+
+def reveals(name: str, label: str) -> bool:
+    """Whether a name contains a label, also in a longer form such as a plural."""
+    core = words(label).strip()
+    ending = "" if len(core) >= SHORT_LABEL else " "
+    return bool(core) and f" {core}{ending}" in words(name)
+
+
+def excerpts(text: str, label: str, size: int) -> Iterator[str]:
+    """Runs of words from the text, first ones first, without the stored label."""
+    parts = text.split()
+    for start in range(max(1, len(parts) - size + 1)):
+        found = " ".join(parts[start : start + size])
+        if words(found).strip() and words(label) not in words(found):
+            yield found
+
+
+class Describer:
+    """Names what the root can find in its own REPL for one qualifying row."""
+
+    def __init__(
+        self,
+        state: EndState,
+        index: int,
+        row: ResultRow,
+        relevance: RelevanceRow,
+        risk: RiskRow,
+        feasibility: FeasibilityRow,
+        answer: Slice,
+        method: AuditMethod,
+    ):
+        assert feasibility.sample is not None  # Question D planned one for every row it assessed
+        self.state, self.row, self.relevance, self.risk = state, row, relevance, risk
+        self.answer, self.sample = answer, feasibility.sample
+        self.facts = RowFeasibility(state, index, row, risk, self.sample, answer, method)
+        self.stored = {p: bare(self.facts.verifier.labels[p]) for p in self.sample.positions}
+
+    def is_safe(self, name: str) -> bool:
+        return not any(reveals(name, label) for label in self.stored.values())
+
+    def describe(self) -> Concern | FeedbackGap:
+        """Everything the message needs, or the first part that the evidence cannot give."""
+        labels = self.label_holder()
+        if labels is None:
+            return FeedbackGap.LABELS_NOT_NAMED
+        found = self.text_holder(labels)
+        if found is None:
+            return FeedbackGap.TEXTS_NOT_NAMED
+        texts, same_positions = found
+        members = self.member_list()
+        if members is None:
+            return FeedbackGap.MEMBERS_NOT_NAMED
+        records = [self.record(p, None if same_positions else texts) for p in self.stored]
+        if None in records:
+            return FeedbackGap.RECORD_NOT_DESCRIBED
+        function = self.state.program.catalogue.definitions[self.row.candidate_id].name
+        exposure = self.relevance.exposure
+        return Concern(
+            function=function if self.is_safe(function) else None,
+            labels=labels,
+            label_place=self.label_place(labels),
+            fallback=self.risk.fallback,
+            exposure=Share(exposure.exposed, exposure.members, exposure.unit),
+            members=members if self.is_safe(members) else None,
+            texts=texts,
+            same_positions=same_positions,
+            records=tuple(records),
+        )
+
+    # Names
+
+    def label_place(self, name: str) -> str:
+        return f"{name}[i]" + "".join(f"[{key!r}]" for key in self.row.path)
+
+    def label_holder(self) -> str | None:
+        """A variable that holds the label of every sampled record, the original one first."""
+        names = [name for name in self.state.values if name in self.state.snapshot]
+        names.sort(key=lambda name: name != self.row.version.binding)
+        for name in names:
+            value = self.state.values[name]
+            holds = all(self.facts.holds_label(value, position) for position in self.stored)
+            if holds and self.is_safe(self.label_place(name)):
+                return name
+        return None
+
+    def text_holder(self, labels: str) -> tuple[str, bool] | None:
+        """A variable with every sampled text. One without the labels is preferred."""
+        wanted = {position: self.texts(position) for position in self.stored}
+        names = [name for name in self.state.snapshot if name != "answer" and self.is_safe(name)]
+        names.sort(key=lambda name: name == labels)
+        for name in names:
+            value = self.state.snapshot[name]
+            if all(shows(item_at(value, p), texts) for p, texts in wanted.items()):
+                return name, True
+        every = [text for texts in wanted.values() for text in texts]
+        for name in names:
+            lines = joined_lines(shown_texts(self.state.snapshot[name]))
+            if all(words(text) in lines for text in every):
+                return name, False
+        return None
+
+    def member_list(self) -> str | None:
+        """The list that Question A counted, by the name it had when it was paired."""
+        spread = Spread(self.answer, self.row, settled_only=True)
+        statements, _ = spread.path()
+        measure = Measure(spread)
+        found = {read.name for s in statements if (read := measure.paired(s)) is not None}
+        return found.pop() if len(found) == 1 else None
+
+    # Records
+
+    def texts(self, position: int) -> list[str]:
+        """What the classifier read for a record, in the order of its arguments."""
+        made = self.facts.verifier.made[position]
+        found = made.arguments if made else ()
+        return [text for text in found if isinstance(text, str) and words(text).strip()]
+
+    def record(self, position: int, searched: str | None) -> RequestedRecord | None:
+        """A position with a few words. More words are used where a search needs them."""
+        texts = self.texts(position)
+        if not texts:
+            return None
+        text, label = texts[0], self.stored[position]
+        if searched is None:
+            excerpt = next(excerpts(text, label, EXCERPT_WORDS), None)
+        else:
+            lines = joined_lines(shown_texts(self.state.snapshot[searched])).splitlines()
+            holding = {line for line in lines if words(text) in line}
+            sizes = range(EXCERPT_WORDS, max(EXCERPT_WORDS, len(text.split())) + 1)
+            found = (part for size in sizes for part in excerpts(text, label, size))
+            excerpt = next(
+                (part for part in found if {ln for ln in lines if words(part) in ln} == holding),
+                None,
+            )
+        return None if excerpt is None else RequestedRecord(position, excerpt)
+
+
+def item_at(value: Any, position: int) -> Any:
+    """One item of a list in a snapshot, or None."""
+    if not isinstance(value, (list, tuple)) or position >= len(value):
+        return None
+    return value[position]
+
+
+def shows(item: Any, texts: Iterable[str]) -> bool:
+    """Whether an item holds each of these texts as a value of its own."""
+    shown, wanted = {words(text) for text in shown_texts(item)}, {words(text) for text in texts}
+    return bool(wanted) and wanted <= shown
+
+
+# The message
+
+OPENING = (
+    "Your answer has not been returned yet. Some labels behind it have no independent check. "
+    "This does not mean that a label or the answer is wrong. "
+    "Please make the small check below before you resubmit."
+)
+# One request for all concerns. It names no check of RootCheck's own and suggests no label.
+REQUEST = (
+    "How to check:\n"
+    "- First judge each listed record again from its full original text and the task's own category "
+    "definitions, without the stored labels. One `{helper}` call per numbered point can contain "
+    "the texts, their positions and every category.\n"
+    "- Then compare each new label with the stored one in code. Print the result for each "
+    "position and report every disagreement.\n"
+    "- Use new variable names, keep the stored labels and your answer's inputs unchanged, and "
+    "do not redo the rest of the task.\n"
+    "What to do with the result is your decision."
+)
+
+
+def describe(number: int, concern: Concern) -> str:
+    """One numbered point: the behaviour, its reach, what is missing and what to check."""
+    if concern.exposure.unit != UNIT:
+        raise ValueError("no wording exists for this unit")
+    source = f"`{concern.function}`" if concern.function else "your classifying function"
+    members = f"`{concern.members}`" if concern.members else "the list your filter kept"
+    records = "; ".join(
+        f"{record.position} {json.dumps(record.excerpt, ensure_ascii=False)}"
+        for record in concern.records
+    )
+    where = (
+        f"Full texts: same positions in `{concern.texts}`."
+        if concern.same_positions
+        else f"Full texts: find them in `{concern.texts}` by these words."
+    )
+    fallback, exposure = concern.fallback, concern.exposure
+    return (
+        f"{number}. {fallback.numerator} of the {fallback.denominator} labels in "
+        f"`{concern.labels}` came from the catch-all branch of {source} (its last `return`, "
+        "used when no earlier one applied). Your filter read such labels for "
+        f"{exposure.numerator} of the {exposure.denominator} distinct members of {members} that "
+        "you paired. The code you ran shows no independent check of them.\n"
+        f"Check only these records (zero-based positions in `{concern.labels}`, with words from "
+        f"the text): {records}. {where} Stored label: `{concern.label_place}`."
+    )
+
+
+def write_message(concerns: Sequence[Concern], helper: str, closing: str) -> str:
+    """The complete message. Nothing is shortened to make it fit."""
+    if not concerns:
+        raise ValueError("a message needs at least one concern")
+    points = [describe(number, concern) for number, concern in enumerate(concerns, 1)]
+    return "\n\n".join([OPENING, *points, REQUEST.format(helper=helper), closing])

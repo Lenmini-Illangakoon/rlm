@@ -1,0 +1,287 @@
+"""What happened after a hold (Step 8, v3.3 §6.8). Observation only.
+Reuses Questions A to C on the evidence at the next submission or at the end of the run.
+The first decision is never changed, and nothing here can hold, delay or judge an answer.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from .candidates import ResultRow
+from .decide import Answers, AssessedRow, Decision, answer_questions, effective_proposal
+from .dependence import PathStatus, RelevanceRow, Slice, assess_row
+from .intervention import Delivery, HoldState
+from .ledger import Ledger, ProposalPrefix, build_ledger, proposal_prefix
+from .models import (
+    Action,
+    CoverageState,
+    RelevanceState,
+    ResultVersion,
+    RiskState,
+    SampleCompletion,
+)
+from .verification import CoverageRow, Sample, verify
+
+
+class Ending(StrEnum):
+    """How the run went on after the hold."""
+
+    RESUBMITTED = "RESUBMITTED"  # A new explicit root answer.
+    DEFAULT_ANSWER = "DEFAULT_ANSWER"  # The native loop gave its own answer instead.
+    RUN_FAILED = "RUN_FAILED"  # The run ended with an error or a native limit.
+    RETURNED_WITHOUT_PROPOSAL = "RETURNED_WITHOUT_PROPOSAL"  # It ended with no explicit answer.
+    NOT_RECORDED = "NOT_RECORDED"  # The evidence stops before any ending.
+
+
+# Root events that end a run, in the order in which they can appear.
+ENDINGS = {
+    "finalization_path": Ending.DEFAULT_ANSWER,
+    "node_failure": Ending.RUN_FAILED,
+    "actual_return": Ending.RETURNED_WITHOUT_PROPOSAL,
+}
+
+
+class Link(StrEnum):
+    """Whether the new answer still depends on the held result. NO_LONGER_USED is no check."""
+
+    STILL_USED = "STILL_USED"  # An evidenced path from that version reaches the new answer.
+    NO_LONGER_USED = "NO_LONGER_USED"  # A complete search shows no path.
+    UNKNOWN = "UNKNOWN"  # Neither is shown.
+    NOT_APPLICABLE = "NOT_APPLICABLE"  # There is no new answer.
+
+
+class Correspondence(StrEnum):
+    """How another result of the new answer relates to the held one."""
+
+    LATER_REVISION = "LATER_REVISION"  # A later revision of the same variable.
+    SAME_CLASSIFIER = "SAME_CLASSIFIER"  # The same function filled another variable.
+    UNKNOWN = "UNKNOWN"  # No shown relation. It is not taken as a replacement.
+
+
+@dataclass(frozen=True)
+class RiskFollowUp:
+    """One held risk afterwards. Doing the sample and covering the risk are separate facts."""
+
+    candidate_id: str
+    version: ResultVersion  # the version of the hold
+    sample: Sample  # as it was requested
+    coverage_before: CoverageState
+    coverage: CoverageRow  # Question C for the same version, on the new evidence
+    completion: SampleCompletion
+    matched: tuple[int, ...]  # sampled positions by the outcome of their check
+    mismatched: tuple[int, ...]
+    unresolved: tuple[int, ...]
+    link: Link
+    path: RelevanceRow | None  # evidence of the link
+
+
+@dataclass(frozen=True)
+class OtherResult:
+    """Another result behind the new answer, assessed for itself. No state is carried over."""
+
+    candidate_id: str
+    version: ResultVersion | None
+    relations: tuple[tuple[ResultVersion, Correspondence], ...]  # to each held version
+    a: RelevanceState
+    b: RiskState
+    c: CoverageState
+
+
+@dataclass(frozen=True)
+class FollowUp:
+    """Observations after one hold. A changed answer says nothing about its quality."""
+
+    decision: Decision = field(repr=False)  # the original one, untouched
+    ending: Ending
+    ending_id: str | None  # the event that shows the ending
+    turn: int | None  # of the new answer
+    proposal_id: str | None
+    delivery: Delivery
+    delivery_id: str | None  # the recorded request that shows it
+    risks: tuple[RiskFollowUp, ...]  # empty when the new evidence has no usable boundary
+    others: tuple[OtherResult, ...]
+    search_complete: bool | None  # of the new answer
+    answer_changed: bool | None  # text only, None without a new answer
+    turns: int | None  # root turns after the held one, up to the new answer or the end
+    elapsed_ns: int | None  # recorded clock, from CP5 to the last event considered
+    helper_calls: int | None  # root helper calls in that period
+    tokens: int | None = None  # the observer records totals of whole runs only
+
+
+def later_ending(ledger: Ledger, after: int) -> tuple[Ending, str | None]:
+    """The first recorded root event after the hold that ends the run without a new answer."""
+    for event in ledger.events:
+        if event.seq > after and event.node == ledger.root and event.kind in ENDINGS:
+            return ENDINGS[event.kind], event.id
+    return Ending.NOT_RECORDED, None
+
+
+def closing_prefix(ledger: Ledger, ending_id: str | None) -> ProposalPrefix:
+    """All evidence up to the end of the run, in the form that Question C reads."""
+    events = ledger.events
+    if ending_id is not None:
+        events = tuple(e for e in events if e.seq < ledger.event(ending_id).seq)
+    rows = [{"source": "worker", "event": event.raw} for event in events]
+    found = build_ledger(rows, ledger.policy)
+    return ProposalPrefix("no proposal", events[-1].id, found.block_facts[-1].id, found)
+
+
+def message_delivery(
+    ledger: Ledger, turn: int, message: str, hold: HoldState
+) -> tuple[Delivery, str | None]:
+    """Whether the next recorded root request holds the message. Else what the adapter saw."""
+    for event in ledger.events:
+        later = event.kind == "iteration_selection" and event.node == ledger.root
+        if not later or event.raw.get("iteration", 0) <= turn or not event.raw.get("prompt"):
+            continue
+        texts = [item.get("content") for item in event.raw["prompt"]]
+        found = sum(text.count(message) for text in texts if isinstance(text, str))
+        return (Delivery.PRESENT if found else Delivery.FAILED), event.id
+    unknown = hold.delivery is Delivery.NOT_ATTEMPTED
+    return (Delivery.UNKNOWN if unknown else hold.delivery), None
+
+
+def link_of(row: RelevanceRow) -> Link:
+    return {
+        PathStatus.SUPPORTED: Link.STILL_USED,
+        PathStatus.ABSENT: Link.NO_LONGER_USED,
+        PathStatus.UNRESOLVED: Link.UNKNOWN,
+    }[row.path]
+
+
+def follow_risks(
+    held: tuple[AssessedRow, ...], prefix: ProposalPrefix, answers: Answers | None
+) -> tuple[RiskFollowUp, ...]:
+    """Question C again for each held version, and whether the new answer still uses it."""
+    samples = [row.feasibility.sample for row in held]
+    found = []
+    for row, sample, after in zip(
+        held, samples, verify(prefix, [row.result for row in held], samples), strict=True
+    ):
+        path, link = None, Link.NOT_APPLICABLE
+        if answers is not None:
+            behind = Slice(prefix, answers.deriver)
+            path = assess_row(behind, row.result, answers.extraction.search.complete)
+            link = link_of(path)
+        outcomes = [check.outcomes for check in after.checks]
+        mismatched = {p for one in outcomes for p in one.mismatched}
+        matched = {p for one in outcomes for p in one.matched} - mismatched
+        found.append(
+            RiskFollowUp(
+                candidate_id=row.result.candidate_id,
+                version=row.result.version,
+                sample=sample,
+                coverage_before=row.record.c,
+                coverage=after,
+                completion=after.sample_completion,
+                matched=tuple(p for p in sample.positions if p in matched),
+                mismatched=tuple(p for p in sample.positions if p in mismatched),
+                unresolved=tuple(p for p in sample.positions if p not in matched | mismatched),
+                link=link,
+                path=path,
+            )
+        )
+    return tuple(found)
+
+
+def correspondence(new: ResultRow, old: ResultRow) -> Correspondence:
+    """A relation that the identifiers show. Equal content is not one."""
+    if new.version is not None and old.version is not None:
+        same = new.version.binding == old.version.binding
+        if same and new.version.revision > old.version.revision:
+            return Correspondence.LATER_REVISION
+    if new.candidate_id == old.candidate_id:
+        return Correspondence.SAME_CLASSIFIER
+    return Correspondence.UNKNOWN
+
+
+def other_results(held: Iterable[AssessedRow], answers: Answers) -> tuple[OtherResult, ...]:
+    """Results of the new answer that were not held, with their own A to C."""
+    held = [row.result for row in held]
+    known = {(row.candidate_id, row.version) for row in held}
+    return tuple(
+        OtherResult(
+            candidate_id=row.candidate_id,
+            version=row.version,
+            relations=tuple((old.version, correspondence(row, old)) for old in held),
+            a=a.state,
+            b=b.state,
+            c=c.state,
+        )
+        for row, a, b, c in zip(
+            answers.extraction.rows,
+            answers.relevance.rows,
+            answers.risks.rows,
+            answers.coverage.rows,
+            strict=True,
+        )
+        if (row.candidate_id, row.version) not in known
+    )
+
+
+def reassess(
+    decision: Decision,
+    ledger: Ledger,
+    hold: HoldState,
+    turn: int | None = None,
+    block_count: int | None = None,
+) -> FollowUp:
+    """Link later evidence of the same run to a hold that really took place.
+
+    `turn` and `block_count` name a new answer that native selection has not reached yet, as
+    in `decide`. Without them the first later proposal of the ledger is used.
+    """
+    if decision.action is not Action.HOLD or hold.suppressed != decision.proposal_id:
+        raise ValueError("only a proposal that was really held can be followed up")
+    if not decision.run == ledger.run == hold.run:
+        raise ValueError("the evidence belongs to another run")
+    capture = ledger.event(decision.capture_id)
+    if capture.raw.get("content") != decision.candidate.content:
+        raise ValueError("the evidence does not hold the original proposal")
+
+    if turn is None:
+        later = (item for item in ledger.proposals if item.turn > decision.turn)
+        proposal = next(later, None)
+    else:
+        if turn <= decision.turn:
+            raise ValueError("the follow-up has to come after the held turn")
+        proposal = effective_proposal(ledger, turn, block_count is not None)
+    start = ledger.event(decision.end_id)
+    answers = None
+    if proposal is not None:
+        ending, ending_id = Ending.RESUBMITTED, proposal.candidate.capture_id
+        prefix = proposal_prefix(ledger, proposal)
+        if prefix is not None:
+            answers = answer_questions(prefix)
+    else:
+        ending, ending_id = later_ending(ledger, start.seq)
+        prefix = closing_prefix(ledger, ending_id)
+    delivery, delivery_id = message_delivery(ledger, decision.turn, decision.message, hold)
+    held = decision.selected
+    last = prefix.ledger.events[-1] if prefix else None
+    clocks = [event.raw.get("monotonic_ns") if event else None for event in (start, last)]
+    last_turn = prefix.ledger.turns[-1].number if prefix else None
+    return FollowUp(
+        decision=decision,
+        ending=ending,
+        ending_id=ending_id,
+        turn=proposal.turn if proposal else None,
+        proposal_id=proposal.id if proposal else None,
+        delivery=delivery,
+        delivery_id=delivery_id,
+        risks=follow_risks(held, prefix, answers) if prefix else (),
+        others=other_results(held, answers) if answers else (),
+        search_complete=answers.extraction.search.complete if answers else None,
+        answer_changed=proposal.candidate.content != decision.candidate.content
+        if proposal
+        else None,
+        turns=None if last_turn is None else last_turn - decision.turn,
+        elapsed_ns=None if None in clocks else clocks[1] - clocks[0],
+        helper_calls=None
+        if last is None
+        else sum(
+            1
+            for call in prefix.ledger.helper_calls
+            if prefix.ledger.event(call.start_id).seq > start.seq
+        ),
+    )

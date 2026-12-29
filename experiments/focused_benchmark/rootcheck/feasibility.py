@@ -387,6 +387,8 @@ class Feasibility:
     rows: tuple[FeasibilityRow, ...]
     state: FeasibilityState | None  # NOT_EVALUATED when there is no row, otherwise per row
     reason: RelevanceReason | None
+    # What the REPL held at CP5, for the evaluated rows in order. Step 8 names variables from it.
+    turn_state: "EndState | None" = field(default=None, repr=False, compare=False)
 
     @property
     def samples(self) -> tuple[Sample, ...]:
@@ -967,7 +969,7 @@ def assess_feasibility(
         next(found) if stop is None else not_evaluated(prefix, items[0], stop)
         for items, stop in zip(rows, stops, strict=True)
     )
-    return Feasibility(prefix.proposal_id, results, None, None)
+    return Feasibility(prefix.proposal_id, results, None, None, state)
 
 
 def turn_of(end: TurnEnd) -> int:
