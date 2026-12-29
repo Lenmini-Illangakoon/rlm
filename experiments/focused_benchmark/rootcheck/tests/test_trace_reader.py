@@ -36,6 +36,7 @@ from experiments.focused_benchmark.rootcheck import (
     reassess,
     reuse,
     risks,
+    run_offline,
     screening,
     search,
     specification,
@@ -58,6 +59,8 @@ from experiments.focused_benchmark.rootcheck.trace_reader import (
 )
 
 TRACE_PATH = ".local/evidence/made-up/trace.jsonl"
+BUILT_PATH = ".local/rootcheck/constructed/made-up/trace.jsonl"
+BUILT = InputKind.CONSTRUCTED_TRACE
 GOOD = b'{"n": 1}\n{"n": 2, "text": "a\xe2\x80\xa8b"}\n'
 
 
@@ -249,6 +252,97 @@ def test_tokenizer_with_wrong_hash_is_refused(work_dir):
         reader(work_dir, entry).tokenizer_directory("made-up")
 
 
+# Constructed traces (Step 9)
+
+
+def built(**changes):
+    return item(**{"kind": "constructed_trace", "path": BUILT_PATH, **changes})
+
+
+def test_a_constructed_trace_is_read_only_when_asked_for(work_dir):
+    write(work_dir, BUILT_PATH, GOOD)
+    listed = reader(work_dir, built())
+    assert [event["n"] for event in listed.read_trace("made-up", BUILT)] == [1, 2]
+    with pytest.raises(ManifestError):
+        listed.read_trace("made-up")
+
+
+def test_a_recorded_trace_never_passes_as_constructed(work_dir):
+    write(work_dir, TRACE_PATH, GOOD)
+    with pytest.raises(ManifestError):
+        reader(work_dir, item()).read_trace("made-up", BUILT)
+
+
+def test_the_tokenizer_kind_is_no_trace(work_dir):
+    entry = item(kind="tokenizer", path=".local/tokenizer/" + "0" * 40)
+    write(work_dir, entry["path"], GOOD)
+    with pytest.raises(ManifestError):
+        reader(work_dir, entry).read_trace("made-up", InputKind.TOKENIZER)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        TRACE_PATH,
+        ".local/rootcheck/made-up/trace.jsonl",
+        ".local/rootcheck/constructed/trace.jsonl",
+        ".local/rootcheck/constructed/made-up/more/trace.jsonl",
+        ".local/rootcheck/constructed/../../gold/trace.jsonl",
+        ".local/rootcheck/constructed/../made-up/trace.jsonl",
+        ".local/rootcheck/constructed/./trace.jsonl",
+        ".local/rootcheck/constructed/*/trace.jsonl",
+        ".local/rootcheck/constructed/made-up/label.json",
+        ".local/rootcheck/constructed/made-up/prepared_reply.json",
+        ".local/rootcheck/constructed/made-up/result.json",
+        ".local/rootcheck/constructed/made-up/evaluation.json",
+        ".local/rootcheck/constructed/made-up/trace.jsonl.",
+        ".local/rootcheck/constructed/made-up/trace.jsonl:stream",
+        ".local/rootcheck/constructed/made-up/trace.jsonl\n",
+        ".LOCAL/rootcheck/constructed/made-up/trace.jsonl",
+        ".local\\rootcheck\\constructed\\made-up\\trace.jsonl",
+        "C:/.local/rootcheck/constructed/made-up/trace.jsonl",
+        ".local/gold/made-up/trace.jsonl",
+    ],
+)
+def test_unsafe_constructed_path_rejected(work_dir, path):
+    with pytest.raises(UnsafePathError):
+        reader(work_dir, built(path=path))
+
+
+def test_a_constructed_path_is_no_recorded_one(work_dir):
+    with pytest.raises(UnsafePathError):
+        reader(work_dir, item(path=BUILT_PATH))
+
+
+def test_wrong_hash_of_a_constructed_trace_stops_before_parsing(work_dir, monkeypatch):
+    write(work_dir, BUILT_PATH, GOOD + b"\n")
+    listed = reader(work_dir, built())
+    monkeypatch.setattr(trace_reader.json, "loads", lambda *a, **k: pytest.fail("parsed"))
+    with pytest.raises(HashMismatchError):
+        listed.read_trace("made-up", BUILT)
+
+
+def test_links_to_a_constructed_trace_are_rejected(work_dir):
+    real = write(work_dir, ".local/gold/made-up/trace.jsonl", GOOD)
+    folder = work_dir / ".local" / "rootcheck" / "constructed" / "made-up"
+    folder.parent.mkdir(parents=True)
+    _winapi.CreateJunction(str(real.parent), str(folder))
+    with pytest.raises(UnsafePathError, match="link"):
+        reader(work_dir, built()).read_trace("made-up", BUILT)
+    os.rmdir(folder)
+    folder.mkdir()
+    os.link(real, folder / "trace.jsonl")
+    with pytest.raises(UnsafePathError, match="hard link"):
+        reader(work_dir, built()).read_trace("made-up", BUILT)
+
+
+def test_an_alias_of_a_constructed_trace_is_rejected(work_dir):
+    write(work_dir, BUILT_PATH, GOOD)
+    listed = reader(work_dir, built(path=BUILT_PATH.replace("made-up", "MADE-UP")))
+    with pytest.raises(UnsafePathError, match="alias"):
+        listed.read_trace("made-up", BUILT)
+
+
 def test_network_is_blocked():
     with pytest.raises(RuntimeError, match="network blocked"):
         socket.create_connection(("192.0.2.1", 80), timeout=1)
@@ -262,6 +356,14 @@ def test_real_manifest_matches_the_settings():
     tokenizer = load_policy().tokenizer
     expected = f"{tokenizer.cache_directory}/{tokenizer.cache_file}"
     assert entries["tokenizer"].path == expected
+    # The first four entries are the ones of Step 1. Constructed inputs only follow them.
+    assert [kind is BUILT for kind in kinds] == [False] * 4 + [True] * (len(kinds) - 4)
+
+
+def test_the_manifest_holds_identities_only():
+    data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert set(data) == {"inputs"}
+    assert all(set(entry) == {"id", "kind", "path", "sha256"} for entry in data["inputs"])
 
 
 @pytest.mark.parametrize("run", ["R02-A2", "R06-A2", "R12"])
@@ -300,6 +402,7 @@ def test_recorded_tokenizer_verifies():
         reassess,
         reuse,
         risks,
+        run_offline,
         screening,
         search,
         specification,

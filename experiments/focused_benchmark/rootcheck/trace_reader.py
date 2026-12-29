@@ -20,14 +20,19 @@ MANIFEST_PATH = Path(__file__).resolve().parent / "manifest.json"
 
 class InputKind(StrEnum):
     RECORDED_TRACE = "recorded_trace"  # Event log of one recorded run.
+    CONSTRUCTED_TRACE = "constructed_trace"  # Test case built from a recorded run (P0 §9).
     TOKENIZER = "tokenizer"  # Cached tokenizer file.
 
 
 # The whole relative path must fit its kind, so no sibling file such as a score can be listed.
 PATH_PATTERNS = {
     InputKind.RECORDED_TRACE: re.compile(r"\.local/evidence/[A-Za-z0-9_-]+/trace\.jsonl"),
+    InputKind.CONSTRUCTED_TRACE: re.compile(
+        r"\.local/rootcheck/constructed/[A-Za-z0-9_-]+/trace\.jsonl"
+    ),
     InputKind.TOKENIZER: re.compile(r"\.local/tokenizer/[0-9a-f]{40}"),
 }
+TRACE_KINDS = frozenset({InputKind.RECORDED_TRACE, InputKind.CONSTRUCTED_TRACE})
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
@@ -137,9 +142,13 @@ class TraceReader:
             raise HashMismatchError(f"{entry.id}: expected {entry.sha256}, found {actual}")
         return raw
 
-    def read_trace(self, input_id: str) -> tuple[dict[str, Any], ...]:
-        """Return the recorded events in file order."""
-        raw = self.read_verified(self.entry(input_id, InputKind.RECORDED_TRACE))
+    def read_trace(
+        self, input_id: str, kind: InputKind = InputKind.RECORDED_TRACE
+    ) -> tuple[dict[str, Any], ...]:
+        """Return the events in file order. A constructed trace has to be asked for as such."""
+        if kind not in TRACE_KINDS:
+            raise ManifestError(f"a {kind} is not a trace")
+        raw = self.read_verified(self.entry(input_id, kind))
         events = []
         # Split bytes on LF only. str.splitlines() also splits on characters JSON text may contain.
         for number, line in enumerate(raw.removesuffix(b"\n").split(b"\n"), 1):

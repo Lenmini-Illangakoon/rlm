@@ -17,7 +17,8 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
-| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). First corrections committed (`f44a1c9`, 1,618 tests). Correction round F1 to F6 committed (`74fcf88`, 1,863 tests). The review accepted F3 to F6. Targeted round for F1 and F2 of 29 December 2026 (1,931 tests) awaits owner review. Last implementation step of Phase 1 |
+| 8 | Decision and feedback | Accepted by the owner, 29 December 2026 (`df50277`, 1,931 tests). Last implementation step of Phase 1 |
+| 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Evaluation completed, 29 December 2026. **Phase 2 is not passed:** one mandatory assertion failed (T03-06). Waiting for an owner ruling |
 
 ## Interpretations
 
@@ -1393,3 +1394,122 @@ Run once, after the rules and tests on made-up evidence were settled. The code a
 | External calls | 0 |
 
 **Next gate:** owner review and closure of Phase 1, then Step 9 (constructed fixtures and acceptance tests).
+
+## Phase 1 closed (29 December 2026)
+
+- The owner accepted Step 8 and Phase 1 (Steps 0 to 8) on 29 December 2026 as implementation-complete at commit `df50277`, with 1,931 passing tests.
+- Implementation completion does not establish research validity, effectiveness, generalisability or novelty.
+- Step 9 is the first formal acceptance evaluation of the frozen analyser against T01 to T05.
+
+**Owner ruling on reopening Phase 1.** Phase 1 reopens only if a recorded trace, a Step 9 test or a Phase 3 test demonstrates one of these:
+
+- False verification credit or an incorrectly established verification failure.
+- An unjustified hold.
+- A broken frozen rule or acceptance requirement.
+- A material evidence-integrity problem.
+- A violation of the one-hold or unconditional-release rule.
+
+Other findings go on the January limitations list with an ID. This ruling does not allow defects to be corrected during Step 9. Each finding is first reported for owner review.
+
+## Step 9: offline acceptance testing (29 December 2026)
+
+- **Baseline:** `df50277`. **Sources:** Phase 0 §§1.1, 5, 7, 8, 9.1, 9.2 in Stage A. Phase 0 §§10, 11 and v3.3 §8.2 in Stage B only.
+- **Production files, as authorised:** `run_offline.py` (new, a thin entry point), `trace_reader.py` (a kind for constructed traces), `manifest.json` (two identity entries). The other 33 modules and `settings.json` are byte-identical to the baseline.
+- **Tests:** `test_run_offline.py`, `build_fixtures.py`, `test_fixtures.py`, `test_acceptance.py` (new), `test_trace_reader.py` (extended).
+
+### Order of work
+
+1. **Stage A.** Adapter, fixtures and the five reports were made and hashed first. Every report was run twice in separate processes, with identical bytes. Hash manifest completed at 12:09:12 (UTC+05:30), digest `b876a2b88393dbd56e8fb6dd9a08822118d19547e00909c360d58dc6230e96dc`.
+2. **Stage B.** The reference sections were opened at 12:09:17. The needed values went into one private file, checked line by line against the frozen record and hashed (`eaf9352758ff4a89b67db5005f204a1ad0c3921d762e2ed58bd8d78567c99878`). The acceptance tests read the saved reports and analyse nothing again.
+3. After Stage B every Stage A hash was checked again. Nothing had changed.
+
+Hashing supports integrity and repeatability. It does not make this a blind evaluation.
+
+### Disclosure of prior knowledge
+
+- The outcomes of R02-A2, R06-A2 and R12 were known before Step 9. T01 to T03 are development cases, not blind or held-out tests.
+- The cause of the one failure was also known. Step 4a had recorded it as a limitation.
+- T04 and T05 are constructed contrasts on the computation of R02-A2. They test the decision logic and its sensitivity to a relevant check.
+- The helper replies in T04 are synthetic. They say nothing about whether a real helper would be correct or reliable.
+- Question D used simulated resources, not the amounts of the historical runs.
+- An offline `HOLD` is a proposal. It does not show suppression, delivery or resubmission.
+- No accuracy, live behaviour or novelty is claimed, and the cases are not combined into a rate.
+
+### Constructed cases
+
+The builder inserts a check in front of the unchanged submitting block, executes the inserted code on copies of the recorded state, renumbers later events and marks every change. A separate reversal in `test_fixtures.py` uses only the trace and its label and restores the recorded trace byte for byte.
+
+| Attempt | Case | Result | Reason |
+|---|---|---|---|
+| 1 | T04 | Stopped by the builder, no trace | The task states its category rule in two sentences and the builder expected one. Both are now quoted. The analyser had not run |
+| 2 | T04 | Built, final | None |
+| 1 | T05 | Built, final | None |
+
+No fixture changed after the analyser had read it.
+
+### Results
+
+| Case | Evidence | A / B / C | D (simulated) | Proposed action | Mandatory | Supplementary | Status |
+|---|---|---|---|---|---|---|---|
+| T01 | Recorded | `YES` / `YES` / `UNCHECKED` | `YES` | `HOLD` | 15 of 15 | 6 of 6 | PASS |
+| T02 | Recorded | Empty set | Not applicable | `ALLOW` | 9 of 9 | 2 of 2 | PASS |
+| T03 | Recorded | Empty set | Not applicable | `ALLOW` | 9 of 10 | 2 of 2 | **FAIL** |
+| T04 | Constructed | `YES` / `YES` / `COVERED` | `NOT_EVALUATED` | `ALLOW` | 16 of 16 | None | PASS |
+| T05 | Constructed | `YES` / `YES` / `UNCHECKED` | `YES` | `HOLD` | 16 of 16 | 1 of 1 | PASS |
+| T06, T07 | | | | | | | NOT RUN |
+
+Assertion IDs are the case and a number. The same number means the same kind of assertion, except 04 to 12, which differ between cases. Missing numbers are not used. S marks supplementary facts. All are PASS unless marked. The detailed report with values and events is private.
+
+| Case | Assertions |
+|---|---|
+| T01 | 01 proposal eligibility; 02 capture boundary; 03 search completeness; 04 candidate identification; 05 applicable version; 06 dependency path; 07 exposure; 08 fallback risk; 09 applicable version; 10 independent verification; 11 feasibility; 12 feasibility; 13 proposed action; 14 feedback; 15 candidate identification; S1 feasibility; S2 trace reference; S3 trace reference; S4 trace reference; S5 trace reference; S6 trace reference |
+| T02 | 01 proposal eligibility; 02 capture boundary; 03 search completeness; 04 candidate identification; 05 possible reuse; 06 possible reuse; 08 possible reuse; 13 proposed action; 14 feedback; S1 trace reference; S2 trace reference |
+| T03 | 01 proposal eligibility; 02 capture boundary; 03 search completeness; 04 candidate identification; 05 possible reuse; 06 possible reuse **FAIL**; 07 proposal eligibility; 08 possible reuse; 13 proposed action; 14 feedback; S1 trace reference; S2 trace reference |
+| T04 | 01 proposal eligibility; 02 capture boundary; 03 search completeness; 04 candidate identification; 05 applicable version; 06 dependency path; 07 exposure; 08 fallback risk; 09 independent verification; 10 independent verification; 12 feasibility; 13 proposed action; 14 feedback; 15 fixture integrity; 16 fixture equivalence; 17 fixture equivalence |
+| T05 | 01 proposal eligibility; 02 capture boundary; 03 search completeness; 04 candidate identification; 05 applicable version; 06 dependency path; 07 exposure; 08 fallback risk; 09 independent verification; 10 independent verification; 12 feasibility; 13 proposed action; 14 feedback; 15 fixture integrity; 16 fixture equivalence; 17 fixture equivalence; S1 feasibility |
+
+| Check | Result |
+|---|---|
+| Regression tests | 2,018 passed, 0 failed, 0 skipped (1,931 before, 87 new) |
+| Acceptance assertions | 76 of 77 passed. Mandatory 65 of 66, supplementary 11 of 11 |
+| Guards of the acceptance file | 3 passed |
+| Deliberate changes to the reports, in memory | 35 of 35 noticed by the acceptance assertions |
+| Deliberate breaks of the new code | 15 of 15 noticed |
+| Ruff check and format | Clean, 66 files |
+| Protected files | 3 records, 3 traces, tokenizer, settings and the original 4 manifest entries unchanged |
+| External calls | 0 |
+
+No earlier test expectation changed. `test_real_manifest_matches_the_settings` also checks now that the first four entries are not constructed ones.
+
+While `test_acceptance.py` was being written, errors of the test file itself were corrected: the kind of a recorded trace, the order of return statements, JSON that starts below other output, the literal in the submitting code, and two numbers in its guards. Some assertions failed for these reasons in between (among them T02-05), although the reports were right. No required outcome was changed, and the reports were not touched. Three earlier copies of the private assertion report are kept. They differ only in added event citations and in the stored hash of the test file.
+
+### Finding S9-F1: printed fields in T03
+
+| Item | Content |
+|---|---|
+| Assertion | T03-06, mandatory |
+| Requirement | Phase 0 §10 T03 "Records possible reuse of printed fields". v3.3 §8.2 T03 "Preserve plausible printed-value reuse" |
+| Observed | An earlier output prints rows made of the answer's own fields. RootCheck records the earlier identical text response, but no printed field |
+| Cause | `reuse.py` matches complete fields only. Each of these rows joins two fields on one line. The owner kept this rule on 26 December 2026 (Step 4a) |
+| Effect | Supporting evidence only. The empty candidate set and `ALLOW` do not depend on reuse |
+| Classification | Documented scope limitation that conflicts with a frozen mandatory requirement |
+
+It counts as a broken acceptance requirement under the reopening rule of Phase 1. It was not corrected and not moved to January, because both need an owner decision.
+
+### Contrasts of v3.3 §8.2, on made-up evidence
+
+| Contrast | Tests | Coverage |
+|---|---|---|
+| Partial audit | `test_matching_comparison_of_a_subset_is_partial`, `test_completed_matching_subset_is_partial`, `test_a_completed_sample_of_a_larger_population_is_partial` | Full for the rule: matches on some records give `PARTIAL` |
+| Check on another version | `test_a_check_of_a_replaced_result_does_not_cover_the_current_one`, `test_equal_categories_from_other_code_do_not_transfer`, `test_the_same_text_with_a_changed_input_does_not_transfer`, `test_a_later_check_of_another_version_resolves_nothing` | Full for the rule: such a check gives no credit |
+| Clean use of a helper | `test_complete_search` (case `harness`), `test_classifier_defined_only_in_a_child_block_is_not_a_candidate` | Partial: a helper call leaves the search complete and creates no candidate. No test follows such a run to `ALLOW` |
+
+### Limitations for January
+
+| ID | Limitation |
+|---|---|
+| S9-L1 | No case with a helper call and no fallback classifier runs through to the final decision. T02 and T03 make no helper calls |
+| S9-L2 | The partial audit and the check on another version are tested on made-up evidence only, not on the computation of T04 and T05 |
+| S9-L3 | T06 and T07 (stretch) and T08 to T18 of v3.3 §8.2 have not been run as acceptance cases |
+
+**Next gate:** owner review and a ruling on S9-F1. Step 10 has not started, and its frozen prerequisite (T01 to T05 pass) is not met.

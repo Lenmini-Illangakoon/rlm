@@ -23,6 +23,18 @@
       "kind": "tokenizer",
       "path": ".local/tokenizer/fb374d419588a4632f3f557e76b4b70aebbca790",
       "sha256": "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
+    },
+    {
+      "id": "T04",
+      "kind": "constructed_trace",
+      "path": ".local/rootcheck/constructed/T04/trace.jsonl",
+      "sha256": "59f2930215ac32162b605e19eb82c9b8051320c70d36a2208825ce736bcbcf0a"
+    },
+    {
+      "id": "T05",
+      "kind": "constructed_trace",
+      "path": ".local/rootcheck/constructed/T05/trace.jsonl",
+      "sha256": "89a7ba6a33a229cf9817af502e443481ffcb1d766e332057fe441622bd8945b9"
     }
   ]
 }
