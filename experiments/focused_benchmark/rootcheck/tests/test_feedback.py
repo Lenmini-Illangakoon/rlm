@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 from made_up_trace import POLICY, build
 from test_feasibility import make, renamed
-from test_risks import CLASSIFY, GROUP, category
+from test_risks import CLASSIFY, GROUP, TAG, category
 from test_verification import ROWS
 
 from experiments.focused_benchmark.rootcheck.decide import CLOSING, FitReason, decide
@@ -49,6 +49,7 @@ def concern(records=3, **changes):
     return replace(
         Concern(
             function="tag",
+            replaced=False,
             labels="marked",
             label_place="marked[i][1]",
             fallback=Share(4, 9, "labels"),
@@ -73,13 +74,15 @@ def test_every_required_part_is_present(plain):
     text = plain.message
     (row,) = plain.selected
     assert plain.action is Action.HOLD
-    assert "3 of the 5 labels in `marked` came from the catch-all branch of `tag`" in text
+    assert (
+        "3 of the 5 labels stored as `marked[i][1]` came from the catch-all branch of `tag`" in text
+    )
     assert "3 of the 4 distinct members of `kept`" in text
     assert (row.record.fallback_share.numerator, row.record.exposure.numerator) == (3, 3)
     assert "no independent check" in text
     assert "zero-based positions in `marked`" in text
-    assert "same positions in `rows`" in text and "`marked[i][1]`" in text
-    assert "report every disagreement" in text and "category definitions" in text
+    assert "same positions in `rows`" in text
+    assert "report disagreements" in text and "every category that the task allows" in text
 
 
 def test_the_planned_sample_is_reused_in_its_own_order(plain):
@@ -105,15 +108,15 @@ def test_plain_words_and_no_claim_of_an_error(size):
     assert "does not mean that a label or the answer is wrong" in text
     assert not re.search(r"\b(incorrect|mistake|error|fix|should be|correct answer)\b", text)
     assert text.count("wrong") == 1
-    assert "do not redo the rest of the task" in text
-    assert "your decision" in text
+    assert "Do not redo the entire task" in text
+    assert "How you respond is your decision." in text
     assert "will change" not in text and "would change" not in text
 
 
 def test_the_judgement_comes_before_the_comparison(plain):
     text = plain.message
-    judge, hidden = text.index("First judge each listed"), text.index("without the stored labels")
-    assert judge < hidden < text.index("Then compare each new label") < text.index(CLOSING)
+    judge, hidden = text.index("an independent judgement"), text.index("Do not give it the stored")
+    assert judge < hidden < text.index("Only then compare each new label") < text.index(CLOSING)
 
 
 @pytest.mark.parametrize("size", [1, 2, 3])
@@ -121,13 +124,13 @@ def test_the_closing_sentence_is_exact_last_and_single(size):
     text = message(*[concern()] * size)
     assert CLOSING == 'When you are done, set answer["ready"] = True again to resubmit.'
     assert text.endswith(CLOSING) and text.count(CLOSING) == 1
-    assert text.count("resubmit.") == 2  # the opening mentions it once
+    assert text.count(CLOSING[:20]) == 1
 
 
 def test_each_concern_has_one_point_and_the_request_is_not_repeated():
     text = message(concern(), concern(labels="other"), concern(labels="third"))
     assert re.findall(r"^(\d)\. ", text, re.MULTILINE) == ["1", "2", "3"]
-    assert text.count("How to check:") == 1
+    assert text.count("How to check.") == 1
 
 
 def test_a_message_needs_a_concern_and_a_known_unit():
@@ -176,10 +179,10 @@ def test_names_that_contain_a_label_are_recognised(name, label, expected):
 
 def test_words_of_a_text_leave_the_stored_label_out():
     text = "a mineral is what I found here today"
-    assert next(excerpts(text, "mineral", 3)) == "is what I"
-    assert next(excerpts(text, "plant", 3)) == "a mineral is"
-    assert next(excerpts("mineral", "mineral", 3), None) is None
-    assert next(excerpts("one  two", "x", 5)) == "one two"
+    assert next(excerpts(text, ["mineral"], 3)) == "is what I"
+    assert next(excerpts(text, ["plant"], 3)) == "a mineral is"
+    assert next(excerpts("mineral", ["mineral"], 3), None) is None
+    assert next(excerpts("one  two", [], 5)) == "one two"
 
 
 def test_a_text_that_only_repeats_the_label_prevents_the_message(count):
@@ -274,15 +277,102 @@ def test_the_limit_itself_passes_and_one_token_more_fails(count, plain):
     assert found.message is None
 
 
-def test_the_largest_messages_that_fit_with_made_up_records(count):
-    """Observed with five-word excerpts and short names. It is no general maximum."""
+# The representative example. Its choices were fixed before its tokens were counted for the
+# first time, and they may not be changed to make a message fit.
+NOTES = (
+    "The river path floods after heavy rain near the mill",
+    "Our baker starts work before the first bus arrives",
+    "Three lanterns were missing from the garden shed today",
+    "She repaired the old radio with borrowed kitchen tools",
+    "Nobody expected the choir to sing without a piano",
+    "The library keeps its oldest maps behind frosted glass",
+    "A grey cat sleeps under the station clock daily",
+    "Fresh paint made the narrow hallway look much wider",
+    "The ferry leaves late whenever the captain drinks tea",
+    "Every autumn the school collects chestnuts for the horses",
+)
+REPRESENTATIVE = Concern(
+    function="classify_note",
+    replaced=False,
+    labels="labelled_notes",
+    label_place="labelled_notes[i][1]",
+    fallback=Share(42, 120, "labels"),
+    exposure=Share(9, 31, UNIT),
+    members="active_writers",
+    texts="note_texts",
+    same_positions=True,
+    records=tuple(
+        RequestedRecord(position, " ".join(note.split()[:5]))
+        for position, note in zip((71, 8, 103, 26, 55, 90, 14, 117, 39, 62), NOTES, strict=True)
+    ),
+)
+
+
+def test_the_representative_message_fits(count):
+    """One usable example, not a promise that every message with one concern fits."""
+    assert len(REPRESENTATIVE.records) == POLICY.sample_size_cap == 10
+    assert all(len(record.excerpt.split()) == 5 for record in REPRESENTATIVE.records)
+    text = message(REPRESENTATIVE)
+    assert all(f'{r.position} "{r.excerpt}"' in text for r in REPRESENTATIVE.records)
+    assert count(text) <= POLICY.message_limit_tokens
+
+
+def test_synthetic_capacity_is_apart_from_the_policy(count):
+    """How many artificial records one message can hold, for these made-up names and words.
+
+    The counts above the cap of ten are not valid plans: no real plan can ask for them.
+    """
 
     def size(concerns, records):
         return count(message(*[concern(records)] * concerns))
 
     limit = POLICY.message_limit_tokens
-    assert size(1, POLICY.sample_size_cap) <= limit
-    assert size(2, POLICY.sample_size_cap) <= limit
-    assert size(3, POLICY.sample_size_cap) > limit
-    largest = {k: max(n for n in range(60) if size(k, n) <= limit) for k in (1, 2, 3)}
-    assert largest == {1: 32, 2: 10, 3: 3}
+    fits = {k: [n for n in range(1, 60) if size(k, n) <= limit] for k in (1, 2, 3)}
+    assert {k: max(sizes, default=None) for k, sizes in fits.items()} == {1: 22, 2: 6, 3: None}
+
+
+# The requested procedure
+
+
+def test_the_check_is_asked_for_as_an_independent_one():
+    text = message(concern(), concern(labels="other"))
+    for part in (
+        "For each numbered point, make one `llm_query` call.",
+        "the listed positions with their full original texts",
+        "every category that the task allows with the task's criteria",
+        "an independent judgement of each record, returned with its position",
+        "Do not give it the stored labels, the rules of your function or any hint",
+        "Do not use your function or its tests for this second judgement.",
+        "Only then compare each new label with the stored one in code.",
+        "Print the result for every position and report disagreements.",
+        "Use new variable names.",
+        "Keep the original records, the labels and your answer's inputs unchanged.",
+        "Do not redo the entire task.",
+    ):
+        assert text.count(part) == 1  # said once, however many concerns there are
+
+
+def test_two_code_blocks_of_one_reply_are_asked_for():
+    text = message(concern())
+    assert "If possible, use one reply with two code blocks." in text
+    assert text.index("Block 1, the check") < text.index("Block 2, after it: resubmit.")
+    assert "You write both blocks before either one runs" in text
+    assert "you will not see the printed results in between" in text
+    assert "the code of block 2 can use the results of block 1" in text
+
+
+def test_the_message_does_not_say_which_category_the_function_falls_back_to(plain):
+    assert "every category that the task allows" in plain.message
+    assert "mineral" not in plain.message.casefold()
+
+
+def test_a_function_name_that_was_used_again_is_described_as_the_earlier_one(count):
+    again = TAG.replace("plant", "tree")
+    found = decide(make(later=[(again, {})]).ledger, count)
+    assert found.action is Action.HOLD
+    assert "catch-all branch of an earlier definition of `tag`" in found.message
+
+
+def test_a_label_of_another_concern_is_kept_out_as_well():
+    """Two risks can share a message, so their labels are hidden together."""
+    assert next(excerpts("fluid gold is heavy", ["mineral", "fluid"], 2)) == "gold is"

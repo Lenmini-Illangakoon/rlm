@@ -56,6 +56,7 @@ from .models import (
     RiskState,
     Share,
     SimulatedResources,
+    risk_identity,
 )
 from .risks import RiskRow, Risks, assess_risks
 from .search import Search, SearchGapReason
@@ -123,11 +124,16 @@ class AssessedRow:
 
 @dataclass(frozen=True)
 class RiskKey:
-    """What makes two findings the same one. Equal values never do."""
+    """What makes two findings the same one. Equal names or values never do."""
 
     version: ResultVersion
-    risk_id: str
+    risk_type: str
+    classifier_id: str  # ID of the definition
     scope: str
+
+    @property
+    def risk_id(self) -> str:
+        return risk_identity(self.risk_type, self.classifier_id)
 
 
 @dataclass(frozen=True)
@@ -135,7 +141,6 @@ class Qualified:
     """One eligible risk, with all that ranking and the message need."""
 
     key: RiskKey
-    candidate_id: str
     exposure: Share
     event_seq: int  # recorded order of the block that produced the version
     order: tuple[int, int]  # position of the version in the code, for one block
@@ -178,7 +183,7 @@ class Selection:
     """Ranking and fitting of the eligible risks."""
 
     ranked: tuple[Qualified, ...]
-    duplicates: tuple[Qualified, ...]  # same version, risk and scope as a ranked one
+    duplicates: tuple[Qualified, ...]  # same classifier, version, risk type and scope
     attempts: tuple[FitAttempt, ...]  # largest group first
 
     @property
@@ -232,7 +237,7 @@ class Decision:
         plan = self.selection.plan if self.selection else None
         items = self.selection.ranked[: len(plan.risks)] if plan else ()
         rows = {(r.result.candidate_id, r.result.version): r for r in self.rows}
-        return tuple(rows[(item.candidate_id, item.key.version)] for item in items)
+        return tuple(rows[(item.key.classifier_id, item.key.version)] for item in items)
 
 
 # Rows
@@ -333,7 +338,8 @@ def assessed_rows(
             run=ledger.run,
             proposal_id=answers.prefix.proposal_id,
             version=result.version,
-            risk_id=RISK,
+            risk_type=RISK,
+            classifier_id=result.candidate_id,
             scope=SCOPE,
             policy_revision=ledger.policy.revision,
             a=a.state,
@@ -370,7 +376,7 @@ def rank(items: Iterable[Qualified]) -> tuple[tuple[Qualified, ...], tuple[Quali
     def place(item: Qualified) -> tuple:
         # The parts after the risk ID only make the order complete.
         version = item.key.version
-        last = (item.key.scope, item.order, version.binding, version.revision, item.candidate_id)
+        last = (item.key.scope, item.order, version.binding, version.revision)
         return item.event_seq, item.key.risk_id, *last
 
     first: dict[str, tuple] = {}
@@ -504,11 +510,8 @@ def qualified_items(
     order: Mapping[ResultVersion, tuple[int, int]] = {v.id: v.order for v in ledger.versions}
     behind = Slice(answers.prefix, answers.deriver)
     open_rows = [row for row in rows if row.feasibility.stopped_by is None]
-    found = []
-    for index, row in enumerate(open_rows):
-        if not row.qualifies:
-            continue
-        describer = Describer(
+    describers = {
+        index: Describer(
             feasibility.turn_state,
             index,
             row.result,
@@ -518,19 +521,26 @@ def qualified_items(
             behind,
             method,
         )
+        for index, row in enumerate(open_rows)
+        if row.qualifies
+    }
+    # One message can hold several risks, so no point may show the label of another one.
+    hidden = frozenset(label for item in describers.values() for label in item.stored.values())
+    found = []
+    for index, describer in describers.items():
+        row = open_rows[index]
         assert row.result.version is not None  # Question A is not YES without one
-        key = RiskKey(row.result.version, RISK, SCOPE)
+        key = RiskKey(row.result.version, RISK, row.result.candidate_id, SCOPE)
         found.append(
             Qualified(
                 key=key,
-                candidate_id=row.result.candidate_id,
                 exposure=row.record.exposure,
                 event_seq=ledger.event(key.version.event).seq,
                 order=order[key.version],
                 end_id=row.feasibility.end_id,
                 resources=row.feasibility.resources,
                 temporaries=row.feasibility.temporaries,
-                concern=describer.describe(),
+                concern=describer.describe(hidden),
             )
         )
     return found

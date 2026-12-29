@@ -6,7 +6,7 @@ import pytest
 from made_up_trace import POLICY
 from test_decide import count_words
 from test_feasibility import kept_of, make, write_answer
-from test_risks import CLASSIFY, FILTER, GROUP, UNSEEN, marked
+from test_risks import CLASSIFY, FILTER, GROUP, PAIR, SEND, TAG, UNSEEN, marked
 from test_verification import COMPARE, HEAD, ROWS, SECOND, add, audit, judged, pairs_of
 
 from experiments.focused_benchmark.rootcheck.decide import decide
@@ -105,9 +105,13 @@ def test_a_disagreement_fails_although_the_sample_is_complete():
     blocks = audit(
         second, judge=lambda t: {"w": "plant", "v": "mineral", "z": "mineral"}.get(t, "unsure")
     )
-    found = Held(blocks).risk()
+    case = Held(blocks)
+    found = case.risk()
     assert (found.completion, found.coverage.state) == (SampleCompletion.YES, FAILED)
     assert (found.mismatched, set(found.matched)) == ((3,), {0, 4})
+    after = decide(case.ledger, count_words, turn=2, hold=case.state)
+    assert (after.action, after.reasons) == (Action.ALLOW, (ReasonCode.ALREADY_HELD,))
+    assert case.decision == Held(()).decision
 
 
 def test_a_part_of_the_sample_is_not_a_completed_sample():
@@ -158,6 +162,54 @@ def test_the_helper_check_that_the_message_asks_for_can_cover_the_risk():
     assert case.follow().helper_calls == 1
 
 
+# Which block and which turn the check ran in
+
+
+def test_a_check_in_an_earlier_block_of_the_answering_turn_is_read():
+    case = Held(audit())
+    found = case.follow()
+    assert (found.turn, found.risks[0].coverage.state) == (2, COVERED)
+    first, second = [e.seq for e in case.ledger.events if e.kind == "iteration_selection"]
+    ids = found.risks[0].coverage.matching_check_ids
+    checks = [e.seq for e in case.ledger.events if any(i.startswith(f"{e.id}#") for i in ids)]
+    assert checks and all(first < seq < second for seq in checks)
+
+
+def test_a_check_in_the_capturing_block_stays_uncertain():
+    """Its outcome is only shown once the block has ended, which is after the capture."""
+    (judge, seen), (compare, same) = audit()
+    pairs = [[a, b] for i, a in enumerate(kept_of(ROWS)) for b in kept_of(ROWS)[i + 1 :]]
+    lines = pairs_of(kept_of(ROWS))
+
+    def end(trace):
+        code = f"{judge}\n{compare}\n{PAIR}\n{SEND}"
+        resubmit(trace, lines, code, pairs=pairs, lines=lines.split("\n"), **seen, **same)
+
+    found = Held((), end=end).risk()
+    assert found.coverage.state is OPEN
+    assert found.completion is SampleCompletion.UNKNOWN
+
+
+@pytest.mark.parametrize("turns", [1, 2])
+def test_a_check_in_one_turn_and_an_answer_in_a_later_one_is_read_as_well(turns):
+    """The message asks for one reply. It is guidance, and nothing depends on it."""
+
+    def end(trace):
+        for _ in range(turns):
+            trace.end_turn()
+        resubmit(trace)
+
+    case = Held(audit(), end=end)
+    found = case.follow()
+    assert (found.turn, found.ending) == (2 + turns, Ending.RESUBMITTED)
+    assert (found.risks[0].coverage.state, found.risks[0].completion) == (
+        COVERED,
+        SampleCompletion.YES,
+    )
+    after = decide(case.ledger, count_words, turn=2 + turns, hold=case.state)
+    assert after.action is Action.ALLOW
+
+
 # Versions and dependency
 
 
@@ -177,8 +229,9 @@ def test_a_changed_version_is_assessed_for_itself():
     assert found.coverage.state is COVERED  # of the old version only
     assert found.link is Link.NO_LONGER_USED
     (other,) = follow.others
-    ((held, relation),) = other.relations
-    assert (held, relation) == (found.version, Correspondence.LATER_REVISION)
+    ((risk, version, relation),) = other.relations
+    assert (risk, version) == (found.risk_id, found.version)
+    assert relation is Correspondence.LATER_REVISION
     assert other.version != found.version
     assert (str(other.a), str(other.b)) == ("YES", "YES")
 
@@ -186,8 +239,23 @@ def test_a_changed_version_is_assessed_for_itself():
 def test_another_variable_of_the_same_function_is_only_related_by_it():
     follow = Held((), end=lambda trace: redone(trace, "again_marked")).follow()
     (other,) = follow.others
-    assert other.relations[0][1] is Correspondence.SAME_CLASSIFIER
+    assert other.relations[0][2] is Correspondence.SAME_CLASSIFIER
     assert (follow.risks[0].link, other.c) == (Link.NO_LONGER_USED, UNCHECKED)
+
+
+def test_another_definition_that_fills_the_same_variable_is_another_risk():
+    """Also when the function is written again under its old name."""
+
+    def end(trace):
+        trace.block(TAG.replace('if "x" in q', 'if "x" in q or "k" in q'))
+        redone(trace)
+
+    follow = Held(audit(), end=end).follow()
+    (other,) = follow.others
+    ((risk, version, relation),) = other.relations
+    assert (risk, version) == (follow.risks[0].risk_id, follow.risks[0].version)
+    assert relation is Correspondence.SAME_VARIABLE
+    assert other.candidate_id != follow.risks[0].candidate_id
 
 
 def test_a_removed_dependency_is_no_verification():

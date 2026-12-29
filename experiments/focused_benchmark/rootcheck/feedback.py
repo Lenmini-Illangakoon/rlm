@@ -11,6 +11,7 @@ from typing import Any
 
 from .candidates import ResultRow
 from .dependence import RelevanceRow, Slice, Spread
+from .evaluator import Function
 from .exposure import UNIT, Measure
 from .feasibility import (
     AuditMethod,
@@ -51,6 +52,7 @@ class Concern:
     """What the message says about one risk. A name that would reveal a label is left out."""
 
     function: str | None  # the classifier, as the root named it
+    replaced: bool  # whether that name now stands for another definition
     labels: str  # the variable that still holds the labels
     label_place: str  # where a record keeps its label, written as code
     fallback: Share
@@ -68,12 +70,13 @@ def reveals(name: str, label: str) -> bool:
     return bool(core) and f" {core}{ending}" in words(name)
 
 
-def excerpts(text: str, label: str, size: int) -> Iterator[str]:
-    """Runs of words from the text, first ones first, without the stored label."""
+def excerpts(text: str, hidden: Iterable[str], size: int) -> Iterator[str]:
+    """Runs of words from the text, first ones first, without any hidden label."""
+    unwanted = [words(label) for label in hidden]
     parts = text.split()
     for start in range(max(1, len(parts) - size + 1)):
         found = " ".join(parts[start : start + size])
-        if words(found).strip() and words(label) not in words(found):
+        if words(found).strip() and not any(label in words(found) for label in unwanted):
             yield found
 
 
@@ -95,13 +98,18 @@ class Describer:
         self.state, self.row, self.relevance, self.risk = state, row, relevance, risk
         self.answer, self.sample = answer, feasibility.sample
         self.facts = RowFeasibility(state, index, row, risk, self.sample, answer, method)
+        self.hidden: frozenset[str] = frozenset()
         self.stored = {p: bare(self.facts.verifier.labels[p]) for p in self.sample.positions}
 
     def is_safe(self, name: str) -> bool:
-        return not any(reveals(name, label) for label in self.stored.values())
+        return not any(reveals(name, label) for label in self.hidden)
 
-    def describe(self) -> Concern | FeedbackGap:
-        """Everything the message needs, or the first part that the evidence cannot give."""
+    def describe(self, hidden: frozenset[str]) -> Concern | FeedbackGap:
+        """Everything the message needs, or the first part that the evidence cannot give.
+
+        `hidden` holds the stored labels of every risk that could share the message.
+        """
+        self.hidden = hidden
         labels = self.label_holder()
         if labels is None:
             return FeedbackGap.LABELS_NOT_NAMED
@@ -119,6 +127,7 @@ class Describer:
         exposure = self.relevance.exposure
         return Concern(
             function=function if self.is_safe(function) else None,
+            replaced=self.is_replaced(function),
             labels=labels,
             label_place=self.label_place(labels),
             fallback=self.risk.fallback,
@@ -133,6 +142,11 @@ class Describer:
 
     def label_place(self, name: str) -> str:
         return f"{name}[i]" + "".join(f"[{key!r}]" for key in self.row.path)
+
+    def is_replaced(self, function: str) -> bool:
+        """Whether the root has defined something else under the name of the classifier."""
+        now = bare(self.state.values.get(function))
+        return isinstance(now, Function) and now.definition_id != self.row.candidate_id
 
     def label_holder(self) -> str | None:
         """A variable that holds the label of every sampled record, the original one first."""
@@ -182,14 +196,14 @@ class Describer:
         texts = self.texts(position)
         if not texts:
             return None
-        text, label = texts[0], self.stored[position]
+        text = texts[0]
         if searched is None:
-            excerpt = next(excerpts(text, label, EXCERPT_WORDS), None)
+            excerpt = next(excerpts(text, self.hidden, EXCERPT_WORDS), None)
         else:
             lines = joined_lines(shown_texts(self.state.snapshot[searched])).splitlines()
             holding = {line for line in lines if words(text) in line}
             sizes = range(EXCERPT_WORDS, max(EXCERPT_WORDS, len(text.split())) + 1)
-            found = (part for size in sizes for part in excerpts(text, label, size))
+            found = (part for size in sizes for part in excerpts(text, self.hidden, size))
             excerpt = next(
                 (part for part in found if {ln for ln in lines if words(part) in ln} == holding),
                 None,
@@ -215,19 +229,26 @@ def shows(item: Any, texts: Iterable[str]) -> bool:
 OPENING = (
     "Your answer has not been returned yet. Some labels behind it have no independent check. "
     "This does not mean that a label or the answer is wrong. "
-    "Please make the small check below before you resubmit."
+    "Please make the check below before you resubmit."
 )
-# One request for all concerns. It names no check of RootCheck's own and suggests no label.
+# Said once for all concerns. One batched call per concern is what Question D reserves for.
+# The two blocks are asked for because a check inside the resubmitting block shows its results
+# only after the new answer is captured. They are advice and never a condition.
 REQUEST = (
-    "How to check:\n"
-    "- First judge each listed record again from its full original text and the task's own category "
-    "definitions, without the stored labels. One `{helper}` call per numbered point can contain "
-    "the texts, their positions and every category.\n"
-    "- Then compare each new label with the stored one in code. Print the result for each "
-    "position and report every disagreement.\n"
-    "- Use new variable names, keep the stored labels and your answer's inputs unchanged, and "
-    "do not redo the rest of the task.\n"
-    "What to do with the result is your decision."
+    "How to check. If possible, use one reply with two code blocks.\n"
+    "Block 1, the check:\n"
+    "- For each numbered point, make one `{helper}` call. Give it the listed positions with their "
+    "full original texts, and every category that the task allows with the task's criteria. Ask "
+    "for an independent judgement of each record, returned with its position.\n"
+    "- Do not give it the stored labels, the rules of your function or any hint about a record's "
+    "label. Do not use your function or its tests for this second judgement.\n"
+    "- Only then compare each new label with the stored one in code. Print the result for every "
+    "position and report disagreements.\n"
+    "- Use new variable names. Keep the original records, the labels and your answer's inputs "
+    "unchanged. Do not redo the entire task.\n"
+    "Block 2, after it: resubmit. You write both blocks before either one runs, so you will not "
+    "see the printed results in between, but the code of block 2 can use the results of block 1.\n"
+    "How you respond is your decision."
 )
 
 
@@ -236,6 +257,8 @@ def describe(number: int, concern: Concern) -> str:
     if concern.exposure.unit != UNIT:
         raise ValueError("no wording exists for this unit")
     source = f"`{concern.function}`" if concern.function else "your classifying function"
+    if concern.replaced:
+        source = f"an earlier definition of {source}"
     members = f"`{concern.members}`" if concern.members else "the list your filter kept"
     records = "; ".join(
         f"{record.position} {json.dumps(record.excerpt, ensure_ascii=False)}"
@@ -248,13 +271,13 @@ def describe(number: int, concern: Concern) -> str:
     )
     fallback, exposure = concern.fallback, concern.exposure
     return (
-        f"{number}. {fallback.numerator} of the {fallback.denominator} labels in "
-        f"`{concern.labels}` came from the catch-all branch of {source} (its last `return`, "
+        f"{number}. {fallback.numerator} of the {fallback.denominator} labels stored as "
+        f"`{concern.label_place}` came from the catch-all branch of {source} (its last `return`, "
         "used when no earlier one applied). Your filter read such labels for "
         f"{exposure.numerator} of the {exposure.denominator} distinct members of {members} that "
         "you paired. The code you ran shows no independent check of them.\n"
         f"Check only these records (zero-based positions in `{concern.labels}`, with words from "
-        f"the text): {records}. {where} Stored label: `{concern.label_place}`."
+        f"the text): {records}. {where}"
     )
 
 

@@ -359,7 +359,8 @@ def test_the_record_has_every_field_of_the_design(plain, held):
         "proposal:1",
         POLICY.revision,
     )
-    assert (record.version, record.risk_id, record.scope) == (row.result.version, RISK, SCOPE)
+    assert (record.version, record.risk_type, record.scope) == (row.result.version, RISK, SCOPE)
+    assert record.classifier_id == row.result.candidate_id
     assert (record.exposure.numerator, record.exposure.denominator) == (3, 4)
     assert (record.fallback_share.numerator, record.fallback_share.denominator) == (3, 5)
     assert record.exposure.unit != record.fallback_share.unit
@@ -399,12 +400,13 @@ def test_a_row_without_a_version_stays_without_one():
 # B. Distinct risks and their order
 
 
-def qualified(name="r1", share=(1, 2), seq=10, risk=RISK, scope=SCOPE, unit="members", **more):
+def qualified(
+    name="r1", share=(1, 2), seq=10, risk=RISK, scope=SCOPE, unit="members", by="block:d1", **more
+):
     """One made-up eligible risk."""
     version = ResultVersion(RUN, 1, 0, f"e{seq}", name, more.pop("revision", 1))
     given = {
-        "key": RiskKey(version, risk, scope),
-        "candidate_id": "f",
+        "key": RiskKey(version, risk, by, scope),
         "exposure": Share(*share, unit),
         "event_seq": seq,
         "order": (0, 0),
@@ -421,10 +423,18 @@ def names(items):
 
 
 def test_a_duplicate_counts_once_and_is_recorded():
+    """The same definition, version, risk type and scope, found twice."""
     one, other = qualified("a"), qualified("b", (1, 3))
-    ranked, duplicates = rank([one, other, replace(one, candidate_id="g")])
-    assert names(ranked) == ["a", "b"]
-    assert [item.candidate_id for item in duplicates] == ["g"]
+    again = replace(one, exposure=Share(1, 4, "members"))
+    ranked, duplicates = rank([again, one, other])
+    assert ranked == (one, other)
+    assert duplicates == (again,)
+
+
+def test_another_classifier_of_the_same_version_is_no_duplicate():
+    ranked, duplicates = rank([qualified("a", by="block:d2"), qualified("a", by="block:d1")])
+    assert [item.key.classifier_id for item in ranked] == ["block:d1", "block:d2"]
+    assert duplicates == ()
 
 
 def test_distinct_versions_risks_and_scopes_stay_distinct():
@@ -477,7 +487,8 @@ def test_the_order_of_the_input_does_not_matter():
         qualified("b", (2, 4), 4),
         qualified("c", (3, 4), 8),
         qualified("d", (1, 9), 2, unit="other"),
-        replace(qualified("a", (1, 2), 4), candidate_id="g"),
+        qualified("a", (1, 3), 4),
+        qualified("a", (1, 2), 4, by="block:d2"),
     ]
     found = {select(order, POLICY, count_words) for order in itertools.permutations(items)}
     assert len(found) == 1

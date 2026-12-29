@@ -17,7 +17,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
-| 8 | Decision and feedback | Implemented 29 December 2026 (1,592 tests), awaiting owner review. Last implementation step of Phase 1 |
+| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). Focused corrections of 29 December 2026 (1,618 tests) await owner review. Last implementation step of Phase 1 |
 
 ## Interpretations
 
@@ -1069,7 +1069,7 @@ R02-A2 has one risk. The plans for two and three checks are calculations only.
 - Offline, `HOLD` is a proposed action under simulated resources. Nothing is suppressed, sent or used up.
 - `NO_SUPPORTED_RISK_FOUND` appears only for an empty candidate set after a complete search. It never means verified, correct or safe.
 
-**Interpretations for the owner to confirm**
+**Interpretations** (ruled on by the owner on 29 December 2026, see the corrections below)
 
 | Point | Interpretation |
 |---|---|
@@ -1104,14 +1104,12 @@ R02-A2 has one risk. The plans for two and three checks are calculations only.
 
 The simulated margins of the one-risk plan are those of the Step 7 table. For R02-A2, the message uses the planned sample in its order, contains none of the task's categories, and ends with the closing sentence once.
 
-**Message size, observed with made-up records of five words.** One concern fits with up to 32 records, two with 10 each, three with 3 each. This is no general maximum.
+**Message size.** The sizes first reported here (one concern with 32 records, two with 10 each, three with 3 each) came from an isolated message test with artificial records. They were never sizes of valid plans, and the wording has changed since. See the corrections below.
 
 **Limitations**
 
-- Three risks with full samples of ten did not fit in 600 tokens. The third risk is then omitted and recorded.
 - The message says that the listed labels come from the catch-all branch. It shows no label, but a root that reads its own function can tell which one it is.
 - The message cannot make the root follow the order of the check. Question C judges what was really done.
-- A variable name could contain the label of another concern. Only the labels of the own concern are looked for.
 - The wording covers the one supported exposure unit. Another unit is refused, not described loosely.
 - The hold state, delivery and follow-up were tested on made-up events only. No native wrapper exists.
 
@@ -1124,6 +1122,95 @@ The simulated margins of the one-risk plan are those of the Step 7 table. For R0
 | Tests | 1,592 passed, 0 failed, 0 blocked, 0 skipped (1,433 before): 91 in `test_decide.py`, 31 in `test_feedback.py`, 25 in `test_reassess.py`, 7 in `test_tokens.py`, 5 more in `test_trace_reader.py` |
 | Earlier expectations changed | None |
 | Deliberate breaks | 39 new rules broken one at a time in memory. 37 were noticed at once. A test was added for each of the other two, and both are now noticed |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+## Step 8 corrections (29 December 2026)
+
+- **Base revision:** `0468d78`. **Sources:** Phase 0 §§5.2, 6, 7, 8. v3.3 §§3.6, 6.5, 6.6, 6.8, 7.1. The owner's review of Step 8.
+- Changed: `models.py`, `decide.py`, `feedback.py`, `reassess.py` and their tests. New: `tests/test_two_classifiers.py`. No rule of Questions A to D, no setting and no acceptance criterion changed.
+
+### Owner rulings on Step 8
+
+| Topic | Ruling (29 December 2026) | Reason and qualification |
+|---|---|---|
+| 1. Supporting event | The earlier supporting event is the event that produced the applicable result version | The existing deterministic tie-breakers stay after the risk ID |
+| 2. Different units | Exposures with incompatible units or denominator definitions are never compared numerically. The event order between such groups is accepted | Only for this proof of concept with one risk family. The requirement of v3.3 §6.6 on the order of risk families stays |
+| 3. Names that show a stored category | The conservative handling is accepted | Limitation: feedback that is feasible otherwise may be unable to name a needed variable safely. No complete message exists then, and the proposal is allowed |
+| 4. Record details | Positions with short excerpts of the source are accepted | The identity of a record rests on established correspondence, never on an excerpt alone |
+| 5. `message_too_long` and `NO_CONFIRMED_FIT` | Both may be recorded | Only when both causes are established independently |
+| 6. Passive reassessment | It follows the risks in the message | Omitted risks stay in the original decision record. Nothing implies that they were checked |
+
+### Two classifiers were counted as one risk
+
+- **Defect:** when two classifiers filled two places of one list, both rows qualified, but the second was dropped as a duplicate and never reached the message.
+- **Cause:** the risk ID was the risk type. The key held the version, the type and the scope, but not the classifier.
+- **Correction:** the ID of the classifier's definition is part of the risk ID in `Assessment` and `RiskKey`. The risk type stays available as a separate field. The definition ID is the one that Question B already uses. It names the defining block and the place in it, so it carries the definition's version. Function names, category names and equal values are not part of it.
+- A duplicate now needs the same definition, version, risk type and scope. A function written again under its old name is another classifier, and the message then speaks of "an earlier definition".
+- The identity is carried through ranking, selected and omitted risks, samples, feedback and reassessment. A check of one classifier gives the other no credit.
+- Ranking is unchanged: exposure, producing event, risk ID, then the existing tie-breakers. Sampling is unchanged.
+- **Follow-up:** another definition that fills the same variable later is related as `SAME_VARIABLE`, not as a later revision. An omitted risk is not listed among the new results.
+- **Shared message:** no point may show a stored label of any eligible risk, not only its own. The point also names the place of its label, such as `marked[i][2]`.
+
+### Feedback
+
+| Refinement | Reason |
+|---|---|
+| The check and the resubmission are asked for as two code blocks of one reply, the check first | Question C cannot read a check inside the block that submits (C-L7) |
+| One helper call per numbered point, with all listed positions, full texts and every category with the task's criteria | Question D reserves for one batched call per risk |
+| The helper gets no stored label, no rule of the function and no hint. The function and its tests are not used again | Otherwise the judgement is not independent (Phase 0 §5.2) |
+| Comparison afterwards, in code, with a printed result for every position | The outcome of each record has to be observable |
+| New names, unchanged records, labels and inputs, no second run of the whole task | The state has to survive the check |
+| The instructions stand once. Each point keeps its own numbers, records and variables | Length |
+
+**Execution limit of one reply.** The root writes both blocks before either one runs. It does not see the printed results in between, and no model response happens between them. Only the code of the second block can use the results of the first. The message says so. One reply is advice and no condition: a check in one turn and an answer in a later one is assessed in the same way. No second hold and no further turn limit exist. If a check disagrees, reassessment records `FAILED`, and the next proposal is still released.
+
+### Message size
+
+**Representative example.** Fixed in `tests/test_feedback.py` before its tokens were counted for the first time, and not changed since: function `classify_note`, labels `labelled_notes[i][1]`, texts `note_texts`, members `active_writers`, fallback 42 of 120, exposure 9 of 31, ten records with positions from 8 to 117 and the first five words of ordinary sentences. It has **474 of 600 tokens**. This shows that one normal example is usable, not that every message with one concern fits.
+
+| Kind | Concerns | Records each | Tokens |
+|---|---|---|---|
+| Synthetic capacity, artificial records | 1 | 22 | 594 |
+| Synthetic capacity, artificial records | 2 | 6 | 596 |
+| Synthetic capacity, artificial records | 3 | None, 608 with one record each | Over the limit |
+| Valid plan, whole decision run | 1 | 10 | 474 |
+| Valid plan, whole decision run | 2 | 6 | 597 |
+
+- These are the largest sizes tested with made-up names and texts. They are no general maximum.
+- Two concerns with ten records each no longer fit. The test was updated. The smaller leading group is tried, the first risk is held, and the second is recorded as omitted with `MESSAGE_TOO_LONG`.
+- No valid plan can exceed the sample cap of ten. The sample is drawn with the cap, and a supplied sample of another size is refused. A run with 13 affected records per classifier confirms ten.
+
+### Changed and added tests
+
+| Test | Change | Why |
+|---|---|---|
+| `test_a_duplicate_counts_once_and_is_recorded` | The duplicate is now the same definition found twice. Before, it had another classifier | That expectation was the defect. The rule for real duplicates is not weaker |
+| `test_the_order_of_the_input_does_not_matter` | Holds a real duplicate and another classifier of the same version | Same reason |
+| `test_the_record_has_every_field_of_the_design` | Compares the risk type and the classifier | The risk ID now holds both |
+| Helpers in `test_models.py`, `test_decide.py` and `test_feedback.py` | New fields | The records changed |
+| Message size test in `test_feedback.py` | 22, 6 and none instead of 32, 10 and 3 | Longer instructions |
+| Wording tests in `test_feedback.py`, relations in `test_reassess.py` | New sentences. A relation names the risk ID | As above |
+| `test_two_classifiers.py` (13), 6 more in `test_feedback.py`, 5 in `test_reassess.py`, 1 each in `test_decide.py` and `test_models.py` | New | Identity, coverage per classifier, omission, blocks and turns, wording, plan sizes |
+
+### Recorded traces after the corrections
+
+Run once, after the wording, the rules and the synthetic tests were settled. The code files had the same hashes before and after. States, reasons, counts, sample and simulated margins equal the table above. The only change is the length of the proposed R02-A2 message, 470 instead of 372 tokens, because of the longer instructions. R06-A2 and R12 are still allowed without a message. All actions are offline proposals. Nothing was held, delivered or resubmitted.
+
+### Remaining limitations
+
+- Two classifiers that share category names can stay `INDETERMINATE` in Question C, because the label of the other one may be a second judgement. No hold follows. This is a rule of Question C and was not changed.
+- The labels of all eligible risks are kept out of the message, also those of a risk that is omitted later. In rare cases a lower-ranked risk can therefore leave the first one without a usable variable name.
+- With the present wording, no message with three concerns fitted in the tests. The largest number of risks per message, three, stays in the settings.
+- A message with two concerns fits only with short samples. The other risk is recorded, but the one hold is then used up.
+- The message shows no label. A root that reads its own function can still tell which category the catch-all branch returns.
+
+**Disclosure of prior knowledge.** The recorded outcomes of all three traces, and the length of the earlier message, were known before these corrections. The wording was written from the owner's requirements and measured on made-up data first. Nothing was adjusted after the traces ran. Phase 0 §§10 and 11 were not opened.
+
+| Check | Result |
+|---|---|
+| Tests | 1,618 passed, 0 failed, 0 skipped (1,592 before) |
+| Deliberate breaks | 16 rules broken one at a time in memory. 14 were noticed at once. A test was added for each of the other two, and both are now noticed |
 | Ruff check and format | Clean |
 | External calls | 0 |
 

@@ -3,7 +3,6 @@ Reuses Questions A to C on the evidence at the next submission or at the end of 
 The first decision is never changed, and nothing here can hold, delay or judge an answer.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -53,8 +52,9 @@ class Link(StrEnum):
 class Correspondence(StrEnum):
     """How another result of the new answer relates to the held one."""
 
-    LATER_REVISION = "LATER_REVISION"  # A later revision of the same variable.
-    SAME_CLASSIFIER = "SAME_CLASSIFIER"  # The same function filled another variable.
+    LATER_REVISION = "LATER_REVISION"  # The same definition filled the same variable again.
+    SAME_CLASSIFIER = "SAME_CLASSIFIER"  # The same definition filled another variable.
+    SAME_VARIABLE = "SAME_VARIABLE"  # Another definition filled the variable later: another risk.
     UNKNOWN = "UNKNOWN"  # No shown relation. It is not taken as a replacement.
 
 
@@ -62,6 +62,7 @@ class Correspondence(StrEnum):
 class RiskFollowUp:
     """One held risk afterwards. Doing the sample and covering the risk are separate facts."""
 
+    risk_id: str
     candidate_id: str
     version: ResultVersion  # the version of the hold
     sample: Sample  # as it was requested
@@ -77,11 +78,13 @@ class RiskFollowUp:
 
 @dataclass(frozen=True)
 class OtherResult:
-    """Another result behind the new answer, assessed for itself. No state is carried over."""
+    """A result that the first decision did not know, assessed for itself. No state is carried
+    over, neither from another version nor from another classifier.
+    """
 
     candidate_id: str
     version: ResultVersion | None
-    relations: tuple[tuple[ResultVersion, Correspondence], ...]  # to each held version
+    relations: tuple[tuple[str, ResultVersion, Correspondence], ...]  # to each held risk
     a: RelevanceState
     b: RiskState
     c: CoverageState
@@ -168,6 +171,7 @@ def follow_risks(
         matched = {p for one in outcomes for p in one.matched} - mismatched
         found.append(
             RiskFollowUp(
+                risk_id=row.record.risk_id,
                 candidate_id=row.result.candidate_id,
                 version=row.result.version,
                 sample=sample,
@@ -186,24 +190,32 @@ def follow_risks(
 
 def correspondence(new: ResultRow, old: ResultRow) -> Correspondence:
     """A relation that the identifiers show. Equal content is not one."""
-    if new.version is not None and old.version is not None:
-        same = new.version.binding == old.version.binding
-        if same and new.version.revision > old.version.revision:
-            return Correspondence.LATER_REVISION
+    later = (
+        new.version is not None
+        and old.version is not None
+        and new.version.binding == old.version.binding
+        and new.version.revision > old.version.revision
+    )
     if new.candidate_id == old.candidate_id:
-        return Correspondence.SAME_CLASSIFIER
-    return Correspondence.UNKNOWN
+        return Correspondence.LATER_REVISION if later else Correspondence.SAME_CLASSIFIER
+    return Correspondence.SAME_VARIABLE if later else Correspondence.UNKNOWN
 
 
-def other_results(held: Iterable[AssessedRow], answers: Answers) -> tuple[OtherResult, ...]:
-    """Results of the new answer that were not held, with their own A to C."""
-    held = [row.result for row in held]
-    known = {(row.candidate_id, row.version) for row in held}
+def other_results(decision: Decision, answers: Answers) -> tuple[OtherResult, ...]:
+    """New results behind the new answer, with their own A to C.
+
+    A risk that the message left out stays in the first decision only. It was not followed, so
+    nothing here suggests that it was checked.
+    """
+    known = {(row.result.candidate_id, row.result.version) for row in decision.rows}
     return tuple(
         OtherResult(
             candidate_id=row.candidate_id,
             version=row.version,
-            relations=tuple((old.version, correspondence(row, old)) for old in held),
+            relations=tuple(
+                (old.record.risk_id, old.result.version, correspondence(row, old.result))
+                for old in decision.selected
+            ),
             a=a.state,
             b=b.state,
             c=c.state,
@@ -270,7 +282,7 @@ def reassess(
         delivery=delivery,
         delivery_id=delivery_id,
         risks=follow_risks(held, prefix, answers) if prefix else (),
-        others=other_results(held, answers) if answers else (),
+        others=other_results(decision, answers) if answers else (),
         search_complete=answers.extraction.search.complete if answers else None,
         answer_changed=proposal.candidate.content != decision.candidate.content
         if proposal

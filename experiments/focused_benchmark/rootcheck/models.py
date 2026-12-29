@@ -147,6 +147,13 @@ class Share:
             raise ValueError("a share needs a unit")
 
 
+def risk_identity(risk_type: str, classifier_id: str) -> str:
+    """One risk of one classifier. Two classifiers can fill the same result version, and a
+    function name can be used again, so the ID of the definition takes part.
+    """
+    return f"{risk_type}@{classifier_id}"
+
+
 @dataclass(frozen=True)
 class Assessment:
     """One record per run, proposal, result version, risk and scope (v3.3 §3.6).
@@ -157,7 +164,8 @@ class Assessment:
     run: str
     proposal_id: str
     version: ResultVersion | None  # None when the evidence shows no version
-    risk_id: str
+    risk_type: str
+    classifier_id: str  # ID of the definition, never its name alone
     scope: str
     policy_revision: str
     a: RelevanceState = RelevanceState.NOT_EVALUATED
@@ -174,6 +182,10 @@ class Assessment:
     matching_check_ids: tuple[str, ...] = ()
     budget_snapshot: "SimulatedResources | None" = None
     action: Action | None = None  # for the whole proposal
+
+    @property
+    def risk_id(self) -> str:
+        return risk_identity(self.risk_type, self.classifier_id)
 
     def __post_init__(self) -> None:
         # A question is answered only if the one before it passed.

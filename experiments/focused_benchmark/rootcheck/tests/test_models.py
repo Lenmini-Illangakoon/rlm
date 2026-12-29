@@ -2,6 +2,7 @@
 
 import copy
 import json
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -69,7 +70,8 @@ def assessment(**states):
         run="run",
         proposal_id="p1",
         version=VERSION,
-        risk_id="r1",
+        risk_type="r1",
+        classifier_id="block:d1",
         scope="all",
         policy_revision="0",
         **states,
@@ -230,3 +232,10 @@ def test_coverage_states_keep_the_specified_precedence():
         "INCONCLUSIVE",
         "UNCHECKED",
     ]
+
+
+def test_the_risk_id_names_the_type_and_the_definition():
+    first = assessment()
+    assert first.risk_type in first.risk_id and first.classifier_id in first.risk_id
+    other = replace(first, classifier_id="block:d2")
+    assert (other.risk_type, other.risk_id == first.risk_id) == (first.risk_type, False)
