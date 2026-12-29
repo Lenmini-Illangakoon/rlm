@@ -1,6 +1,7 @@
 """Which record a helper reply answers when it names one (P0 §5.1, §5.3, v3.3 §6.3)."""
 
 import json
+from itertools import permutations
 
 import pytest
 from test_reassess import Held
@@ -93,10 +94,11 @@ def test_a_number_on_another_line_of_the_prompt_is_the_number_of_the_only_record
 @pytest.mark.parametrize("number", ["0.95", "95", "3"])
 def test_a_further_number_never_moves_a_result_to_another_record(number):
     """A confidence value is not told from an identifier by its name. Doubt stays doubt."""
+    expected = PARTIAL if number == "0.95" else OPEN
     reply = f'{{"id": 0, "label": "mineral", "confidence": {number}}}'
-    assert single(reply, FIELD).state is PARTIAL
+    assert single(reply, FIELD).state is expected
     unnumbered = f'{{"label": "mineral", "confidence": {number}}}'
-    assert single(unnumbered, FIELD).state is (PARTIAL if number == "0.95" else OPEN)
+    assert single(unnumbered, FIELD).state is expected
     row = single(unnumbered.replace("mineral", "plant"), FIELD, "plant")
     assert row.state is (FAILED if number == "0.95" else OPEN)
 
@@ -241,12 +243,64 @@ def test_digits_in_the_names_of_the_categories_are_no_identifiers(kinds):
         assert entry_of(named, kind, listed, kinds) is None
 
 
+# Numbers that contradict each other, in every order of the fields
+
+ORDERS = list(permutations(("confidence", "label", "id")))
+
+
+def fields(order, kind="mineral", number=5, confidence=0):
+    found = {"confidence": confidence, "label": kind, "id": number}
+    return {name: found[name] for name in order}
+
+
+def batch(first, others=GOOD[1:]):
+    """The first item as given. The others name their own records."""
+    return json.dumps([first, *({"id": i, "label": kind} for i, kind in others)])
+
+
+@pytest.mark.parametrize(("kind", "agrees"), KINDS)
+@pytest.mark.parametrize("order", ORDERS, ids="-".join)
+def test_the_order_of_the_fields_never_settles_a_conflict(order, kind, agrees):
+    """One number is the record's and the other one is not. Nothing tells which one counts."""
+    first = fields(order, kind)
+    row = helper(PROMPT, batch(first), IN_ORDER, [[0, agrees], *EVERY[1:]], ROWS)
+    assert (outcome(row), row.uncertain, reasons(row)) == ((OPEN, 2, 0), 1, MAPPING)
+    row = single(json.dumps(first), FIELD, kind)
+    assert (outcome(row), row.uncertain, reasons(row)) == ((OPEN, 0, 0), 1, MAPPING)
+
+
+@pytest.mark.parametrize("order", ORDERS, ids="-".join)
+@pytest.mark.parametrize(("confidence", "settled"), [(0.95, True), (1.0, True), (95, False)])
+def test_a_right_number_counts_unless_a_whole_number_contradicts_it(confidence, settled, order):
+    """A decimal numbers no record here. A whole number could, wherever it stands."""
+    first = fields(order, number=0, confidence=confidence)
+    row = helper(PROMPT, batch(first), IN_ORDER, EVERY, ROWS)
+    assert outcome(row) == ((COVERED, 3, 0) if settled else (OPEN, 2, 0))
+    assert outcome(single(json.dumps(first), FIELD)) == (
+        (PARTIAL, 1, 0) if settled else (OPEN, 0, 0)
+    )
+
+
+def test_a_conflict_hides_no_established_mismatch():
+    reply = batch(fields(ORDERS[0]), ((3, "plant"), (4, "mineral")))
+    row = helper(PROMPT, reply, IN_ORDER, [[0, True], [3, False], [4, True]], ROWS)
+    assert (outcome(row), row.uncertain) == ((FAILED, 1, 1), 1)
+
+
+@pytest.mark.parametrize("name", ["c", "z"])
+def test_a_field_with_a_short_name_counts_alike_in_every_place(name):
+    """A single letter could number a record too. Its place in the item must not matter."""
+    found = {"id": 0, "label": "mineral", name: 0.95}
+    replies = [batch({key: found[key] for key in order}) for order in permutations(found)]
+    assert len({outcome(helper(PROMPT, r, IN_ORDER, EVERY, ROWS)) for r in replies}) == 1
+
+
 # After a hold
 
 
-def test_an_uncertain_mapping_after_a_hold_completes_nothing():
-    prompt = PROMPT
-    reply = items((5, "mineral"), *GOOD[1:])
+@pytest.mark.parametrize("first", [{"id": 5, "label": "mineral"}, *map(fields, ORDERS)], ids=str)
+def test_an_uncertain_mapping_after_a_hold_completes_nothing(first):
+    prompt, reply = PROMPT, batch(first)
     ask = f"prompt = {prompt!r}\nreply = llm_query(prompt)"
     blocks = [
         (ask, {"prompt": prompt, "reply": reply}, [(prompt, reply)]),

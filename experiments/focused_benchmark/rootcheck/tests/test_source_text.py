@@ -10,7 +10,14 @@ from test_risks import category
 from test_verification import HEAD, READ, audit, reasons, run
 
 from experiments.focused_benchmark.rootcheck.decide import decide
-from experiments.focused_benchmark.rootcheck.feasibility import Condition, FeasibilityReason
+from experiments.focused_benchmark.rootcheck.dependence import Slice
+from experiments.focused_benchmark.rootcheck.feasibility import (
+    HELPER_AUDIT,
+    Condition,
+    ConditionStatus,
+    FeasibilityReason,
+)
+from experiments.focused_benchmark.rootcheck.feedback import Describer
 from experiments.focused_benchmark.rootcheck.models import Action, CoverageState, FeasibilityState
 from experiments.focused_benchmark.rootcheck.verification import CheckReason
 
@@ -285,7 +292,125 @@ def test_a_search_by_words_leads_to_the_right_record_only():
     assert decide(case.ledger, count_words).action is Action.ALLOW
 
 
+# Two known records, and one of them is gone
+
+RIVALS = {
+    "longer": ("London", "Destination: London"),
+    "prose": ("C language", "Note: C language"),
+    "case": ("US", "us"),
+    "spacing": ("New York", "New  York"),
+}
+YES, UNKNOWN = FeasibilityState.YES, ConditionStatus.UNKNOWN
+LOADED = "b | x\nc | y\n{}\ne | v"
+
+
+def left(rows, loaded=None, now=(), before=()):
+    """After the answer, `rows` holds only `now`. The loaded text stays."""
+    return make(rows=rows, loaded=loaded, before=before, later=[(f"rows = {now}", {"rows": now})])
+
+
+def locator(case):
+    """The variable that the message would name for the texts, whatever Question D says."""
+    found, answer = case.assess(), Slice(case.prefix, case.deriver)
+    parts = case.extraction.rows[0], case.a.rows[0], case.b.rows[0], found.rows[0]
+    return Describer(found.turn_state, 0, *parts, answer, HELPER_AUDIT).text_holder("marked")
+
+
+@pytest.mark.parametrize("place", ["loaded", "variable", "same-position"])
+@pytest.mark.parametrize("name", RIVALS)
+def test_the_text_of_one_record_is_no_source_for_another(name, place):
+    """Only the second of the two records is left. It cannot stand for the first one."""
+    rows = source(*RIVALS[name])
+    if place == "loaded":
+        case = left(rows, LOADED.format(f"d | {rows[3][1]}"))
+    else:
+        first = [["a", rows[3][1]]] if place == "same-position" else []
+        case = left(rows, now=[*first, ["b", "x"], ["c", "y"], rows[3], ["e", "v"]])
+    row = case.row()
+    status = row.conditions[Condition.SOURCE_AVAILABLE]
+    assert (row.state, status.status) == (FeasibilityState.INDETERMINATE, UNKNOWN)
+    assert status.reasons == (FeasibilityReason.SOURCE_NOT_SHOWN,)
+    assert locator(case) is None
+    found = decide(case.ledger, count_words)
+    assert (found.action, found.message) == (Action.ALLOW, None)
+
+
+def test_a_line_of_a_longer_record_is_no_source_for_another():
+    """The other record runs over two lines, and its second one holds the words of the first."""
+    rows = source("London", "w\nDestination: London")
+    case = left(rows, LOADED.format(f"d | {rows[3][1]}"), before=[("d = rows[3]", {"d": rows[3]})])
+    assert case.row().conditions[Condition.SOURCE_AVAILABLE].status is UNKNOWN
+    assert locator(case) is None
+
+
+@pytest.mark.parametrize("name", RIVALS)
+def test_another_variable_with_both_originals_is_used(name):
+    rows = source(*RIVALS[name])
+    loaded = LOADED.format(f"d | {rows[3][1]}")
+    case = left(rows, loaded, before=[("saved = list(rows)", {"saved": rows})])
+    assert (case.row().state, locator(case)) == (YES, ("saved", True))
+    found = decide(case.ledger, count_words)
+    assert found.action is Action.HOLD
+    assert "same positions in `saved`" in found.message
+
+
+@pytest.mark.parametrize("name", RIVALS)
+def test_two_originals_that_both_remain_are_both_available(name):
+    """Each has a line of its own. The words shown could still lead to both, so nothing is held."""
+    rows = source(*RIVALS[name])
+    both = f"a | {rows[0][1]}\nd | {rows[3][1]}"
+    case = left(rows, LOADED.format(both))
+    assert case.row().state is YES
+    assert locator(case)[1] is False
+    assert decide(case.ledger, count_words).action is Action.ALLOW
+    assert make(rows=rows).row().state is YES  # `rows` still holds both
+
+
+def test_a_text_of_its_own_counts_beside_the_longer_one_on_the_same_line():
+    first, longer = RIVALS["longer"]
+    line = f'{{"id": 3, "text": "{longer}"}}, {{"id": 0, "text": "{first}"}}'
+    case = left(source(first, longer), LOADED.format(line))
+    assert (case.row().state, locator(case)[1]) == (YES, False)
+
+
+@pytest.mark.parametrize("line", ["Text: {} || a", "a | {}", '0. "{}"', "a |  us"])
+def test_signs_case_and_spacing_still_count_without_another_such_record(line):
+    case = left(source("US"), LOADED.format(f"{line.format('US')}\nd | w"))
+    assert (case.row().state, locator(case)[1]) == (YES, False)
+    assert decide(case.ledger, count_words).action is Action.HOLD
+
+
+def test_a_value_in_other_case_still_counts_without_another_such_record():
+    case = left(source("US"), now=source(" us"))
+    assert (case.row().state, locator(case)) == (YES, ("rows", True))
+
+
+def test_space_at_the_ends_of_a_text_is_not_read_from_a_line():
+    """The space could as well belong to the line. Only a whole value tells the two apart."""
+    rows = source("US", "US ")
+    case = left(rows, LOADED.format("d | US "))
+    assert (case.row().state, locator(case)) == (FeasibilityState.INDETERMINATE, None)
+    assert make(rows=rows).row().state is YES
+
+
+def test_equal_texts_share_a_copy_but_no_credit():
+    """The one copy holds the original of both records. A check still counts for its own only."""
+    rows = source("US", "US")
+    case = left(rows, LOADED.format("d | US"))
+    row = case.row()
+    assert (row.state, locator(case)[1]) == (YES, False)
+    assert row.conditions[Condition.VERSION_IDENTIFIABLE].status is ConditionStatus.ESTABLISHED
+    found = decide(case.ledger, count_words)
+    assert found.action is Action.HOLD
+    assert '0 "US"' in found.message and '3 "US"' in found.message
+    code = "same = []\none = again(rows[0][1])\nsame.append(({0}, one == marked[{0}][1]))"
+    for position, expected in [(0, (PARTIAL, 1)), (3, (OPEN, 0))]:
+        shown = {"one": "mineral", "same": [[position, True]]}
+        row = run((AGAIN, {}), (code.format(position), shown), rows=rows)
+        assert (row.state, row.matched) == expected
+
+
 def test_the_made_up_texts_fall_back_as_described():
-    for texts in [*DIFFERENT, *PAIRS.values()]:
+    for texts in [*DIFFERENT, *PAIRS.values(), *RIVALS.values()]:
         assert {category(text) for text in texts} == {"mineral"}
     assert POLICY.sample_size_cap >= 3

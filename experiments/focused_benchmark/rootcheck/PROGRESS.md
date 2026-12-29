@@ -17,7 +17,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
-| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). First corrections committed (`f44a1c9`, 1,618 tests). Final correction round F1 to F6 of 29 December 2026 (1,863 tests) awaits owner review. Last implementation step of Phase 1 |
+| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). First corrections committed (`f44a1c9`, 1,618 tests). Correction round F1 to F6 committed (`74fcf88`, 1,863 tests). The review accepted F3 to F6. Targeted round for F1 and F2 of 29 December 2026 (1,931 tests) awaits owner review. Last implementation step of Phase 1 |
 
 ## Interpretations
 
@@ -1267,7 +1267,7 @@ Run once, after the wording, the rules and the synthetic tests were settled. The
 ### F2. Replies that name another record
 
 - **Defect:** with one listed record, any reply was credited to it, also "record 5: ..." for record 0. With several records, `0.95` was read as `0` and `95`, so each item could be taken for record 0.
-- **Correction:** the identifiers of the piece are compared with the number of the prompt line. If the piece has none, the rest of the reply is read. Identifiers in front of the category must all belong to the record. Numbers behind it are ignored once the record is named, and otherwise must belong too. Without that, the mapping is unresolved and gives neither a match nor a mismatch. Other records keep their own results.
+- **Correction:** the identifiers of the piece are compared with the number of the prompt line. If the piece has none, the rest of the reply is read. Identifiers in front of the category must all belong to the record. Numbers behind it were ignored once the record was named (replaced by the targeted round below: they must belong too). Without that, the mapping is unresolved and gives neither a match nor a mismatch. Other records keep their own results.
 - Identifiers are compared as they stand. No key has a meaning, no index is converted, and digits in category names are no identifiers. The number that opens a prompt line is its number. A line with several numbers and none in front names no record.
 - Items without numbers still count in the order of the prompt, unless numbers that the code dropped say otherwise.
 - If a prompt shows one known record and the reply gives several answers without identifiers, none is credited. One of them may belong to a line that is no known text.
@@ -1326,6 +1326,69 @@ Run after the rules and tests on made-up evidence were settled. A last review of
 |---|---|
 | Tests | 1,863 passed, 0 failed, 0 blocked, 0 skipped (1,618 before) |
 | Deliberate breaks | 31 rules broken one at a time in memory. 27 were noticed at once. Tests were added or sharpened for the other four, and all are now noticed |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Next gate:** the targeted round below.
+
+## Targeted correction round for F1 and F2 (29 December 2026)
+
+- **Base revision:** `74fcf88`. **Sources:** Phase 0 §§5.1 to 5.4, 6, 7. v3.3 §§3.5, 6.3, 6.4, 7.1. An independent read-only review accepted F3 to F6 and reproduced one further counterexample each for F1 and F2.
+- Changed: `independence.py`, `feasibility.py`, `feedback.py`, `tests/test_reply_records.py`, `tests/test_source_text.py`. No setting, threshold, state, precedence, ranking, release rule or acceptance criterion changed. Questions A and B, the record rules of Question C and F3 to F6 are as before.
+- For both defects, tests on made-up evidence failed first.
+
+### F2. Numbers that contradict each other
+
+- **Defect:** `{"confidence": 0, "label": "mineral", "id": 5}` was credited to record 0. Only the numbers before the category were read when there were any, so the 5 behind it was dropped. The batch gave `COVERED` with three matches, or `FAILED` with another category, and the sample counted as complete after a hold. The other five orders of the same fields gave `INDETERMINATE`.
+- **Correction:** where the prompt numbers the record, every identifier in the reply item must belong to it, before and after the category alike. Otherwise the item has no record and gives neither a match nor a mismatch. Other records keep their results. The fields of an item are also read in a fixed order, so a field with a one-letter name counts alike in every place.
+- Unchanged: decimals number nothing unless the prompt uses them, digits in category names are no identifiers, no key has a meaning, items in another order count by their numbers, and a reply without numbers counts where the order or the single record settles it.
+
+### F1. One line that is left, and two known records
+
+- **Defect:** with the records "London" and "Destination: London", one loaded line with the longer text counted as the source of both, because the colon was read as a field delimiter. In the same way "us" stood for "US". D was `YES` and a hold was proposed, although one original was gone.
+- **Correction:** `Original` in `independence.py` holds a source text together with the texts of other classified records of the same result that could be mistaken for it. Question D and the message use the same object, so they agree on what is available.
+
+| Other known record | Rule |
+|---|---|
+| Contains the text | A place inside the longer text does not count. A separate place does, also on the same line. A longer record of several lines covers each of its lines |
+| Differs only in case or spacing | Only the exact text counts. If only the space at the ends differs, a line cannot tell them apart, and only a whole value counts |
+| Has exactly the same text | Both may use the one copy that is left |
+| None of these | As before: signs, case and spacing |
+
+- What is left of another record is no proof that the text is gone, so the source is `UNKNOWN` and D is `INDETERMINATE`. A text that is gone without such a trace still gives `NO`. Neither leads to a hold.
+- **Availability is not credit.** A shared copy only shows that the original can still be read. Each record still needs its own identity and stored category, and in Question C a check counts only for the record it is shown to concern.
+
+### Owner clarifications
+
+- Uncertainty is accepted where a whole number cannot be told from an identifier, also for a correct reply with `"confidence": 95`. This is better than credit or failure through a contradictory mapping.
+- Exactly identical texts may share a copy for Question D. Where known records differ only in case or spacing, only the exact text counts. A place inside a longer known record does not show the shorter one.
+- Colons stay field delimiters, and case and spacing stay normalised where no other known record competes.
+
+### Changed expectations
+
+| Test | Change | Why |
+|---|---|---|
+| `test_a_further_number_never_moves_a_result_to_another_record` | A right number with a further 95 or 3 behind the category is now `INDETERMINATE`, not `PARTIAL`. With 0.95 it stays `PARTIAL` | The old expectation was the defect (F2) |
+| `test_an_uncertain_mapping_after_a_hold_completes_nothing` | Also runs with all six field orders | Passive reassessment (F2) |
+
+### Remaining limitations of this round
+
+- A whole number that is no identifier, such as a confidence of 95, a count or a date in the item, leaves a correct reply `INDETERMINATE`. A very small decimal that Python writes as `1e-05` does so too.
+- If the root picks one key of a mapping, such as `got["0"]`, that entry is the item. Other keys of the same mapping are not compared with it.
+- Only records of the assessed result compete. "Note: C language" still shows "C language" when no classified record has the longer text.
+- When both of two such records are loaded as lines, D can be `YES`, but the words in the message may lead to either one. No message is then proposed, and nothing is held.
+- The limitations of the round above stay, also C-L1 to C-L7.
+
+### Recorded traces after this round
+
+Run once, after the rules and tests on made-up evidence were settled. The code and test files had the same hashes before and after. Every reported state, reason, count, event, simulated margin and token count equals the last round: R02-A2 `HOLD` with 470 tokens, R06-A2 and R12 `ALLOW` with `NO_SUPPORTED_RISK_FOUND`. All actions are offline proposals.
+
+**Disclosure of prior knowledge.** The recorded outcomes of all three traces were known before this round. The rules were settled on made-up evidence first, and nothing was adjusted after the traces ran. Phase 0 §§10 and 11 were not opened.
+
+| Check | Result |
+|---|---|
+| Tests | 1,931 passed, 0 failed, 0 blocked, 0 skipped (1,863 before) |
+| Deliberate breaks | 13 rules broken one at a time in memory. 10 were noticed at once. Tests were added for the other three, and all are now noticed |
 | Ruff check and format | Clean |
 | External calls | 0 |
 

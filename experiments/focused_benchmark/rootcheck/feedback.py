@@ -4,7 +4,7 @@ small check, shows no stored label, and claims no error. Nothing here is sent.
 """
 
 import json
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -21,7 +21,7 @@ from .feasibility import (
     lines_of,
     shown_texts,
 )
-from .independence import content, shows_text, words
+from .independence import Original, content, words
 from .marks import bare
 from .models import Share
 from .risks import RiskRow
@@ -173,19 +173,19 @@ class Describer:
 
     def text_holder(self, labels: str) -> tuple[str, bool] | None:
         """A variable with every sampled text. One without the labels is preferred."""
-        wanted = {position: self.texts(position) for position in self.stored}
+        wanted = {p: [self.facts.original(text) for text in self.texts(p)] for p in self.stored}
         names = [name for name in self.state.snapshot if name != "answer" and self.is_safe(name)]
         names.sort(key=lambda name: name == labels)
-        # The very same texts come first. Case and spacing may differ, and nothing else.
-        for form in (str, content):
+        # The very same texts come first. Then case and spacing may differ, and nothing else.
+        for exact in (True, False):
             for name in names:
                 value = self.state.snapshot[name]
-                if all(shows(item_at(value, p), texts, form) for p, texts in wanted.items()):
+                if all(shows(item_at(value, p), texts, exact) for p, texts in wanted.items()):
                     return name, True
         every = [text for texts in wanted.values() for text in texts]
         for name in names:
-            lines = lines_of(shown_texts(self.state.snapshot[name]))
-            if every and all(any(shows_text(line, text) for line in lines) for text in every):
+            lines = self.searched_lines(name)
+            if every and all(any(map(text.shown_in, lines)) for text in every):
                 return name, False
         return None
 
@@ -215,7 +215,8 @@ class Describer:
             excerpt = next(excerpts(text, self.hidden, EXCERPT_WORDS), None)
         else:
             lines = [(ln, content(ln)) for ln in self.searched_lines(searched)]
-            holding = {line for line, _ in lines if shows_text(line, text)}
+            original = self.facts.original(text)
+            holding = {line for line, _ in lines if original.shown_in(line)}
             exact = {" ".join(text.split()) in " ".join(line.split()) for line in holding}
             if len(exact) != 1:
                 return None  # a record that differs only in case could be meant as well
@@ -238,10 +239,12 @@ def item_at(value: Any, position: int) -> Any:
     return value[position]
 
 
-def shows(item: Any, texts: Iterable[str], form: Callable[[str], str]) -> bool:
-    """Whether an item holds each of these texts, in this form, as a value of its own."""
-    wanted = {form(text) for text in texts}
-    return bool(wanted) and wanted <= {form(text) for text in shown_texts(item)}
+def shows(item: Any, texts: Sequence[Original], exact: bool) -> bool:
+    """Whether an item holds each of these texts as a value of its own."""
+    values = set(shown_texts(item))
+    return bool(texts) and all(
+        text.text in values or (not exact and any(map(text.equals, values))) for text in texts
+    )
 
 
 # The message

@@ -87,19 +87,66 @@ def stands_alone(before: str, after: str) -> bool:
 
 def places(line: str, text: str) -> Iterator[tuple[str, str]]:
     """What stands before and after a source text, for each place where the line shows it whole."""
-    line, parts = line.lower(), text.lower().split()
-    if not parts:
-        return
-    spelled = r"\s+".join(map(re.escape, parts))
-    for found in re.finditer(f"(?=({spelled}))", line):
-        before, after = line[: found.start(1)], line[found.end(1) :]
+    line = line.lower()
+    for start, end in spans(line, text.lower()):
+        before, after = line[:start], line[end:]
         if stands_alone(before, after):
             yield before, after
+
+
+def spans(line: str, text: str) -> Iterator[tuple[int, int]]:
+    """Where the parts of a text stand in a line, with any space between them."""
+    parts = text.split()
+    if parts:
+        spelled = r"\s+".join(map(re.escape, parts))
+        yield from (found.span(1) for found in re.finditer(f"(?=({spelled}))", line))
 
 
 def shows_text(line: str, text: str) -> bool:
     """Whether a line holds this source text as a whole, between known signs."""
     return content(text) in content(line) and any(True for _ in places(line, text))
+
+
+@dataclass(frozen=True)
+class Original:
+    """The text of one record, with the texts of other records that could be mistaken for it.
+
+    It finds the text for Question D and the message. It never shows which record was checked.
+    """
+
+    text: str
+    alike: frozenset[str]  # other texts that differ only in case or spacing
+    longer: frozenset[str]  # other texts that contain this one
+
+    @classmethod
+    def among(cls, text: str, records: Iterable[Collection[str]]) -> "Original":
+        """Compare a text with the texts of all classified records. Equal texts may share a copy."""
+        own = content(text)
+        others = {item for texts in records if text not in texts for item in texts}
+        near = {item: content(item) for item in others if own in content(item)}
+        alike = frozenset(item for item, form in near.items() if form == own)
+        return cls(text, alike, frozenset(near) - alike)
+
+    def equals(self, value: str) -> bool:
+        """Whether a value is this text. Case and spacing count when another record needs them."""
+        return value == self.text or (not self.alike and content(value) == content(self.text))
+
+    def shown_in(self, line: str) -> bool:
+        """Whether a line shows this text at a place that no longer known text covers."""
+        if not shows_text(line, self.text):
+            return False
+        bare = self.text.strip()
+        if any(item.strip() == bare for item in self.alike):
+            return False  # space at the ends cannot be told from the space around a text
+        # Loaded text is read line by line, so a longer record can show only one of its lines.
+        parts = [part for item in self.longer for part in item.lower().splitlines()]
+        covered = [span for part in parts for span in spans(line.lower(), part)]
+        for before, after in places(line, self.text):
+            start, end = len(before), len(line.lower()) - len(after)
+            exact = not self.alike or line[start:end] == bare
+            if exact and not any(first <= start and end <= last for first, last in covered):
+                return True
+        return False
 
 
 # What a function decides
@@ -725,13 +772,13 @@ class ReplyReader:
 def names_record(
     before: Collection[str], after: Collection[str], entry: Entry, marks: Collection[str]
 ) -> bool:
-    """Whether the identifiers of a reply are those of one record.
+    """Whether every identifier of a reply item is one of the record.
 
-    Those in front of the category say whose it is, so each must belong to the record. Numbers
-    behind it may be anything once the record is named, and otherwise they must belong too.
+    Its place before or after the category does not matter. An identifier that contradicts the
+    others leaves the item without a record.
     """
     own = {*marks} if len(marks) == 1 else set()
-    return set(before or after) <= own | without_digits(entry.before)
+    return {*before, *after} <= own | without_digits(entry.before)
 
 
 def entry_of(
@@ -781,13 +828,13 @@ def without_digits(found: Iterable[str]) -> set[str]:
 
 
 def piece_text(part: ReplyPart) -> str:
-    """One piece of a reply as text, with the key that it had."""
+    """One piece of a reply as text, with the key that it had. The order of fields is left out."""
     items: list[Any] = [] if part.key is None else [f"{part.key}:"]
     match part.content:
         case str():
             items.append(part.content)
         case dict():
-            items += [f"{key}: {value}," for key, value in part.content.items()]
+            items += sorted(f"{key}: {value}," for key, value in part.content.items())
         case list() | tuple():
             items += [f"{value}," for value in part.content]
     return " ".join(items)

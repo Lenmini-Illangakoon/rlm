@@ -15,7 +15,7 @@ from .candidates import Extraction, ResultRow
 from .dependence import Relevance, RelevanceReason, Slice
 from .derivation import Deriver
 from .evaluator import CONTAINERS, PLAIN, Function, Library, Unknown, is_marker
-from .independence import content, shows_text, uses_helper, words
+from .independence import Original, content, uses_helper, words
 from .ledger import Ledger, Proposal, ProposalPrefix, Scope, build_ledger
 from .lineage import InputKind, supplied
 from .marks import bare, leaves
@@ -490,11 +490,13 @@ class EndState:
     # Texts
 
     @cached_property
-    def visible_texts(self) -> set[str]:
-        """Texts that some persisted name holds as a value of their own."""
-        return {
-            content(text) for name in self.snapshot for text in shown_texts(self.snapshot[name])
-        }
+    def visible_texts(self) -> dict[str, set[str]]:
+        """Texts that some persisted name holds as a value of their own, by their content."""
+        found: dict[str, set[str]] = {}
+        for name in self.snapshot:
+            for text in shown_texts(self.snapshot[name]):
+                found.setdefault(content(text), set()).add(text)
+        return found
 
     @cached_property
     def loaded_lines(self) -> list[str]:
@@ -527,15 +529,15 @@ class EndState:
                     unknown = True
         return [(content(line), words(line)) for line in lines_of(found)], unknown
 
-    def text_status(self, text: str) -> ConditionStatus:
+    def text_status(self, original: Original) -> ConditionStatus:
         """Whether one source text can still be read from a visible variable."""
-        if content(text) in self.visible_texts or any(
-            shows_text(line, text) for line in self.loaded_lines
+        whole, spelled = content(original.text), words(original.text)
+        if any(map(original.equals, self.visible_texts.get(whole, ()))) or any(
+            map(original.shown_in, self.loaded_lines)
         ):
             return ConditionStatus.ESTABLISHED
-        # Shared words do not show the text, but they do not show that it is gone either.
+        # Shared words, or the text of another record, do not show that this one is gone either.
         lines, unknown = self.possible_texts
-        whole, spelled = content(text), words(text)
         near = any(whole in line or (spelled.strip() and spelled in w) for line, w in lines)
         return ConditionStatus.UNKNOWN if unknown or near else ConditionStatus.FAILED
 
@@ -617,7 +619,7 @@ class RowFeasibility:
 
     def record_source(self, position: int) -> ConditionStatus:
         texts = self.texts(position)
-        found = {self.state.text_status(text) for text in texts}
+        found = {self.state.text_status(self.original(text)) for text in texts}
         if len(found) != 1:  # none is known, or only some of the inputs are still there
             return ConditionStatus.UNKNOWN
         return found.pop()
@@ -626,6 +628,10 @@ class RowFeasibility:
         """The texts that the classifier read for one record."""
         known = self.verifier.texts[position] if position < len(self.verifier.texts) else set()
         return {text for text in known if text.strip()}
+
+    def original(self, text: str) -> Original:
+        """A source text, set apart from those of all other records of the assessed result."""
+        return Original.among(text, self.verifier.texts)
 
     def version(self) -> Finding:
         """The result version and the sampled records are known. Equal values show neither."""
