@@ -18,7 +18,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
 | 8 | Decision and feedback | Accepted by the owner, 29 December 2026 (`df50277`, 1,931 tests). Last implementation step of Phase 1 |
-| 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Evaluation completed, 29 December 2026. **Phase 2 is not passed:** one mandatory assertion failed (T03-06). Waiting for an owner ruling |
+| 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Accepted and closed by the owner with one outstanding finding (S9-F1), 29 December 2026 |
 
 ## Interpretations
 
@@ -1494,7 +1494,7 @@ While `test_acceptance.py` was being written, errors of the test file itself wer
 | Effect | Supporting evidence only. The empty candidate set and `ALLOW` do not depend on reuse |
 | Classification | Documented scope limitation that conflicts with a frozen mandatory requirement |
 
-It counts as a broken acceptance requirement under the reopening rule of Phase 1. It was not corrected and not moved to January, because both need an owner decision.
+It counts as a broken acceptance requirement under the reopening rule of Phase 1. It was not corrected during Step 9, and moving it to January needed an owner decision. The owner ruled after the acceptance results: see the ruling at the end of this section.
 
 ### Contrasts of v3.3 §8.2, on made-up evidence
 
@@ -1511,8 +1511,30 @@ It counts as a broken acceptance requirement under the reopening rule of Phase 1
 | S9-L1 | No case with a helper call and no fallback classifier runs through to the final decision. T02 and T03 make no helper calls |
 | S9-L2 | The partial audit and the check on another version are tested on made-up evidence only, not on the computation of T04 and T05 |
 | S9-L3 | T06 and T07 (stretch) and T08 to T18 of v3.3 §8.2 have not been run as acceptance cases |
+| S9-F1 | Printed answer fields that share a line are not recorded as possible reuse. **Effect:** incomplete supporting evidence for computational reuse. T03 reached the expected `ALLOW` decision but failed mandatory assertion T03-06. **Status:** deferred to January 2027 by the owner |
 
-**Next gate:** owner review and a ruling on S9-F1. Step 10 has not started, and its frozen prerequisite (T01 to T05 pass) is not met.
+**Next gate:** Step 10 may proceed under the waiver for S9-F1 only, given in the ruling below. Step 10 has not started. The frozen prerequisite (T01 to T05 pass) is unchanged and was not met.
+
+### Owner ruling: Step 9 accepted and closed with one outstanding finding (29 December 2026)
+
+- All five offline acceptance cases were executed. Four passed
+  (T01, T02, T04, T05). T03 failed. 65 of 66 mandatory assertions
+  were satisfied.
+- All five proposed actions matched the frozen expectations.
+- All 11 supplementary reference checks passed.
+- T03-06 (S9-F1) remains a recorded FAIL. Its correction is
+  deferred to January 2027 by the owner. `reuse.py` is unchanged.
+- The original failure, reports and hashes are preserved. Any
+  subsequent rerun will be reported alongside the original results
+  and will never replace them.
+- The gate "T01-T05 pass before Step 10" is waived for S9-F1 only,
+  because under the current frozen implementation, possible-reuse
+  evidence does not affect hold eligibility, feedback generation
+  or answer release.
+- This waiver does not change the frozen acceptance criteria or
+  convert any failed assertion into a pass.
+- Phase 2 is complete with one recorded failure. It is not
+  reported as passed.
 
 ## Documentation pass on the Step 9 files (29 December 2026)
 
