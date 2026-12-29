@@ -261,13 +261,19 @@ def test_no_plan_asks_for_more_than_the_frozen_sample():
         decide(ledger, count, planned=[larger])
 
 
-@pytest.mark.parametrize(("size", "selected"), [(6, 2), (7, 1), (10, 1)])
-def test_a_smaller_leading_group_is_tried_when_both_do_not_fit(size, selected):
-    """Valid end-to-end plans. The sizes hold for these made-up names and texts only."""
+@pytest.mark.parametrize(
+    ("size", "selected", "tokens"), [(6, 2, 597), (7, 1, 444), (10, 1, 474), (13, 1, 474)]
+)
+def test_a_smaller_leading_group_is_tried_when_both_do_not_fit(size, selected, tokens):
+    """Plans that `decide` made from whole runs, with their measured sizes.
+
+    The sizes hold for these made-up names and texts only.
+    """
     found = decide(many(size), load_counter(POLICY.tokenizer))
     assert found.action is Action.HOLD
-    assert [len(item.concern.records) for item in found.selection.ranked] == [size, size]
+    records = min(size, POLICY.sample_size_cap)
+    assert [len(item.concern.records) for item in found.selection.ranked] == [records, records]
     assert found.selected == found.rows[:selected]
     reasons = [why for _, why in found.selection.omitted]
     assert reasons == [(FitReason.MESSAGE_TOO_LONG,)] * (2 - selected)
-    assert found.selection.plan.tokens <= POLICY.message_limit_tokens
+    assert found.selection.plan.tokens == tokens <= POLICY.message_limit_tokens

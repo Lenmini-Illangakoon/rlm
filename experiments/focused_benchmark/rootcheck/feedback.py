@@ -4,7 +4,7 @@ small check, shows no stored label, and claims no error. Nothing here is sent.
 """
 
 import json
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -18,10 +18,10 @@ from .feasibility import (
     EndState,
     FeasibilityRow,
     RowFeasibility,
-    joined_lines,
+    lines_of,
     shown_texts,
 )
-from .independence import words
+from .independence import content, shows_text, words
 from .marks import bare
 from .models import Share
 from .risks import RiskRow
@@ -63,11 +63,23 @@ class Concern:
     records: tuple[RequestedRecord, ...]  # in the order of the planned sample
 
 
+def parted(name: str) -> str:
+    """A name with a space where a new part begins, as in `myList`, `XMLList` or `list2`."""
+    found = name[:1]
+    for place in range(1, len(name)):
+        before, sign, after = name[place - 1], name[place], name[place + 1 : place + 2]
+        capital = sign.isupper() and (before.islower() or (before.isupper() and after.islower()))
+        number = before.isalnum() and sign.isalnum() and before.isdigit() != sign.isdigit()
+        found += f" {sign}" if capital or number else sign
+    return found
+
+
 def reveals(name: str, label: str) -> bool:
-    """Whether a name contains a label, also in a longer form such as a plural."""
-    core = words(label).strip()
-    ending = "" if len(core) >= SHORT_LABEL else " "
-    return bool(core) and f" {core}{ending}" in words(name)
+    """Whether a part of a name is a label, or begins with it as a plural does."""
+    names = {words(name), words(parted(name))}
+    cores = {words(label).strip(), words(parted(label)).strip()} - {""}
+    endings = {core: "" if len(core) >= SHORT_LABEL else " " for core in cores}
+    return any(f" {core}{endings[core]}" in form for core in cores for form in names)
 
 
 def excerpts(text: str, hidden: Iterable[str], size: int) -> Iterator[str]:
@@ -164,14 +176,16 @@ class Describer:
         wanted = {position: self.texts(position) for position in self.stored}
         names = [name for name in self.state.snapshot if name != "answer" and self.is_safe(name)]
         names.sort(key=lambda name: name == labels)
-        for name in names:
-            value = self.state.snapshot[name]
-            if all(shows(item_at(value, p), texts) for p, texts in wanted.items()):
-                return name, True
+        # The very same texts come first. Case and spacing may differ, and nothing else.
+        for form in (str, content):
+            for name in names:
+                value = self.state.snapshot[name]
+                if all(shows(item_at(value, p), texts, form) for p, texts in wanted.items()):
+                    return name, True
         every = [text for texts in wanted.values() for text in texts]
         for name in names:
-            lines = joined_lines(shown_texts(self.state.snapshot[name]))
-            if all(words(text) in lines for text in every):
+            lines = lines_of(shown_texts(self.state.snapshot[name]))
+            if every and all(any(shows_text(line, text) for line in lines) for text in every):
                 return name, False
         return None
 
@@ -189,26 +203,32 @@ class Describer:
         """What the classifier read for a record, in the order of its arguments."""
         made = self.facts.verifier.made[position]
         found = made.arguments if made else ()
-        return [text for text in found if isinstance(text, str) and words(text).strip()]
+        return [text for text in found if isinstance(text, str) and text.strip()]
 
     def record(self, position: int, searched: str | None) -> RequestedRecord | None:
         """A position with a few words. More words are used where a search needs them."""
         texts = self.texts(position)
         if not texts:
             return None
-        text = texts[0]
+        text = next((text for text in texts if words(text).strip()), texts[0])
         if searched is None:
             excerpt = next(excerpts(text, self.hidden, EXCERPT_WORDS), None)
         else:
-            lines = joined_lines(shown_texts(self.state.snapshot[searched])).splitlines()
-            holding = {line for line in lines if words(text) in line}
+            lines = [(ln, content(ln)) for ln in self.searched_lines(searched)]
+            holding = {line for line, _ in lines if shows_text(line, text)}
+            exact = {" ".join(text.split()) in " ".join(line.split()) for line in holding}
+            if len(exact) != 1:
+                return None  # a record that differs only in case could be meant as well
             sizes = range(EXCERPT_WORDS, max(EXCERPT_WORDS, len(text.split())) + 1)
             found = (part for size in sizes for part in excerpts(text, self.hidden, size))
             excerpt = next(
-                (part for part in found if {ln for ln in lines if words(part) in ln} == holding),
+                (p for p in found if {ln for ln, form in lines if content(p) in form} == holding),
                 None,
             )
         return None if excerpt is None else RequestedRecord(position, excerpt)
+
+    def searched_lines(self, name: str) -> list[str]:
+        return lines_of(shown_texts(self.state.snapshot[name]))
 
 
 def item_at(value: Any, position: int) -> Any:
@@ -218,10 +238,10 @@ def item_at(value: Any, position: int) -> Any:
     return value[position]
 
 
-def shows(item: Any, texts: Iterable[str]) -> bool:
-    """Whether an item holds each of these texts as a value of its own."""
-    shown, wanted = {words(text) for text in shown_texts(item)}, {words(text) for text in texts}
-    return bool(wanted) and wanted <= shown
+def shows(item: Any, texts: Iterable[str], form: Callable[[str], str]) -> bool:
+    """Whether an item holds each of these texts, in this form, as a value of its own."""
+    wanted = {form(text) for text in texts}
+    return bool(wanted) and wanted <= {form(text) for text in shown_texts(item)}
 
 
 # The message

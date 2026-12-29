@@ -686,10 +686,12 @@ def test_the_simulated_amounts_can_be_replaced_by_the_caller(plain):
 
 
 def test_an_existing_sample_is_used_again(plain, held):
-    sample = replace(held.selected[0].feasibility.sample, positions=(0, 3, 4))
+    sample = replace(held.selected[0].feasibility.sample)
     found = judged(plain.ledger, planned=[sample])
-    assert [r.position for r in found.selection.ranked[0].concern.records] == [0, 3, 4]
-    assert found.selected[0].feasibility.sample_reused
+    (row,) = found.selected
+    assert row.feasibility.sample is sample and row.feasibility.sample_reused
+    asked = [r.position for r in found.selection.ranked[0].concern.records]
+    assert asked == list(sample.positions)
 
 
 # F. Generality

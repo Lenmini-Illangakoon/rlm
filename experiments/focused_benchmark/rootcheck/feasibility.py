@@ -15,7 +15,7 @@ from .candidates import Extraction, ResultRow
 from .dependence import Relevance, RelevanceReason, Slice
 from .derivation import Deriver
 from .evaluator import CONTAINERS, PLAIN, Function, Library, Unknown, is_marker
-from .independence import uses_helper, words
+from .independence import content, shows_text, uses_helper, words
 from .ledger import Ledger, Proposal, ProposalPrefix, Scope, build_ledger
 from .lineage import InputKind, supplied
 from .marks import bare, leaves
@@ -47,6 +47,7 @@ from .verification import (
     Sample,
     WindowGap,
     plan_sample,
+    supplied_sample,
 )
 
 Amount = int | Decimal | None  # None stands for unknown, never for zero
@@ -403,20 +404,9 @@ def sample_for(row: ResultRow, known: Iterable[Sample], policy: Policy) -> tuple
     """The existing sample of this candidate and version, or a new one. True when reused."""
     population = row.fallback_positions
     assert population is not None  # Question C is UNCHECKED only for a known population
-    found = {s for s in known if (s.candidate_id, s.version) == (row.candidate_id, row.version)}
-    if not found:
+    sample = supplied_sample(row, population, known, policy)
+    if sample is None:
         return plan_sample(row.candidate_id, row.version, population, policy), False
-    if len(found) > 1:
-        raise ValueError("two different samples exist for one result version")
-    (sample,) = found
-    size = min(policy.sample_size_cap, len(population))
-    fits = (
-        set(sample.positions) <= set(population)
-        and len(set(sample.positions)) == len(sample.positions) == size
-        and (sample.population, sample.seed) == (len(population), policy.sampling_seed)
-    )
-    if not fits:
-        raise ValueError("the existing sample does not fit the affected records")
     return sample, True
 
 
@@ -463,9 +453,9 @@ def ordered_leaves(value: Any) -> Iterator[Any]:
         yield value
 
 
-def joined_lines(texts: Iterable[str]) -> str:
-    """The words of every line, kept apart so that no match runs over two lines."""
-    return "\n".join(words(line) for text in texts for line in text.splitlines())
+def lines_of(texts: Iterable[str]) -> list[str]:
+    """Single lines, so that no match runs over two of them."""
+    return [line for text in texts for line in text.splitlines()]
 
 
 class EndState:
@@ -502,19 +492,23 @@ class EndState:
     @cached_property
     def visible_texts(self) -> set[str]:
         """Texts that some persisted name holds as a value of their own."""
-        shown = (text for name in self.snapshot for text in shown_texts(self.snapshot[name]))
-        return {words(text) for text in shown}
+        return {
+            content(text) for name in self.snapshot for text in shown_texts(self.snapshot[name])
+        }
 
     @cached_property
-    def loaded_lines(self) -> str:
+    def loaded_lines(self) -> list[str]:
         """The lines of what the harness loaded, as far as it is still there."""
         given = self.ledger.block_facts[0].names_before or {}
         still = [self.snapshot[name] for name in given if name in self.snapshot]
-        return joined_lines(text for value in still for text in shown_texts(value))
+        return lines_of(text for value in still for text in shown_texts(value))
 
     @cached_property
-    def possible_texts(self) -> tuple[str, bool]:
-        """Lines in which a text might still be found, and whether some value is not known."""
+    def possible_texts(self) -> tuple[list[tuple[str, str]], bool]:
+        """Lines in which a text might still be found, and whether some value is not known.
+
+        Each line comes as its content and as its words.
+        """
         found = [text for name in self.snapshot for text in shown_texts(self.snapshot[name])]
         found.append(self.prefix.ledger.event(self.prefix.capture_id).raw["content"])
         hidden = {n for n in self.snapshot if n != "answer" and hides(self.snapshot[n])}
@@ -531,15 +525,19 @@ class EndState:
                     found.append(value)
                 elif not isinstance(value, (*PLAIN, Library)):
                     unknown = True
-        return joined_lines(found), unknown
+        return [(content(line), words(line)) for line in lines_of(found)], unknown
 
     def text_status(self, text: str) -> ConditionStatus:
         """Whether one source text can still be read from a visible variable."""
-        if words(text) in self.visible_texts or words(text) in self.loaded_lines:
+        if content(text) in self.visible_texts or any(
+            shows_text(line, text) for line in self.loaded_lines
+        ):
             return ConditionStatus.ESTABLISHED
+        # Shared words do not show the text, but they do not show that it is gone either.
         lines, unknown = self.possible_texts
-        possible = unknown or words(text) in lines
-        return ConditionStatus.UNKNOWN if possible else ConditionStatus.FAILED
+        whole, spelled = content(text), words(text)
+        near = any(whole in line or (spelled.strip() and spelled in w) for line, w in lines)
+        return ConditionStatus.UNKNOWN if unknown or near else ConditionStatus.FAILED
 
     # Objects
 
@@ -627,7 +625,7 @@ class RowFeasibility:
     def texts(self, position: int) -> set[str]:
         """The texts that the classifier read for one record."""
         known = self.verifier.texts[position] if position < len(self.verifier.texts) else set()
-        return {text for text in known if words(text).strip()}
+        return {text for text in known if text.strip()}
 
     def version(self) -> Finding:
         """The result version and the sampled records are known. Equal values show neither."""

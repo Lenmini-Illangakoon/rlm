@@ -3,6 +3,7 @@ Reuses Questions A to C on the evidence at the next submission or at the end of 
 The first decision is never changed, and nothing here can hold, delay or judge an answer.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -99,8 +100,11 @@ class FollowUp:
     ending_id: str | None  # the event that shows the ending
     turn: int | None  # of the new answer
     proposal_id: str | None
-    delivery: Delivery
-    delivery_id: str | None  # the recorded request that shows it
+    delivery: Delivery  # what the request shows, else what the adapter saw
+    delivery_recorded: Delivery  # shown by the next root request alone
+    delivery_adapter: Delivery  # as the adapter reported it, also where the two disagree
+    delivery_count: int | None  # times the request holds the whole message, None when unknown
+    delivery_id: str | None  # the recorded request, None when it shows nothing
     risks: tuple[RiskFollowUp, ...]  # empty when the new evidence has no usable boundary
     others: tuple[OtherResult, ...]
     search_complete: bool | None  # of the new answer
@@ -129,19 +133,49 @@ def closing_prefix(ledger: Ledger, ending_id: str | None) -> ProposalPrefix:
     return ProposalPrefix("no proposal", events[-1].id, found.block_facts[-1].id, found)
 
 
-def message_delivery(
-    ledger: Ledger, turn: int, message: str, hold: HoldState
-) -> tuple[Delivery, str | None]:
-    """Whether the next recorded root request holds the message. Else what the adapter saw."""
-    for event in ledger.events:
-        later = event.kind == "iteration_selection" and event.node == ledger.root
-        if not later or event.raw.get("iteration", 0) <= turn or not event.raw.get("prompt"):
-            continue
-        texts = [item.get("content") for item in event.raw["prompt"]]
-        found = sum(text.count(message) for text in texts if isinstance(text, str))
-        return (Delivery.PRESENT if found else Delivery.FAILED), event.id
-    unknown = hold.delivery is Delivery.NOT_ATTEMPTED
-    return (Delivery.UNKNOWN if unknown else hold.delivery), None
+@dataclass(frozen=True)
+class RequestEvidence:
+    """What the next root request shows about the message. It never shows that it was read."""
+
+    delivery: Delivery = Delivery.UNKNOWN
+    count: int | None = None  # more than one is an anomaly that stays visible
+    event_id: str | None = None
+
+
+def message_delivery(ledger: Ledger, start: int, turn: int, message: str) -> RequestEvidence:
+    """Look for the message in the root request right after the held turn, and in no other one.
+
+    A later request repeats the history, so it cannot stand in for one that is missing. `start`
+    is the place of CP5 in the event order.
+    """
+    # Each selection event keeps the messages of the root request that opened its turn.
+    turns = (
+        event
+        for event in ledger.events
+        if event.seq > start
+        and event.kind == "iteration_selection"
+        and event.node == ledger.root
+        and event.raw.get("iteration") != turn
+    )
+    following = next(turns, None)
+    if following is None or following.raw.get("iteration") != turn + 1:
+        return RequestEvidence()
+    prompt = following.raw.get("prompt")
+    messages = prompt if isinstance(prompt, tuple) else ()
+    readable = [
+        item
+        for item in messages
+        if isinstance(item, Mapping) and isinstance(item.get("content"), str)
+    ]
+    # What the model wrote itself is no delivery, also when it repeats the message.
+    given = [item["content"] for item in readable if item.get("role") != "assistant"]
+    count, complete = sum(text.count(message) for text in given), len(readable) == len(messages) > 0
+    if count:
+        known = count if complete or count > 1 else None
+        return RequestEvidence(Delivery.PRESENT, known, following.id)
+    if complete:
+        return RequestEvidence(Delivery.FAILED, 0, following.id)
+    return RequestEvidence()
 
 
 def link_of(row: RelevanceRow) -> Link:
@@ -268,7 +302,9 @@ def reassess(
     else:
         ending, ending_id = later_ending(ledger, start.seq)
         prefix = closing_prefix(ledger, ending_id)
-    delivery, delivery_id = message_delivery(ledger, decision.turn, decision.message, hold)
+    shown = message_delivery(ledger, start.seq, decision.turn, decision.message)
+    # A suppressed answer was followed by a message, so a report that is absent is unknown.
+    seen = Delivery.UNKNOWN if hold.delivery is Delivery.NOT_ATTEMPTED else hold.delivery
     held = decision.selected
     last = prefix.ledger.events[-1] if prefix else None
     clocks = [event.raw.get("monotonic_ns") if event else None for event in (start, last)]
@@ -279,8 +315,11 @@ def reassess(
         ending_id=ending_id,
         turn=proposal.turn if proposal else None,
         proposal_id=proposal.id if proposal else None,
-        delivery=delivery,
-        delivery_id=delivery_id,
+        delivery=seen if shown.delivery is Delivery.UNKNOWN else shown.delivery,
+        delivery_recorded=shown.delivery,
+        delivery_adapter=hold.delivery,
+        delivery_count=shown.count,
+        delivery_id=shown.event_id,
         risks=follow_risks(held, prefix, answers) if prefix else (),
         others=other_results(decision, answers) if answers else (),
         search_complete=answers.extraction.search.complete if answers else None,

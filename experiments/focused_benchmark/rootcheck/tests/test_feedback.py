@@ -177,6 +177,43 @@ def test_names_that_contain_a_label_are_recognised(name, label, expected):
     assert reveals(name, label) is expected
 
 
+REVEALING = [
+    *("mineral", "minerals", "mineral_records", "my_mineral", "myMineral", "myMinerals"),
+    *("MyMineral", "mineralRecords", "XMLMineralRecords", "MINERAL_LIST", "top2Minerals"),
+    *("marked[i]['mineralKind']", "marked[i]['myMineral']"),
+]
+
+
+@pytest.mark.parametrize("name", REVEALING)
+def test_a_label_is_recognised_as_a_part_of_any_kind_of_name(name):
+    assert reveals(name, "mineral") and reveals(name, "Mineral")
+
+
+@pytest.mark.parametrize(
+    ("name", "label"),
+    [
+        *(("human_being_ids", "human being"), ("humanBeingIds", "human being")),
+        *(("HumanBeings", "human_being"), ("allHumanBeing", "humanBeing")),
+        *(("myGas", "gas"), ("GASList", "gas"), ("type2Rows", "type 2")),
+    ],
+)
+def test_labels_of_several_words_and_short_labels_are_recognised(name, label):
+    assert reveals(name, label)
+
+
+@pytest.mark.parametrize(
+    ("name", "label"),
+    [
+        *(("demineralised", "mineral"), ("minerva", "mineral"), ("minedRally", "mineral")),
+        *(("marked", "mineral"), ("gasketList", "gas")),
+        *(("megaStore", "gas"), ("humanRecords", "human being"), ("implantRows", "plant")),
+        *(("answers", "a"), ("dataRows", "at")),
+    ],
+)
+def test_similar_letters_in_other_names_are_no_label(name, label):
+    assert not reveals(name, label)
+
+
 def test_words_of_a_text_leave_the_stored_label_out():
     text = "a mineral is what I found here today"
     assert next(excerpts(text, ["mineral"], 3)) == "is what I"
@@ -205,11 +242,27 @@ def test_a_label_in_the_name_of_the_label_list_prevents_the_message(count):
     assert found.reasons == (ReasonCode.NO_CONFIRMED_FIT,)
 
 
+@pytest.mark.parametrize("new", ["mineral_part", "myMineral", "MyMinerals"])
 @pytest.mark.parametrize("name", ["kept", "tag"])
-def test_other_names_that_contain_a_label_are_left_out(count, name):
-    found = decide(make(name=rename(name, "mineral_part")).ledger, count)
+def test_other_names_that_contain_a_label_are_left_out(count, name, new):
+    found = decide(make(name=rename(name, new)).ledger, count)
     assert found.action is Action.HOLD
-    assert "mineral" not in found.message
+    assert "mineral" not in found.message.casefold()
+
+
+@pytest.mark.parametrize(("name", "gap"), [("marked", "LABELS"), ("rows", "TEXTS")])
+def test_a_needed_name_in_mixed_case_that_shows_a_label_prevents_the_message(count, name, gap):
+    found = decide(make(name=rename(name, "myMinerals")).ledger, count)
+    assert found.reasons == (ReasonCode.NO_CONFIRMED_FIT,)
+    assert found.selection.attempts[-1].feedback_gaps == (FeedbackGap(f"{gap}_NOT_NAMED"),)
+
+
+def test_a_safe_variable_is_named_in_place_of_one_that_shows_a_label(count):
+    copies = [("plainCopy = list(myMinerals)", {"plainCopy": ROWS})]
+    found = decide(make(name=rename("rows", "myMinerals"), before=copies).ledger, count)
+    assert found.action is Action.HOLD
+    assert "same positions in `plainCopy`" in found.message
+    assert "mineral" not in found.message.casefold()
 
 
 # Where the texts are
@@ -309,12 +362,12 @@ REPRESENTATIVE = Concern(
 
 
 def test_the_representative_message_fits(count):
-    """One usable example, not a promise that every message with one concern fits."""
+    """A built example that no decision run made. It promises nothing about other messages."""
     assert len(REPRESENTATIVE.records) == POLICY.sample_size_cap == 10
     assert all(len(record.excerpt.split()) == 5 for record in REPRESENTATIVE.records)
     text = message(REPRESENTATIVE)
     assert all(f'{r.position} "{r.excerpt}"' in text for r in REPRESENTATIVE.records)
-    assert count(text) <= POLICY.message_limit_tokens
+    assert count(text) == 474 <= POLICY.message_limit_tokens
 
 
 def test_synthetic_capacity_is_apart_from_the_policy(count):

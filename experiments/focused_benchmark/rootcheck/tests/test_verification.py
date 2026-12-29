@@ -26,7 +26,7 @@ from experiments.focused_benchmark.rootcheck.candidates import (
 )
 from experiments.focused_benchmark.rootcheck.dependence import assess_relevance
 from experiments.focused_benchmark.rootcheck.derivation import derive_values
-from experiments.focused_benchmark.rootcheck.ledger import proposal_prefix
+from experiments.focused_benchmark.rootcheck.ledger import build_ledger, proposal_prefix
 from experiments.focused_benchmark.rootcheck.models import (
     CoverageState,
     RelevanceState,
@@ -857,41 +857,55 @@ def test_sample_needs_a_population():
         plan_sample("f", None, [], POLICY)
 
 
-def sample(*positions, row):
-    return Sample(row.candidate_id, row.version, positions, 3, POLICY.sampling_seed)
+SMALL = replace(POLICY, sample_size_cap=2)  # smaller than the three affected records
 
 
-@pytest.fixture(name="base")
-def base_row():
-    return only(assessed(finish(trace_with([]))))
+def with_request(*blocks, policy=SMALL):
+    """The run again, after the sample that these settings draw was requested."""
+    trace = trace_with(blocks)
+    _, extraction, *_ = finish(trace)
+    ledger, row = build_ledger(trace.rows, policy), extraction.rows[0]
+    drawn = plan_sample(row.candidate_id, row.version, row.fallback_positions, policy)
+    (result,) = verify(proposal_prefix(ledger, ledger.proposals[0]), [row], [drawn])
+    assert result.sample is drawn
+    return result
 
 
-def test_completed_matching_subset_is_partial(base):
-    row = run(audit()[0], subset(0, 3), requested=[sample(0, 3, row=base)])
+def comparing(*positions):
+    """A comparison of these affected records only."""
+    code = COMPARE.replace("        same", f"        if i in {list(positions)}:\n            same")
+    return audit()[0], (code, {"same": [item for item in compared() if item[0] in positions]})
+
+
+def test_completed_matching_subset_is_partial():
+    drawn = with_request().sample.positions
+    assert len(drawn) == 2 and set(drawn) < FALLBACK
+    row = with_request(*comparing(*drawn))
     assert (row.state, row.sample_completion) == (PARTIAL, SampleCompletion.YES)
-    assert row.sample.positions == (0, 3)
 
 
-def test_completed_sample_with_a_mismatch_fails(base):
-    row = run(*audit(DISAGREES, judge=disagreeing), requested=[sample(0, 3, row=base)])
+def test_completed_sample_with_a_mismatch_fails():
+    row = with_request(*audit(DISAGREES, judge=disagreeing))
     assert (row.state, row.sample_completion) == (FAILED, SampleCompletion.YES)
 
 
-def test_full_population_with_and_without_a_request(base):
-    asked_for = run(*audit(), requested=[sample(0, 3, 4, row=base)])
+def test_full_population_with_and_without_a_request():
+    asked_for = with_request(*audit(), policy=POLICY)
+    assert set(asked_for.sample.positions) == FALLBACK
     assert (asked_for.state, asked_for.sample_completion) == (COVERED, SampleCompletion.YES)
     without = run(*audit())
     assert (without.state, without.sample_completion) == (COVERED, SampleCompletion.NOT_APPLICABLE)
 
 
-def test_ignored_request_is_not_completed_and_the_risk_stays_unchecked(base):
-    row = run(requested=[sample(0, 3, row=base)])
+def test_ignored_request_is_not_completed_and_the_risk_stays_unchecked():
+    row = with_request()
     assert (row.state, row.sample_completion) == (UNCHECKED, SampleCompletion.NO)
 
 
-def test_partly_compared_request_is_not_completed(base):
-    row = run(audit()[0], subset(0, 3), requested=[sample(0, 4, row=base)])
-    assert (row.state, row.sample_completion) == (PARTIAL, SampleCompletion.NO)
+def test_partly_compared_request_is_not_completed():
+    one, *_ = with_request().sample.positions
+    row = with_request(*comparing(one))
+    assert (row.state, row.checked, row.sample_completion) == (PARTIAL, 1, SampleCompletion.NO)
 
 
 @pytest.mark.parametrize(

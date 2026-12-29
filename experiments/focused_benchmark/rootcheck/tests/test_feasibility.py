@@ -1052,13 +1052,13 @@ def test_a_planned_sample_is_drawn_once_and_kept(plain):
     assert (first.rows[0].sample_reused, again.rows[0].sample_reused) == (False, True)
 
 
-def test_an_existing_sample_is_never_drawn_again(plain, monkeypatch):
+def test_an_existing_sample_is_never_replaced(plain):
+    """It is drawn again only to check it. The object that was given stays in use."""
     (sample,) = plain.assess().samples
-    turned = replace(sample, positions=sample.positions[::-1])
-    monkeypatch.setattr(feasibility, "plan_sample", lambda *_: pytest.fail("drawn again"))
-    assert plain.row(planned=[turned]).sample is turned
-    requested = with_state(plain.c, sample=turned)
-    assert plain.row(c=requested).sample is turned
+    given = replace(sample)
+    assert plain.row(planned=[given]).sample is given is not sample
+    requested = with_state(plain.c, sample=given)
+    assert plain.row(c=requested).sample is given
 
 
 def test_a_sample_of_another_version_is_not_used(plain):

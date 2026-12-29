@@ -17,7 +17,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 5 | Question B, the six fallback conditions | Accepted and committed by the owner, 26 December 2026 (`8cfed8d`, 954 tests) |
 | 6 | Question C, verification coverage | Accepted by the owner and committed (`284ecfa`, documentation pass `37bf78f`, 1,193 tests). C-L8 corrected 28 December 2026. Limitations C-L1 to C-L7 are kept for January |
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
-| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). Focused corrections of 29 December 2026 (1,618 tests) await owner review. Last implementation step of Phase 1 |
+| 8 | Decision and feedback | Accepted provisionally and committed as a checkpoint (`0468d78`, 1,592 tests). First corrections committed (`f44a1c9`, 1,618 tests). Final correction round F1 to F6 of 29 December 2026 (1,863 tests) awaits owner review. Last implementation step of Phase 1 |
 
 ## Interpretations
 
@@ -1086,7 +1086,7 @@ R02-A2 has one risk. The plans for two and three checks are calculations only.
 - Question C is run again for the same version on the evidence at the new answer, or at the end of the run.
 - Sample completion, coverage and the link to the new answer are three separate facts. A removed dependency is not a check.
 - Other versions get their own A to C. A relation is stated only when the variable or the function shows it.
-- Delivery is taken from the next recorded root request, otherwise from the adapter. Tokens stay unknown, because the observer records run totals only.
+- Delivery is taken from the root request right after the held turn, otherwise from the adapter (corrected in the final round below, F3). Tokens stay unknown, because the observer records run totals only.
 
 **Recorded traces.** Execution evidence only, no tuning.
 
@@ -1169,13 +1169,23 @@ The simulated margins of the one-risk plan are those of the Step 7 table. For R0
 
 **Representative example.** Fixed in `tests/test_feedback.py` before its tokens were counted for the first time, and not changed since: function `classify_note`, labels `labelled_notes[i][1]`, texts `note_texts`, members `active_writers`, fallback 42 of 120, exposure 9 of 31, ten records with positions from 8 to 117 and the first five words of ordinary sentences. It has **474 of 600 tokens**. This shows that one normal example is usable, not that every message with one concern fits.
 
-| Kind | Concerns | Records each | Tokens |
-|---|---|---|---|
-| Synthetic capacity, artificial records | 1 | 22 | 594 |
-| Synthetic capacity, artificial records | 2 | 6 | 596 |
-| Synthetic capacity, artificial records | 3 | None, 608 with one record each | Over the limit |
-| Valid plan, whole decision run | 1 | 10 | 474 |
-| Valid plan, whole decision run | 2 | 6 | 597 |
+This example is a `Concern` built by hand. No decision run made it.
+
+The table was corrected in the final round (F6). It had given the size of the built example as that of a whole decision run. The kinds of measurement are now kept apart.
+
+| Kind | Test | Concerns in the message | Records each | Tokens |
+|---|---|---|---|---|
+| Representative message, built by hand | `test_the_representative_message_fits` | 1 | 10 | 474 |
+| Capacity, artificial records, no valid plan above ten | `test_synthetic_capacity_is_apart_from_the_policy` | 1 | 22 | 594 |
+| Capacity, artificial records | Same test | 2 | 6 | 596 |
+| Capacity, artificial records | Same test | 3 | None, 608 with one record each | Over the limit |
+| Plan made by `decide()` on a made-up run | `test_a_smaller_leading_group_is_tried_when_both_do_not_fit[6-2-597]` | 2 of 2 eligible | 6 | 597 |
+| Plan made by `decide()` on a made-up run | Same test, `[7-1-444]` | 1 of 2 eligible | 7 | 444 |
+| Plan made by `decide()` on a made-up run | Same test, `[10-1-474]` | 1 of 2 eligible | 10 | 474 |
+| Plan made by `decide()` on a made-up run, 13 affected records | Same test, `[13-1-474]` | 1 of 2 eligible | 10 | 474 |
+| Plan made by `decide()` on a recorded trace | R02-A2 | 1 of 1 eligible | 10 | 470 |
+
+- The built example and the ten-record plan of `decide()` both have 474 tokens. This is a coincidence of two separate measurements with different names and texts. Both numbers are now asserted.
 
 - These are the largest sizes tested with made-up names and texts. They are no general maximum.
 - Two concerns with ten records each no longer fit. The test was updated. The smaller leading group is tried, the first risk is held, and the second is recorded as omitted with `MESSAGE_TOO_LONG`.
@@ -1214,4 +1224,109 @@ Run once, after the wording, the rules and the synthetic tests were settled. The
 | Ruff check and format | Clean |
 | External calls | 0 |
 
-**Next gate:** owner review, then Step 9 (constructed fixtures and acceptance tests).
+## Final correction round before closing Phase 1 (29 December 2026)
+
+- **Base revision:** `f44a1c9`. **Sources:** Phase 0 §§5.1 to 5.4, 6, 7, 8. v3.3 §§3.5, 6.3, 6.4, 6.8, 7.1. The owner's review with items F1 to F6.
+- Changed: `independence.py`, `verification.py`, `feasibility.py`, `feedback.py`, `reassess.py` and tests. New: `tests/test_source_text.py`, `tests/test_reply_records.py`, `tests/test_supplied_samples.py`. No setting, threshold, state, precedence, ranking, release rule or acceptance criterion changed.
+- For each of F1 to F5, a test on made-up evidence failed first and showed the defect. The correction came after it.
+
+### Accepted owner rulings
+
+| Topic | Ruling (29 December 2026) |
+|---|---|
+| 1. Hidden categories | The stored categories of every eligible risk are kept out of the message, also those of omitted risks. Accepted limitation: a lower-ranked risk may prevent a higher-ranked one, feasible otherwise, from being described safely |
+| 2. Three concerns | Three is an upper limit. Nothing requires that a message with three concerns fits. The frozen limit and the fitting of the largest leading group stay |
+| 3. Shared category names | Two classifiers that share category names may stay `INDETERMINATE` in Question C. Documented limitation of the proof of concept |
+| 4. `SAME_VARIABLE` | It is the right relation when another classifier definition later fills the same variable. Verification credit never passes between the two by itself |
+
+### F1. Identity of the source text
+
+- **Defect:** sources were compared by `words()`, which drops every symbol. "C++ language" equalled "C language", and "C language" was found inside "Objective-C language". Another text could then give `COVERED` or `FAILED`, D `YES`, or a message that named a variable without the originals.
+- **Correction:** `content()` compares source texts. Case may differ, leading and trailing space is ignored and repeated space counts once. Every symbol and word boundary stays. `shows_text()` finds a whole text in a line between known signs: a list mark, a record number, a field delimiter (`|`, tab, `: `, `->`), matching quotes, or the ends of the line.
+- **C:** record identity still comes from execution first. A text match never overrides it. A match in words only gives `TEXT_NOT_MATCHED`, so `INDETERMINATE`. "US" and "us" count as one text, so such records need an established identity or their numbers. A label beside a text rules a check out only when signs set it apart and the text is the record's own.
+- **D:** a sampled text counts as available when a value equals it or a loaded line shows it whole. If only its words are found, the condition is unknown. If nothing is found and every value is known, D stays `NO`.
+- **Feedback:** the variable with the very same texts is named first, then one that differs in case or spacing only. If the search words would lead to a record that differs only in case, no message is proposed.
+
+**Review of every use of `words()`**
+
+| Purpose | Module | State | Why |
+|---|---|---|---|
+| Which text a judgement read, records by text, twins, numbered lines | `verification.py` | Changed to `content()` | Source identity |
+| Source texts on prompt lines | `independence.py`, `entries` | Changed to `shows_text()`. The words form stays for a second, loose reading | The loose reading can only leave doubt |
+| Original lines that name a category themselves | `independence.py`, `disclosure` | Changed: the line must show the text whole | Otherwise a similar record could excuse a disclosure |
+| Stored labels by text | `verification.py`, `disputed`, `told` | Changed: words find the line, `content()` must confirm it before `LABEL_SHOWN` | A false "no check" could lead to a hold |
+| Texts at CP5 | `feasibility.py` | Changed to `content()` and `shows_text()`. Words only tell unknown from gone | Source identity |
+| Variables and lines named in the message | `feedback.py` | Changed to exact, then `content()`, then `shows_text()` | Source identity |
+| Comparison with the stored label, category names, same fallback | `verification.py` | Kept | Vocabulary. A difference in spelling only stays open |
+| Keywords of tests | `independence.py` | Kept | Vocabulary |
+| Criteria, labels and numbers around a text | `independence.py` | Kept | Conservative detection of disclosure |
+| Words that name a record in a reply, such as a writer | `independence.py`, `entry_of` | Kept for words, changed for numbers (F2) | They must match one prompt line only |
+| Places where a check could be | `screening.py`, `every_text` | Kept | More places can only leave more doubt |
+| Labels in excerpts and names | `feedback.py` | Kept, extended for names (F4) | Conservative hiding |
+
+### F2. Replies that name another record
+
+- **Defect:** with one listed record, any reply was credited to it, also "record 5: ..." for record 0. With several records, `0.95` was read as `0` and `95`, so each item could be taken for record 0.
+- **Correction:** the identifiers of the piece are compared with the number of the prompt line. If the piece has none, the rest of the reply is read. Identifiers in front of the category must all belong to the record. Numbers behind it are ignored once the record is named, and otherwise must belong too. Without that, the mapping is unresolved and gives neither a match nor a mismatch. Other records keep their own results.
+- Identifiers are compared as they stand. No key has a meaning, no index is converted, and digits in category names are no identifiers. The number that opens a prompt line is its number. A line with several numbers and none in front names no record.
+- Items without numbers still count in the order of the prompt, unless numbers that the code dropped say otherwise.
+- If a prompt shows one known record and the reply gives several answers without identifiers, none is credited. One of them may belong to a line that is no known text.
+- **Limits:** a whole number that is not an identifier, such as a confidence of 95, a date or a number in an introduction, can give `INDETERMINATE`. A decimal is ignored unless the prompt numbers its records with decimals. With a single record, a reply that names another one by a word only, such as a writer, is not noticed. If the only number of a prompt line is no identifier and the reply repeats it, it is taken as one.
+
+### F3. Delivery evidence
+
+- **Defect:** when the request after the hold had no recorded prompt, a later request was used. Its history repeats the message, so the report said `PRESENT`, also over a failure seen by the adapter. Copies were not counted.
+- **Correction:** only the root request right after the held turn counts. Child requests, later requests and words of the model are ignored. If that request is missing or shows no sign of the message in an incomplete form, it shows nothing.
+- `FollowUp` keeps `delivery_recorded`, `delivery_adapter` and `delivery_count` apart. `delivery` follows the request, or the adapter where the request shows nothing. A conflict is visible in the two fields and has no state of its own.
+- The count is zero, one, several, or None when unknown. Several copies stay visible for Step 11.
+- Nothing shows that the root read or understood the message. The one hold is used up by the suppression, also when delivery fails, and the next proposal is released.
+
+### F4. Names that show a category
+
+- **Defect:** `myMineral` and `MyMineral` were not seen as names with "mineral".
+- **Correction:** `reveals()` also reads a name by its parts: camel case, Pascal case, the end of an acronym, and the border between letters and digits. A label must begin a part, so "demineralised" is no match. It applies to every name and access expression in the message.
+- **Limits:** joined lower-case names such as `mymineral`, irregular plurals such as `-ies`, and plurals of labels with fewer than four letters are not recognised.
+
+### F5. Supplied samples
+
+- **Defect:** D accepted any affected positions of the right number, in any order. C accepted any sample at all.
+- **Correction:** `supplied_sample()` in `verification.py` is the one place for C and D. It draws again with the frozen settings and compares classifier, version, population, positions with their order, and seed. The object that was given stays in use and is never replaced. Any other sample is refused with the errors that existed before, and so are two different samples for one result.
+- The population is that of the assessed result. In passive reassessment this is the held version, whatever came later. Samples of other classifiers or versions are left aside.
+
+### F6. Message sizes
+
+Only the report and the tests changed. The table "Message size" above now keeps built examples, plans of `decide()` and the recorded trace apart. The representative example is unchanged and fits with 474 of 600 tokens.
+
+### Changed expectations
+
+| Test | Change | Why |
+|---|---|---|
+| `test_an_existing_sample_is_used_again` (`test_decide.py`) | Uses the drawn sample, not the positions 0, 3, 4 in that order | That order was never drawn (F5) |
+| `test_an_existing_sample_is_never_drawn_again` (`test_feasibility.py`) | Now `test_an_existing_sample_is_never_replaced`. The valid object stays in use and may be recomputed for the check. Before, a reversed sample was accepted and drawing was forbidden | The old expectation was the defect (F5) |
+| Five sample tests in `test_verification.py` | A cap of two and the sample that it really draws, not typed positions | Typed positions were never drawn (F5). States and completion are the same |
+| Two delivery tests in `test_reassess.py` | Replaced by four with 24 cases | New fields and the rule for the next request (F3) |
+| `test_other_names_that_contain_a_label_are_left_out` | Also mixed-case names | F4 |
+| Plan and example sizes | Token counts are asserted | F6 |
+
+### Recorded traces after this round
+
+Run after the rules and tests on made-up evidence were settled. A last review of made-up replies then added one rule to F2 (several answers for one known record), so the traces were run a second time. Both runs gave the same report. The code files had the same hashes before and after each run. Every reported state, reason, count, event, simulated margin and token count equals the last run: R02-A2 `HOLD` with 470 tokens, R06-A2 and R12 `ALLOW` with `NO_SUPPORTED_RISK_FOUND`. All actions are offline proposals.
+
+### Remaining limitations of this round
+
+- Forms around a text that are not known signs leave the record open, for example a bare number, `=`, a comma, brackets behind the text, or escaped JSON. The same holds for a loaded file with commas between its fields.
+- A colon followed by a space counts as a field delimiter. "Note: C language" therefore shows "C language" unless the longer text is a known record.
+- A source text that runs over several lines is found only as a whole value.
+- Known limitation from Step 6, unchanged: disclosure in running text is not recognised, because its meaning is not read.
+- C-L1 to C-L7 stay deferred.
+
+**Disclosure of prior knowledge.** The recorded outcomes of all three traces were known before this round. The corrections were written and tested on made-up evidence first. One F2 rule was added after the first trace run. It came from a made-up reply, not from a trace, and it changed no recorded outcome. Nothing was adjusted after the second run. Phase 0 §§10 and 11 were not opened.
+
+| Check | Result |
+|---|---|
+| Tests | 1,863 passed, 0 failed, 0 blocked, 0 skipped (1,618 before) |
+| Deliberate breaks | 31 rules broken one at a time in memory. 27 were noticed at once. Tests were added or sharpened for the other four, and all are now noticed |
+| Ruff check and format | Clean |
+| External calls | 0 |
+
+**Next gate:** owner review and closure of Phase 1, then Step 9 (constructed fixtures and acceptance tests).

@@ -1,6 +1,7 @@
 """What is observed after a hold, on made-up follow-up evidence (v3.3 §6.8, P0 §7)."""
 
 from dataclasses import replace
+from functools import cache
 
 import pytest
 from made_up_trace import POLICY
@@ -325,30 +326,131 @@ def test_an_end_without_a_new_answer_is_recorded_with_its_check(end, ending):
 # Delivery, use and the one hold
 
 
-def with_request(messages):
+@cache
+def held_message():
+    return Held(()).decision.message
+
+
+def requests(*prompts, numbers=None, between=None):
+    """Turns after the hold. Each one names the messages of its own root request.
+
+    A prompt of None was not recorded. The last turn holds the new answer.
+    """
+
     def end(trace):
-        write_answer(trace)
-        event = trace.end_turn(selected=pairs_of(kept_of(ROWS)))
-        trace.rows[-1]["event"]["prompt"] = messages(trace)
-        return event
+        text = held_message()
+        for place, prompt in enumerate(prompts):
+            if between is not None:
+                between(trace, text)
+            if place + 1 == len(prompts):
+                write_answer(trace)
+            trace.end_turn(selected=pairs_of(kept_of(ROWS)) if place + 1 == len(prompts) else None)
+            event = trace.rows[-1]["event"]
+            event["prompt"] = [] if prompt is None else prompt(text)
+            if numbers is not None:
+                event["iteration"] = numbers[place]
 
     return end
 
 
-def test_delivery_is_shown_only_by_the_next_recorded_request():
-    text = Held(()).decision.message
-    present = with_request(lambda _: [{"role": "user", "content": f"output\n\n{text}"}])
-    follow = Held((), end=present, delivery=Delivery.UNKNOWN).follow()
-    assert follow.delivery is Delivery.PRESENT and follow.delivery_id
-    missing = with_request(lambda _: [{"role": "user", "content": "output"}])
-    follow = Held((), end=missing, delivery=Delivery.UNKNOWN).follow()
-    assert follow.delivery is Delivery.FAILED
-    follow = Held(()).follow()  # no request was recorded
-    assert (follow.delivery, follow.delivery_id) == (Delivery.UNKNOWN, None)
+def times(count, role="user"):
+    """A complete request that holds the message this many times."""
+
+    def prompt(text):
+        parts = [{"role": "system", "content": "s"}, {"role": "user", "content": "output"}]
+        return parts + [{"role": role, "content": f"output\n\n{text}"}] * count
+
+    return prompt
 
 
-def test_what_the_adapter_saw_is_kept_when_no_request_is_recorded():
-    assert Held((), delivery=Delivery.FAILED).follow().delivery is Delivery.FAILED
+def cut_short(text):
+    return [*times(1)(text)[:2], {"role": "user", "content": {"unobserved": "too long"}}]
+
+
+def child_request(trace, text):
+    """Another node asks something that quotes the message."""
+    child = trace.emit("node_start", node=None, parent_node=trace.root, depth=1, inputs={})
+    trace.emit(
+        "iteration_selection",
+        node=child,
+        selected=None,
+        iteration=trace.turn + 1,
+        iteration_time=0.0,
+        code_block_count=0,
+        response="",
+        prompt=times(1)(text),
+    )
+
+
+def seen_in_part(count):
+    """The message is visible, but another part of the same request is not."""
+    return lambda text: [*times(count)(text), *cut_short(text)[-1:]]
+
+
+PRESENT, NOT_THERE, UNSURE = Delivery.PRESENT, Delivery.FAILED, Delivery.UNKNOWN
+
+
+@pytest.mark.parametrize(
+    ("prompts", "options", "recorded", "count"),
+    [
+        ([times(1)], {}, PRESENT, 1),
+        ([times(0)], {}, NOT_THERE, 0),
+        ([times(2)], {}, PRESENT, 2),
+        ([times(1, role="assistant")], {}, NOT_THERE, 0),
+        ([None], {}, UNSURE, None),
+        ([cut_short], {}, UNSURE, None),
+        ([seen_in_part(1)], {}, PRESENT, None),
+        ([seen_in_part(2)], {}, PRESENT, 2),
+        ([None, times(1)], {}, UNSURE, None),
+        ([times(0), times(1)], {}, NOT_THERE, 0),
+        ([times(1), times(2)], {}, PRESENT, 1),
+        ([times(1)], {"numbers": [3]}, UNSURE, None),
+        ([times(0)], {"between": child_request}, NOT_THERE, 0),
+        ([times(1)], {"between": child_request}, PRESENT, 1),
+        ([], {}, UNSURE, None),
+    ],
+    ids=[
+        *("once", "absent", "twice", "quoted-by-the-model", "not-recorded", "cut-short"),
+        *("seen-in-part", "seen-twice-in-part"),
+        *("only-in-a-later-request", "later-is-not-delivery", "later-history", "turn-missing"),
+        *("child-only", "child-between", "no-request"),
+    ],
+)
+def test_only_the_next_root_request_shows_the_delivery(prompts, options, recorded, count):
+    case = Held((), end=requests(*prompts, **options), delivery=UNSURE)
+    follow = case.follow()
+    assert follow.delivery is recorded
+    assert (follow.delivery_recorded, follow.delivery_count) == (recorded, count)
+    assert follow.delivery_adapter is UNSURE
+    assert (follow.delivery_id is None) is (recorded is UNSURE)
+
+
+@pytest.mark.parametrize("adapter", [NOT_THERE, PRESENT, UNSURE])
+@pytest.mark.parametrize("later", [False, True], ids=["alone", "later-request"])
+def test_what_the_adapter_saw_is_kept_when_the_next_request_is_missing(adapter, later):
+    prompts = [None, times(1)] if later else [None]
+    follow = Held((), end=requests(*prompts), delivery=adapter).follow()
+    assert follow.delivery is adapter
+    assert follow.delivery_adapter is adapter
+    assert (follow.delivery_recorded, follow.delivery_count) == (UNSURE, None)
+
+
+@pytest.mark.parametrize(
+    ("adapter", "count", "recorded"), [(NOT_THERE, 1, PRESENT), (PRESENT, 0, NOT_THERE)]
+)
+def test_conflicting_delivery_evidence_is_kept_on_both_sides(adapter, count, recorded):
+    follow = Held((), end=requests(times(count)), delivery=adapter).follow()
+    assert (follow.delivery_adapter, follow.delivery_recorded) == (adapter, recorded)
+    assert (follow.delivery_count, follow.delivery) == (count, recorded)
+
+
+def test_a_failed_delivery_followed_by_a_new_answer_is_released():
+    case = Held((), end=requests(times(0)), delivery=NOT_THERE)
+    follow = case.follow()
+    assert (follow.delivery, follow.ending) == (NOT_THERE, Ending.RESUBMITTED)
+    assert case.state.consumed
+    after = decide(case.ledger, count_words, turn=2, hold=case.state)
+    assert (after.action, after.reasons) == (Action.ALLOW, (ReasonCode.ALREADY_HELD,))
 
 
 def test_use_is_reported_only_where_it_is_recorded():

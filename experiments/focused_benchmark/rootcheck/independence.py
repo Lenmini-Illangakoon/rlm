@@ -11,6 +11,7 @@ from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import product
+from typing import Any
 
 from .bindings import is_empty
 from .helpers import has_supported_form, map_arguments
@@ -45,9 +46,60 @@ class Method(StrEnum):
 
 
 def words(text: str) -> str:
-    """The words of a text, so that case, spacing and punctuation make no difference."""
+    """The words of a text, so that case, spacing and punctuation make no difference.
+
+    For vocabulary only. Two source texts with the same words can be different texts.
+    """
     found = " ".join(re.findall(r"[^\W_]+", text.casefold()))
     return f" {found} "
+
+
+# Source texts
+
+
+def content(text: str) -> str:
+    """A source text without differences in case and spacing. Every symbol is kept."""
+    return " ".join(text.lower().split())
+
+
+# What can stand in front of a whole text: a list mark, a record number or a field delimiter.
+OPENS = re.compile(
+    r"(?:^\s*|^\s*[-*•]\s+|^[\W_]*(?:[^\W\d_]+\s*)?\d+\s*(?:[.):\]]+|[-–—])\s+"
+    r"|^[\W_]*[^\W\d_][.)\]]\s+"
+    r"|[|\t]\s*|:\s+|[-=]>\s*)$"
+)
+CLOSES = re.compile(r"[^\S\t]*(?:$|[|\t])")
+# A quoted text ends at its quotes, where these signs separate it from its neighbours.
+QUOTES = {'"': '"', "'": "'", "`": "`", "“": "”", "‘": "’"}
+OPENS_QUOTE = re.compile(r"[\[{(,:|=]\s*$")
+CLOSES_QUOTE = re.compile(r"\s*(?:$|[\]}),:|;])")
+
+
+def stands_alone(before: str, after: str) -> bool:
+    """Whether a text between these parts of a line is a whole one, and not part of a longer one."""
+    quote = QUOTES.get(before[-1:])
+    if quote is not None and after.startswith(quote):
+        opened = before[:-1]
+        starts = OPENS.search(opened) or OPENS_QUOTE.search(opened)
+        return bool(starts and CLOSES_QUOTE.match(after[1:]))
+    return bool(OPENS.search(before) and CLOSES.match(after))
+
+
+def places(line: str, text: str) -> Iterator[tuple[str, str]]:
+    """What stands before and after a source text, for each place where the line shows it whole."""
+    line, parts = line.lower(), text.lower().split()
+    if not parts:
+        return
+    spelled = r"\s+".join(map(re.escape, parts))
+    for found in re.finditer(f"(?=({spelled}))", line):
+        before, after = line[: found.start(1)], line[found.end(1) :]
+        if stands_alone(before, after):
+            yield before, after
+
+
+def shows_text(line: str, text: str) -> bool:
+    """Whether a line holds this source text as a whole, between known signs."""
+    return content(text) in content(line) and any(True for _ in places(line, text))
 
 
 # What a function decides
@@ -442,12 +494,15 @@ def uses_helper(program: Program, definition_id: str) -> bool:
 
 @dataclass(frozen=True)
 class Entry:
-    """One line of a prompt that holds a source text."""
+    """One line of a prompt that holds a source text, or something with the same words."""
 
     line: int
     text: str  # in the form of `words`
     before: tuple[str, ...]  # words in front of it, such as its number
     after: tuple[str, ...]
+    marks: frozenset[str] = frozenset()  # what could number it. Only a single one does
+    sources: frozenset[str] = frozenset()  # texts that it shows whole, in the form of `content`
+    labelled: frozenset[str] = frozenset()  # the same when a category beside them is left aside
 
 
 class Disclosure(StrEnum):
@@ -458,17 +513,53 @@ class Disclosure(StrEnum):
     SHOWN = "SHOWN"  # The prompt gave the record its category.
 
 
-def entries(prompt: str, texts: Iterable[str]) -> list[Entry]:
-    """The prompt lines that carry one of the source texts."""
-    known = sorted({text for text in texts if text.strip()}, key=len, reverse=True)
+def entries(prompt: str, texts: Iterable[str], categories: Iterable[str]) -> list[Entry]:
+    """The prompt lines that carry a source text, or the words of one.
+
+    Only `sources` shows which text a line holds. Shared words leave that open.
+    """
+    texts = [text for text in texts if text.strip()]
+    whole = sorted({content(text) for text in texts}, key=len, reverse=True)
+    loose = sorted({words(text) for text in texts} - {words("")}, key=len, reverse=True)
+    beside = label_beside(categories)
     found = []
-    for number, line in enumerate(map(words, prompt.splitlines())):
-        text = next((text for text in known if text in line), None)
-        if text is not None:
-            at = line.index(text)
-            after = line[at + len(text) :].split()
-            found.append(Entry(number, text, tuple(line[:at].split()), tuple(after)))
+    for number, line in enumerate(prompt.splitlines()):
+        shown, spelled = content(line), words(line)
+        near = [text for text in whole if text in shown]
+        sources = held(line, near)
+        labelled = sources | held(beside.sub("|", line), near)
+        if sources:
+            longest = max(sources, key=lambda text: (len(text), text))
+            before, after = next(places(line, longest))
+            text = words(longest)
+        else:
+            text = next((text for text in loose if text in spelled), None)
+            if text is None and not labelled:
+                continue
+            text = text or words("")
+            before, _, after = spelled.partition(text)
+        first = NUMBERED.match(before)
+        marks = frozenset([first[1]] if first else identifiers(before) + identifiers(after))
+        sides = tuple(words(before).split()), tuple(words(after).split())
+        found.append(Entry(number, text, *sides, marks, sources, labelled))
     return found
+
+
+def held(line: str, texts: Sequence[str]) -> frozenset[str]:
+    """The texts that a line shows whole. One inside a longer one of them is no text of its own."""
+    found = [text for text in texts if shows_text(line, text)]
+    return frozenset(t for t in found if not any(t != other and t in other for other in found))
+
+
+def label_beside(categories: Iterable[str]) -> re.Pattern[str]:
+    """Finds a category that signs set apart from a text, as in `text (category)`.
+
+    A bare word beside a text may belong to another, longer text.
+    """
+    names = sorted((re.escape(name) for name in categories if name.strip()), key=len, reverse=True)
+    spelled = rf"(?:{'|'.join(names) or '(?!)'})"
+    joined = rf"(?:\s*(?:[-=]>|[=:|])|\s+[-–—])\s*{spelled}(?=\s*(?:$|[|\t]))"
+    return re.compile(rf"\s*[(\[{{]{spelled}[)\]}}]|{joined}", re.IGNORECASE)
 
 
 def names_every(prompt: str, listed: Iterable[Entry], categories: Iterable[str]) -> bool:
@@ -494,16 +585,18 @@ def disclosure(
     entry: Entry,
     label: str,
     categories: Collection[str],
-    source: Iterable[str],
+    source: Iterable[tuple[str, str]],
 ) -> Disclosure:
     """Whether the prompt assigns this category to the record of one line.
 
     A category in the criteria, or one that the original record names itself, assigns nothing.
+    `source` holds the lines of the original records, each with its words.
     """
     if names_label(entry, label, categories):
-        own = [line for line in source if entry.text in line]
+        near = [(line, spelled) for line, spelled in source if entry.text in spelled]
+        own = [w for line, w in near if any(shows_text(line, text) for text in entry.labelled)]
         if not any(label_to_text(entry, label) in line for line in own):
-            named = any(words(label) in line.replace(entry.text, "  ", 1) for line in own)
+            named = any(words(label) in w.replace(entry.text, "  ", 1) for _, w in near)
             return Disclosure.UNCLEAR if named else Disclosure.SHOWN
     unclear = may_assign(prompt, listed, entry, label, categories)
     return Disclosure.UNCLEAR if unclear else Disclosure.NONE
@@ -578,27 +671,126 @@ def whole_value(line: str, categories: Iterable[str]) -> tuple[tuple[str, ...], 
     return (tuple(words(line[: found.start()]).split()), named[0]) if found else None
 
 
-def entry_of(part: ReplyPart, value: str, listed: Sequence[Entry]) -> Entry | None:
-    """The prompt line that one piece of a reply answers, or None when that is not shown."""
-    if len(listed) == 1:
-        return listed[0]
-    if part.size is None:
+# Which record a reply answers
+
+IDENTIFIER = re.compile(r"\d+(?:\.\d+)+|[^\W_]*\d[^\W_]*")
+LETTER = re.compile(r"[\W_]*([^\W\d_])[.):\]]")  # as in `b) text`
+# A number that opens a prompt line is the number of its record, whatever other ones follow.
+NUMBERED = re.compile(r"[\W_]*(?:[^\W\d_]+\s*)?(\d+)\s*(?:[.:](?!\d)|[)\]|\t]|[-–—]\s)")
+
+
+def identifiers(text: str) -> list[str]:
+    """What could number a record: anything with a digit, or a single letter that opens a line.
+
+    A number that has another meaning cannot be told apart, so it can only leave doubt.
+    """
+    letter = LETTER.match(text)
+    return ([letter[1].casefold()] if letter else []) + IDENTIFIER.findall(text.casefold())
+
+
+def whole_word(text: str) -> str:
+    return rf"(?<![^\W_]){re.escape(text)}(?![^\W_])"
+
+
+class ReplyReader:
+    """Finds the identifiers in a reply, apart from digits in the names of the categories."""
+
+    def __init__(self, listed: Sequence[Entry], categories: Collection[str]):
+        self.categories = categories
+        # A decimal such as `0.95` numbers nothing unless the prompt numbers its records so.
+        self.decimals = any("." in mark for entry in listed for mark in entry.marks)
+
+    def marks(self, text: str) -> list[str]:
+        for name in self.categories:
+            if not name.isdecimal() and any(sign.isdigit() for sign in name):
+                text = re.sub(whole_word(name), " ", text, flags=re.IGNORECASE)
+        return [mark for mark in identifiers(text) if self.decimals or "." not in mark]
+
+    def answers(self, text: str) -> int:
+        """How often a text names a category."""
+        return sum(
+            len(re.findall(whole_word(name), text, re.IGNORECASE))
+            for name in self.categories
+            if name.strip()
+        )
+
+    def around(self, text: str, value: str) -> tuple[list[str], list[str]]:
+        """The identifiers before and after the category that was read from this text."""
+        found = re.search(whole_word(value), text, re.IGNORECASE) if value.strip() else None
+        if found is None:
+            return self.marks(text), []
+        return self.marks(text[: found.start()]), self.marks(text[found.end() :])
+
+
+def names_record(
+    before: Collection[str], after: Collection[str], entry: Entry, marks: Collection[str]
+) -> bool:
+    """Whether the identifiers of a reply are those of one record.
+
+    Those in front of the category say whose it is, so each must belong to the record. Numbers
+    behind it may be anything once the record is named, and otherwise they must belong too.
+    """
+    own = {*marks} if len(marks) == 1 else set()
+    return set(before or after) <= own | without_digits(entry.before)
+
+
+def entry_of(
+    part: ReplyPart, value: str, listed: Sequence[Entry], categories: Collection[str]
+) -> Entry | None:
+    """The prompt line that one piece of a reply answers, or None when that is not shown.
+
+    Identifiers are compared as they stand. No number is converted and no key has a meaning.
+    Where a line has several numbers and none opens it, none of them is known to be its own.
+    """
+    if not listed or (len(listed) > 1 and part.size is None):
         return None
-    marks = [] if part.key is None else words(part.key).split()
-    content = part.content
-    if isinstance(content, str):
-        marks += words(content.replace(value, " ", 1)).split()
-    elif isinstance(content, (dict, list, tuple)):
-        items = content.values() if isinstance(content, dict) else content
-        marks += [w for item in items if item != value for w in words(str(item)).split()]
-    owners = [[entry for entry in listed if mark in entry.before] for mark in marks]
+    reader, piece, response = ReplyReader(listed, categories), piece_text(part), part.reply.response
+    before, after = reader.around(piece, value)
+    if len(listed) == 1:
+        (entry,) = listed
+        if not before and not after:  # the rest of the reply may still name a record
+            before, after = reader.around(response or "", value)
+        if not before and not after and part.key is None and part.size is not None:
+            if reader.answers(response or "") > 1:
+                return None  # another answer may belong to a line that is no known record
+        given = entry.marks or set(reader.marks(part.reply.prompt.replace("\n", " | ")))
+        return entry if not given or names_record(before, after, entry, given) else None
+    names = without_digits(words(re.sub(whole_word(value), " ", piece, count=1)).split())
+    marks = {*names, *before, *after}
+    owners = [[e for e in listed if mark in e.marks or mark in e.before] for mark in marks]
     single = {id(found[0]): found[0] for found in owners if len(found) == 1}
     if len(single) == 1:
-        return next(iter(single.values()))
-    if single or any(mark.isdigit() for mark in marks) or part.key is not None:
+        (entry,) = single.values()
+        return entry if names_record(before, after, entry, entry.marks) else None
+    if single or before or after or part.key is not None:
         return None  # its number belongs to several lines, or to none
-    in_order = part.order is not None and part.size == len(listed)
-    return listed[part.order] if in_order else None
+    if part.order is None or part.size != len(listed):
+        return None
+    # Numbers that the code cut away must not contradict the order.
+    every = reader.marks(response or "")
+    answers = len(every) == len(listed) and set(every) <= set(categories)
+    agree = len(every) == len(listed) and all(
+        {mark} == entry.marks for mark, entry in zip(every, listed, strict=True)
+    )
+    return listed[part.order] if not every or answers or agree else None
+
+
+def without_digits(found: Iterable[str]) -> set[str]:
+    """Words that a prompt line and a reply can share to name a record without a number."""
+    return {word for word in found if not any(sign.isdigit() for sign in word)}
+
+
+def piece_text(part: ReplyPart) -> str:
+    """One piece of a reply as text, with the key that it had."""
+    items: list[Any] = [] if part.key is None else [f"{part.key}:"]
+    match part.content:
+        case str():
+            items.append(part.content)
+        case dict():
+            items += [f"{key}: {value}," for key, value in part.content.items()]
+        case list() | tuple():
+            items += [f"{value}," for value in part.content]
+    return " ".join(items)
 
 
 def is_constant(node: ast.expr) -> bool:

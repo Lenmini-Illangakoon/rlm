@@ -22,6 +22,7 @@ from .independence import (
     Entry,
     Method,
     common_keywords,
+    content,
     disclosure,
     entries,
     entry_of,
@@ -208,6 +209,24 @@ def plan_sample(
         indices, min(policy.sample_size_cap, len(indices))
     )
     return Sample(candidate_id, version, tuple(chosen), len(indices), policy.sampling_seed)
+
+
+def supplied_sample(
+    row: ResultRow, population: Collection[int] | None, known: Iterable[Sample], policy: Policy
+) -> Sample | None:
+    """The existing sample of this classifier and version, as the caller gave it, or None.
+
+    It must be the one that the frozen settings give for the affected records. The new draw only
+    checks it and never takes its place.
+    """
+    own = [s for s in known if (s.candidate_id, s.version) == (row.candidate_id, row.version)]
+    if not own:
+        return None
+    if any(sample != own[0] for sample in own):
+        raise ValueError("two different samples exist for one result version")
+    if not population or own[0] != plan_sample(row.candidate_id, row.version, population, policy):
+        raise ValueError("the existing sample does not fit the affected records")
+    return own[0]
 
 
 # States
@@ -439,6 +458,7 @@ class RowVerifier:
 
     @cached_property
     def every_text(self) -> frozenset[str]:
+        """The words of every source text. They only show where a check could be."""
         return frozenset(words(text) for texts in self.texts for text in texts)
 
     # One comparison
@@ -644,23 +664,21 @@ class RowVerifier:
     def about(self, position: int, given: set[str]) -> bool:
         """Whether a judgement read the text that the original classifier read."""
         own = self.texts[position]
-        return bool(own & given) or any(
-            text.strip() and text in {words(item) for item in own} for text in map(words, given)
-        )
+        same = {content(text) for text in own} - {""}
+        return bool(own & given) or any(content(text) in same for text in given)
 
     @cached_property
     def positions_by_text(self) -> dict[str, set[int]]:
+        """The records that hold each text. Texts that differ only in case count as one here."""
         found: dict[str, set[int]] = {}
         for position, texts in enumerate(self.texts):
             for text in texts:
-                found.setdefault(words(text), set()).add(position)
+                found.setdefault(content(text), set()).add(position)
         return found
 
-    def holders(self, given: set[str]) -> set[int]:
+    def holders(self, given: Iterable[str]) -> set[int]:
         """The records that a judgement on this text could concern."""
-        exact = [self.positions_by_text.get(words(text), set()) for text in given]
-        found = set().union(*exact)
-        return found or {i for i in range(len(self.texts)) if self.about(i, given)}
+        return set().union(*(self.positions_by_text.get(content(text), ()) for text in given))
 
     def numbered(self, entry: Entry, listed: list[Entry]) -> int | None:
         """The record that a prompt line gives the number of, counted from 0 or from 1.
@@ -674,7 +692,7 @@ class RowVerifier:
             first
             for first in (0, 1)
             if all(
-                number - first in self.positions_by_text[e.text]
+                number - first in self.holders(e.sources)
                 for (number,), e in zip(numbers, listed, strict=True)
             )
         ]
@@ -696,10 +714,16 @@ class RowVerifier:
         if not self.texts[position]:
             raise Doubt(CheckReason.TEXT_NOT_MATCHED)
         listed = list(self.disclosed(parts[0].reply))
-        found = entry_of(parts[0], str(bare(value)), listed)
-        if found is None or found.text not in {words(text) for text in self.texts[position]}:
+        found = entry_of(parts[0], str(bare(value)), listed, self.categories)
+        if found is None:
             raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
-        twins = self.positions_by_text[found.text] != {position}
+        if not self.about(position, set(found.sources)):
+            similar = found.text in {words(text) for text in self.texts[position]}
+            raise Doubt(
+                CheckReason.TEXT_NOT_MATCHED if similar else CheckReason.ITEM_MAPPING_UNRESOLVED
+            )
+        # Records with the same text, or on the same line, are told apart by their numbers only.
+        twins = self.holders(found.sources) != {position}
         if twins and self.numbered(found, listed) != position:
             raise Doubt(CheckReason.ITEM_MAPPING_UNRESOLVED)
         return self.is_category(bare(value))
@@ -712,9 +736,13 @@ class RowVerifier:
         """
         self.exposure(reply.behind)
         told = self.disclosed(reply)
-        own = {words(text) for text in self.texts[position]} if position is not None else set()
-        shown = [found for entry, found in told.items() if entry.text in own]
-        if Disclosure.SHOWN in shown or (told and set(told.values()) == {Disclosure.SHOWN}):
+        texts = self.texts[position] if position is not None else set()
+        own, similar = {content(text) for text in texts}, {words(text) for text in texts}
+        shown = [found for entry, found in told.items() if entry.labelled & own]
+        # A line with only the same words may stand for the record, which leaves doubt.
+        unsure = any(entry.text in similar and not entry.labelled & own for entry in told)
+        every = bool(told) and set(told.values()) == {Disclosure.SHOWN} and not unsure
+        if Disclosure.SHOWN in shown or every:
             raise NoCheck(CheckReason.LABEL_SHOWN)
         chosen = {
             bare(self.labels[mark.position])
@@ -733,36 +761,41 @@ class RowVerifier:
     def disclosed(self, reply: Reply) -> dict[Entry, Disclosure]:
         """The records that a prompt lists, and whether it assigns their stored category."""
         if reply not in self.asked:
-            listed = entries(reply.prompt, self.every_text)
+            texts = {text for texts in self.texts for text in texts}
+            listed = entries(reply.prompt, texts, self.categories)
             self.asked[reply] = {entry: self.told(reply, listed, entry) for entry in listed}
         return self.asked[reply]
 
     def told(self, reply: Reply, listed: list[Entry], entry: Entry) -> Disclosure:
-        found = {
-            disclosure(reply.prompt, listed, entry, label, self.categories, self.source_lines)
-            for label in self.disputed.get(entry.text, ())
-        }
+        """Whether the line assigns a stored category. Only the record's own text can show it."""
+        found = set()
+        for text, label in self.disputed.get(entry.text, ()):
+            state = disclosure(
+                reply.prompt, listed, entry, label, self.categories, self.source_lines
+            )
+            unsure = state is Disclosure.SHOWN and text not in entry.labelled
+            found.add(Disclosure.UNCLEAR if unsure else state)
         order = (Disclosure.SHOWN, Disclosure.UNCLEAR)
         return next((state for state in order if state in found), Disclosure.NONE)
 
     @cached_property
-    def disputed(self) -> dict[str, set[str]]:
-        """The stored categories of the affected records, by their text."""
-        found: dict[str, set[str]] = {}
+    def disputed(self) -> dict[str, set[tuple[str, str]]]:
+        """The texts and stored categories of the affected records, by the words of the text."""
+        found: dict[str, set[tuple[str, str]]] = {}
         for position, (label, texts) in enumerate(zip(self.labels or (), self.texts, strict=True)):
             text = bare(label)
             affected = self.population is None or position in self.population
             if affected and isinstance(text, str):
                 for item in texts:
-                    found.setdefault(words(item), set()).add(text)
+                    found.setdefault(words(item), set()).add((content(item), text))
         return found
 
     @cached_property
-    def source_lines(self) -> tuple[str, ...]:
+    def source_lines(self) -> tuple[tuple[str, str], ...]:
         """The lines of the context that the harness loaded before any root code ran."""
         given = self.ledger.block_facts[0].names_before or {}
         texts = [leaf for leaf in leaves(given) if isinstance(leaf, str)]
-        return tuple(words(line) for text in texts for line in text.splitlines())
+        return tuple((line, words(line)) for text in texts for line in text.splitlines())
 
     # The outcome
 
@@ -1122,7 +1155,7 @@ def verify(
     """
     if prefix.ledger.events[-1].id != prefix.capture_id:
         raise ValueError("evidence from after the proposal cannot take part")
-    rows, samples = tuple(rows), {(s.candidate_id, s.version): s for s in requested}
+    rows, requested = tuple(rows), tuple(requested)
     versions = {version.id: version for version in prefix.ledger.versions}
     followed = tuple(
         Followed(versions[row.version].object_id, versions[row.version].order, row.path, row.items)
@@ -1132,12 +1165,12 @@ def verify(
     )
     provenance = Provenance(prefix, followed)
     behind = Slice(prefix, provenance)
-    return tuple(
-        RowVerifier(behind, provenance, index, row).assess(
-            samples.get((row.candidate_id, row.version))
-        )
-        for index, row in enumerate(rows)
-    )
+    found = []
+    for index, row in enumerate(rows):
+        verifier = RowVerifier(behind, provenance, index, row)
+        sample = supplied_sample(row, verifier.population, requested, prefix.ledger.policy)
+        found.append(verifier.assess(sample))
+    return tuple(found)
 
 
 def not_evaluated(row: ResultRow, question: str, state: str) -> CoverageRow:
