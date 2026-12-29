@@ -12,6 +12,7 @@ import socket
 
 import pytest
 
+from experiments.focused_benchmark import rootcheck
 from experiments.focused_benchmark.rootcheck import (
     alignment,
     bindings,
@@ -25,11 +26,13 @@ from experiments.focused_benchmark.rootcheck import (
     feedback,
     flow,
     helpers,
+    identity,
     independence,
     intervention,
     ledger,
     lineage,
     marks,
+    mock_hold,
     models,
     names,
     program,
@@ -49,6 +52,7 @@ from experiments.focused_benchmark.rootcheck import (
 )
 from experiments.focused_benchmark.rootcheck.models import CheckStatus, load_policy
 from experiments.focused_benchmark.rootcheck.trace_reader import (
+    BENCHMARK_DIR,
     MANIFEST_PATH,
     HashMismatchError,
     InputKind,
@@ -382,45 +386,55 @@ def test_recorded_tokenizer_verifies():
     assert TraceReader().tokenizer_directory("tokenizer").name == "tokenizer"
 
 
-@pytest.mark.parametrize(
-    "module",
-    [
-        alignment,
-        bindings,
-        candidates,
-        decide,
-        dependence,
-        derivation,
-        evaluator,
-        exposure,
-        feasibility,
-        feedback,
-        flow,
-        helpers,
-        independence,
-        intervention,
-        ledger,
-        lineage,
-        marks,
-        models,
-        names,
-        program,
-        provenance,
-        reassess,
-        reuse,
-        risks,
-        run_offline,
-        screening,
-        search,
-        specification,
-        tokens,
-        trace_reader,
-        usage,
-        verification,
-        versions,
-    ],
-    ids=lambda module: module.__name__,
-)
+# Every production module, the package file included. The test below keeps the list complete.
+PRODUCTION = [
+    rootcheck,
+    alignment,
+    bindings,
+    candidates,
+    decide,
+    dependence,
+    derivation,
+    evaluator,
+    exposure,
+    feasibility,
+    feedback,
+    flow,
+    helpers,
+    identity,
+    independence,
+    intervention,
+    ledger,
+    lineage,
+    marks,
+    mock_hold,
+    models,
+    names,
+    program,
+    provenance,
+    reassess,
+    reuse,
+    risks,
+    run_offline,
+    screening,
+    search,
+    specification,
+    tokens,
+    trace_reader,
+    usage,
+    verification,
+    versions,
+]
+
+
+def test_the_source_scan_covers_every_production_module():
+    """The files come from the folder itself. They are listed by name only, never run or read."""
+    found = {path.name for path in (BENCHMARK_DIR / "rootcheck").glob("*.py")}
+    scanned = [os.path.basename(module.__file__) for module in PRODUCTION]
+    assert sorted(scanned) == sorted(found) and "__init__.py" in found
+
+
+@pytest.mark.parametrize("module", PRODUCTION, ids=lambda module: module.__name__)
 def test_code_contains_no_evidence_identity(module):
     source = open(module.__file__, encoding="utf-8").read()
     for entry in json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["inputs"]:

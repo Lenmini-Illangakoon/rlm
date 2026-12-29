@@ -19,6 +19,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 7 | Question D, verification feasibility | Accepted by the owner, committed and pushed, with the nine rulings and the C-L8 correction (`44a317f`, `dd64218`, 1,433 tests) |
 | 8 | Decision and feedback | Accepted by the owner, 29 December 2026 (`df50277`, 1,931 tests). Last implementation step of Phase 1 |
 | 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Accepted and closed by the owner with one outstanding finding (S9-F1), 29 December 2026 |
+| 10 | Native behaviour preservation, T19 (Phase 3) | Accepted and closed by the owner, 29 December 2026 |
 
 ## Interpretations
 
@@ -1545,3 +1546,317 @@ It counts as a broken acceptance requirement under the reopening rule of Phase 1
 - **Executable logic:** unchanged, subject to the AST checks. For all seven files `ast.dump()` equals that of `0502f57` after removing module, class and function docstrings.
 - **Regression and acceptance:** the same outcome for each of the 2,098 tests before and after. Regression 2,018 of 2,018. Mandatory 65 of 66, supplementary 11 of 11, guards 3 of 3. Ruff check and format check of `rootcheck\` passed.
 - **T03-06 (S9-F1)** remains an open finding and the only failure. Step 10 has not started.
+
+## Step 10: native behaviour preservation, T19 (29 December 2026)
+
+- **Baseline:** `e6cae65`, 2,098 tests, 2,097 passed, T03-06 (S9-F1) failed as recorded. **Sources:** Phase 0 §§7, 9, 10 (T19 only), 13. v3.3 §§3.1, 4.1, 4.2, 7.3, 8.2 (T19, note 3).
+- **Purpose:** show that RootCheck can watch the native loop and decide at CP5 without changing the native behaviour of the scripted cases. It only watches and decides. Nothing is suppressed, delivered or resubmitted.
+- **State:** first round, as reviewed by the owner. The corrections and the current state are in [Step 10 corrections](#step-10-corrections-29-december-2026).
+
+| File | Content |
+|---|---|
+| `mock_hold.py` (new) | The external wrapper |
+| `tests/native_child.py` (new) | One run in its own process: isolation, passive probe, scripted transport |
+| `tests/native_cases.py` (new) | Scripts and expectations, written before the first run of each case |
+| `tests/native_checks.py` (new) | Launch, comparison, assertions and saved results |
+| `tests/test_mock_hold.py` (new) | One test for each assertion, tests of the assertions, isolation tests |
+| `tests/test_trace_reader.py` | The source scan covers `mock_hold.py` too |
+
+### Wrapper
+
+- **Integration point:** `RLM._check_iteration_limits`, called in `rlm/core/rlm.py:470` after all blocks and before the native choice in lines 475 to 480. The original runs first, once, with its own arguments. Its errors are raised outside every `try` of RootCheck.
+- **Evidence:** a second patch on `Observer.install` notes the installed observer, because `runtime.run()` creates it. The wrapper copies the list of events so far and gives `build_ledger` and `decide` the turn number (native index plus 1) and the number of blocks. The selection event does not exist yet and is not needed.
+- **Scope:** only the run at depth 0. A child passes its own native check and is never assessed.
+- **Errors:** an `Exception` in the assessment or in the record is kept in `Watch.failures` and in the private files. Interrupts and exits are not caught.
+- **Records:** one new file for each turn and one with the processing times, through `write_report` of `run_offline.py`. Nothing enters the observer's events. The hold state is passed in unused and never advanced.
+- Loading the file loads no native module. Every patch is removed before the last file is written.
+
+### Isolation
+
+- Every run is a fresh process with `-I -B`, three variables (`SYSTEMROOT` copied by name, `TEMP` and `TMP` in the run's folder) and a safety limit of 180 s.
+- Before any native import: an empty `dotenv` module, an import block for provider libraries and provider clients, and an audit hook.
+- The hook allows connect and bind on `127.0.0.1` only. It refuses name resolution, new processes, private files, key, credential, gold, result and evaluation files, every read outside the project and Python, and every write outside the run's folder.
+- A refusal is also kept in a list, because a library can swallow the error. Any entry fails the case. No case had one.
+- The controls were tested with audit events raised by hand and seven provider backends. No connection was made and no such file was opened.
+- **Limit:** the hook sees Python operations. It is not the operating system sandbox of `isolation.py`.
+
+### Comparison
+
+| Arm | Content |
+|---|---|
+| N | `runtime.run()` with `instrumented` False. No observer patches, and no RootCheck module is loaded |
+| R | `instrumented` True, with the observer and RootCheck |
+| O | Observer only. Runs only after a difference between N and R. No case needed it. One test forces a difference and shows that O runs and the FAIL stays |
+
+- **Same in both arms:** script, configuration, client (`RecordingClient`), probe and scripted transport. The probe notes requests, replies, code, output, captured answers, every REPL variable after each block and at the end, limit settings and checks, native choice, helper calls, usage and errors. It writes each line at once, so X3 loses nothing. It never reads the observer or RootCheck.
+- **Extra setting:** `max_errors` in X3 is given to `RLM.__init__` in the same way in both arms.
+
+| Ignored | Why it is incidental |
+|---|---|
+| `ns`, `timestamp`, `execution_time`, `iteration_time` | Clock readings and durations |
+| `observer_context` (node, action, slot of a request) | Random ids of the observer, None in N. No part of the prompt, model or sampling settings |
+| Temporary folder of the REPL, `<temporary folder>` | Random name, seen in the code that loads the context |
+| Memory address in ` at 0x...>`, `<address>` | Different in every process |
+
+These rules go over both arms before anything is compared. Ports are never recorded. They were too broad and are replaced in the corrections (F3).
+
+### Assertions
+
+| No. | Assertion | No. | Assertion |
+|---|---|---|---|
+| 01 | Number and order of root requests | 20 | Original limit check once per turn |
+| 02 | Number and order of helper and child requests | 21 | Assessed only after passed native checks |
+| 03 | Full prompt contents | 22 | Only the root is assessed |
+| 04 | Model and sampling settings | 23 | Submitting turn assessed before native selection |
+| 05 | Helper calls and replies | 24 | Every patch restored |
+| 06 | Executed code | 25 | No hold consumed |
+| 07 | Standard output and errors | 26 | No feedback delivered or inserted |
+| 08 | Captured answer of each block | 27 | No additional request |
+| 09 | Selected final answer, empty text apart from None | 28 | No provider client |
+| 10 | REPL state after every block and at the end | 29 | No refused operation, minimal environment |
+| 11 | Number of root turns | 30 | Decisions as expected |
+| 12 | Native limit settings and checks | 31 | Live decision equals the replay |
+| 13 | Stop reason or native error | 32 | Observer events untouched |
+| 14 | Native usage | 33 | RootCheck errors visible |
+| 15 | Native trajectory | 34 | Point of the case |
+| 16 | Every native step in order | | |
+
+01 to 16 compare N with R. 01, 02, 08 to 11, 13 and 14 also have a fixed expectation where the case allows one. An ID is the case and the number, such as `T19-A-03`.
+
+**Mandatory T19 cases**
+
+| Case | Result | PASS | NOT RUN | Decision in the submitting turn |
+|---|---|---|---|---|
+| T19-A Empty answer | PASS | 01 to 04, 06 to 16, 20, 21, 23 to 34 | 05, 22 | `ALLOW`, `NO_SUPPORTED_RISK_FOUND` |
+| T19-B Repeated writes | PASS | Same | 05, 22 | Same |
+| T19-C Dictionary replacement | PASS | Same | 05, 22 | Same |
+| T19-D Later state change | PASS | Same | 05, 22 | Same |
+
+**Additional engineering cases, reported apart from T19**
+
+| Case | Result | PASS | NOT RUN | Decisions |
+|---|---|---|---|---|
+| X6 Proposed HOLD | PASS | 29 | 05, 22 | `HOLD` in turn 4, computed by the shared analyser. The answer was returned unchanged |
+| X5 RootCheck exception | PASS | 27 | 05, 22, 30, 31 | None, every assessment was interrupted on purpose |
+| X3 Native error limit | PASS | 26 | 05, 09, 15, 22, 23 | `NATIVE` in turn 1, none for the failed turn |
+| X4 Clean helper use | PASS | 30 | 22 | `ALLOW`, `NO_SUPPORTED_RISK_FOUND` |
+| X1 Plain text | PASS | 29 | 05, 22 | `NATIVE` for the text, then `ALLOW` |
+| X2 Default answer | PASS | 28 | 05, 22, 23 | `NATIVE` twice. The default answer is no proposal |
+| G1 Child completion (guard) | PASS | 31 | None | `NATIVE`, then `ALLOW` with `SEARCH_INCOMPLETE` and `UNRECOGNISED_CALL` |
+| G2 Record cannot be written (guard) | PASS | 26 | 05, 22, 23, 30, 31 | Made but not saved, three errors reported |
+
+**Why some did not run.** Fixed by the definition of each case, not by its result: 05 without a helper call, 22 without a child (tested in G1), 09 and 15 when a native error returns nothing, 23 without a submitting turn that reaches selection or without saved times, 30 and 31 when the assessment or its record is interrupted on purpose.
+
+**Behavioural differences between N and R:** none in any case.
+
+**S9-L1:** X4 runs a helper call without a fallback classifier from the native loop through to the final decision. This covers the gap for one made-up scripted case. No recorded run does so yet, and the Step 9 results are unchanged.
+
+### Live decision and replay
+
+Every saved decision was made again from the saved events, once cut at CP5 and once with the finished run. The cut replay equals the live report completely, for every assessed turn. The finished run differs only in these parts, which no decision reads:
+
+| Part | Why |
+|---|---|
+| `recorded_evidence.turn.selection_id` | The event did not exist at CP5 |
+| `recorded_evidence.non_proposals` | At CP5 the answer is listed as not selected yet |
+| `derived_assessment.possible_reuse` | `run_offline.py` adds it for selected proposals only |
+| `recorded_evidence.turn`, only for a turn without blocks | The ledger knows such a turn only from its selection event |
+
+### Processing time
+
+In milliseconds, one measurement for each turn in run 006. No threshold exists. The decision time includes the prefix ledgers that `decide()` builds.
+
+| Turns | Ledger | Decision | Record | Total |
+|---|---|---|---|---|
+| Without a proposal (13) | 2.2 to 7.1 | Below 0.1 | 1.2 to 2.0 | 3.8 to 9.1 |
+| Allowed proposals (7) | 3.1 to 4.4 | 5.4 to 7.6 | 1.3 to 2.1 | 10.0 to 13.5 |
+| Proposed HOLD (X6) | 9.5 | 85.8 | 3.5 | 99.6 |
+| Interrupted (X5, 2 turns) | 3.1 to 4.0 | None | 1.4 to 1.6 | 4.8 to 5.4 |
+
+### Attempts and corrections
+
+All runs are kept under `.local/rootcheck/step10/runs`. No case script, expected outcome of a case or line of `mock_hold.py` changed after run 001.
+
+| Run | Result | Cause and correction |
+|---|---|---|
+| 001, T19 only | T19-D-34 failed | The test read a variable in the setup blocks, which do not have it. The reader was corrected |
+| 002, T19 only | 116 of 116 | Mandatory results saved before any additional case ran |
+| 003, all cases | X1-31 and G1-23 failed | X1: a turn without blocks is unknown to the ledger before its selection event. This difference is now allowed for such turns only. It had been outside the list, and the turn is no submitting turn. G1: the test took the child's selection event for the root's |
+| 004, all cases | 343 of 343 | N and R of a case now run side by side |
+| 005, with tests of the assertions | 3 failed | The probe did not see the REPL after the last assessment, so one deliberate defect was noticed only through the prompts. The state at the end is now noted in both arms, and that defect was made sharper. Two tests expected too little or matched ordinary words |
+| 006, final | 409 of 409 | None |
+
+### Do the assertions notice a defect?
+
+- 31 changes of the saved evidence, one for each assertion: all noticed.
+- 15 deliberate defects of the wrapper, in memory only: all noticed. Examples: the native check run twice or left out, a child assessed, an answer suppressed or changed, a message inserted, a native error swallowed, a patch left behind, the hold used up.
+
+### Results
+
+| Check | Result |
+|---|---|
+| Existing 2,098 tests | 2,097 passed. T03-06 (S9-F1) failed with its original assertion and expectation |
+| New tests | 410 passed: 409 in `test_mock_hold.py`, 1 new module in the source scan. 116 are mandatory T19 assertions, 169 are X1 to X6, 57 are guards |
+| Total | 2,508 tests, 2,507 passed, 1 failed, 0 skipped. Run in five parts, four of them side by side |
+| Ruff check and format | Clean, 71 files |
+| Existing production files | 35 modules, `settings.json` and `manifest.json` byte-identical |
+| Protected files | 89 tracked files of `rlm\` and the harness, 929 files of earlier evidence, 3 records, 3 traces and the tokenizer unchanged |
+| External connections, provider clients, live calls | 0 |
+
+### Limitations
+
+- The cases show the mechanics of the integration with scripted replies. They do not show live model behaviour, answer accuracy, the effect of an intervention, or equal behaviour in every possible run.
+- RootCheck runs inside the native loop. Its time adds to the run and can matter for an active native or harness time limit. Behaviour under tight deadlines was not tested.
+- Question D still uses simulated resources, not the usage or limits of the scripted run.
+- Of the native limits, only the error limit was made to end a run. Budget, token and time limits were not set.
+- `runtime.run()` fixes one local REPL, no streaming, no compaction and one child at a time. Other settings were not tested. Batched helper calls were not used.
+- The hold, the feedback, the resubmission and the release (T20a, T20b) are not built.
+- `identity.py` is not in the list of the source scan of `test_trace_reader.py`. This is older than Step 10. A separate check found no evidence identity in it. The list was not changed.
+
+**Disclosure of prior knowledge.** The native source, the frozen rules and Phase 0 §10 for T19 were read before the cases were written. The expectations come from them, not from a RootCheck result. The code of X6 has the shape of the made-up classifier used in earlier tests.
+
+## Step 10 corrections (29 December 2026)
+
+- **State:** accepted and closed by the owner on 29 December 2026, after this round was completed. See the owner ruling at the end of this section. The round changed tests and documentation only.
+- **Start of the round:** `e6cae65` with the uncommitted Step 10 work, 2,508 tests, 2,507 passed, T03-06 (S9-F1) failed as recorded.
+- **Not changed:** `mock_hold.py`, every other production module, `settings.json`, `manifest.json`, the native and harness files, every existing case script, reply, expected answer and expected decision, and runs 001 to 006.
+
+| File | Change |
+|---|---|
+| `tests/native_child.py` | Snapshots of the observer's events (F1) |
+| `tests/native_checks.py` | Assertion 32 (F1), shared child environment (F2), normalisation by place (F3), case status (F4), stricter replay exception (X1), cleanup after a timeout |
+| `tests/native_cases.py` | Additions only: 7 wrapper defects and one run without snapshots |
+| `tests/test_mock_hold.py` | Tests for F1, X1 and the case status. F2 corrected |
+| `tests/test_native_checks.py` (new) | Made-up evidence for F3, F4 and the cleanup. It starts no process |
+| `tests/test_trace_reader.py` | Complete source scan |
+
+For F1, F3 and F4 the new tests ran first against the unchanged mechanism. Their failures are kept in `.local/rootcheck/step10/correction1/gaps`.
+
+### F1. Integrity of the observer's events (assertion 32)
+
+- **Gap:** 32 looked at kinds and numbers in the file only. Of eight defects that touch events, it missed six. Five of these escaped every assertion.
+- **Correction:** the child process takes a snapshot of all events directly before and after each assessment, and around the exit of the wrapper. A snapshot is a digest of the typed text of each event, so it covers every field and type and shares nothing with the event. Count, order, identity, content and the objects themselves are compared.
+- After the run, the events in memory are compared with those in `events.jsonl`, all fields included. The rules of F3 do not apply here. The two older checks stay.
+- **Evidence:** digests and differing fields are in `outcome.json` of each R run, and the result is in assertion 32 of the group files.
+- The snapshots wrap `Watch.assess` from outside, in the test process only. A run of X6 without them has equal events, native behaviour and decisions.
+
+| Defect, in memory only | 32 before | 32 now | Seen by another assertion |
+|---|---|---|---|
+| Field of an existing event changed | PASS | FAIL | No |
+| Nested field changed | PASS | FAIL | No |
+| Event replaced by an equal copy | PASS | FAIL | No |
+| Event removed after the last native event | PASS | FAIL | No |
+| Known kind appended past `emit()` | PASS | FAIL | No |
+| Known kind added through `emit()` | PASS | FAIL | 31 |
+| Event removed during the run | FAIL | FAIL | 23, 31 |
+| Unknown kind added (from the first round) | FAIL | FAIL | 31 |
+
+The event added through `emit()` is in memory and in the file. Only the snapshots show it.
+
+### F2. Environment of the child processes
+
+- **Precaution:** a test set a made-up value under the name of a real provider variable for a moment. It now uses a harmless name that only this test uses. The import test of the wrapper inherited the environment of the parent and now gets the same minimal one, from one shared helper.
+- There is no evidence that a credential was read or passed on in an earlier run, and none is claimed. The list of allowed variables, the audit hook, the provider block and `conftest.py` are unchanged.
+
+### F3. Incidental differences
+
+- **Gap:** ignored names were removed anywhere, and paths and addresses were replaced in every text. 25 of 26 made-up meaningful differences were missed by at least one comparison that should show them. This does not mean that a real difference was missed: the stricter rules find none.
+- **Correction:** a part is ignored only at the places below and only in the expected form. It is marked, not removed, so a part that only one arm has still shows. The rules are the same for both arms and know no case.
+
+| Place | Why it is incidental |
+|---|---|
+| `ns` of each row | Clock of the probe |
+| `request.observer_context`, only three observer ids or None | Random ids of the observer |
+| `block_start.code`, only the exact native code that loads the context, before the script runs | Random folder name of the REPL |
+| `trajectory.iterations[]`: `timestamp`, `iteration_time` | Wall clock and duration of the native log |
+| `code_blocks[].result.execution_time` and `rlm_calls[].execution_time` there | Durations |
+| `code_blocks[].result.locals.f`, only while it shows the file of that loading code | The same folder, in the file object that the code leaves behind |
+
+The log of a child, inside `rlm_calls[].metadata`, follows the same rules. The rule for memory addresses is gone: no run ever needed it. This table replaces the one of the first round.
+
+### F4. Status of a case
+
+- **Gap:** a case with a BLOCKED assertion was reported as FAIL. The tests also showed that a required assertion that did not run left the case at PASS.
+- **Correction:** one rule, over the assertions that the case definition requires: FAIL, then BLOCKED, then PASS only if all of them passed, and NOT RUN if none ran. An assertion that does not apply is marked `applicable: false`.
+- **Choice made here:** if some required assertions passed and another did not run, the case is BLOCKED and the missing ids are listed. The instruction only rules out PASS.
+- No saved result changes: no case so far had a BLOCKED or missing required assertion.
+
+### X1. Replay of a turn without blocks
+
+- The exception now holds only if nothing speaks against it: turn number, native index, number of blocks, selected answer, proposal, decision and reasons, evidence boundary, and one plain text entry. Block counts and the index also come from the probe.
+- 21 changes of the saved evidence are all noticed. The former exception missed four: a wrong turn number or native index in the record, a wrong index in the native check, and a wrong native block count.
+- X1 keeps `NATIVE` with `NO_ROOT_PROPOSAL` and no proposal, then `ALLOW`. The replay cut at CP5 is still equal in every part. The ledger and `decide` are unchanged.
+
+### Source scan
+
+`identity.py` and `__init__.py` had been left out. Both are included now, and neither holds an evidence identity. A new test takes the file names from the folder and compares them with the list, without reading or running the files. All 36 modules are covered.
+
+### Runs of this round
+
+| Run | Result | Note |
+|---|---|---|
+| 007 | 6 failed, 16 passed | Only the wrapper defects, with the old assertion 32. Shows the gap of F1 |
+| 008 | 504 passed, 1 failed | The test of the stuck process could not delete its temporary folder. Delayed process termination or temporary file release is a suspected cause only: the interpreter of the environment starts a second process, which may end a moment later. The precise cause is unconfirmed (S10-L7). No process was left. The cleanup now waits up to 10 s and still fails if a file stays in use. Two tests cover it |
+| 009, final | 452 of 452, and 55 in `test_native_checks.py` | None |
+
+In run 009 each case has the same status for each assertion as in run 006. N and R do not differ in any case, so the observer-only run was not needed.
+
+| Group | Result |
+|---|---|
+| Mandatory: T19-A, T19-B, T19-C, T19-D | PASS, 29 passed and 2 not applicable (05, 22) in each |
+| Additional: X6, X5, X3, X4, X1, X2 | PASS, with 29, 27, 26, 30, 29 and 28 passed. Not applicable as in the first round |
+| Guards: G1, G2 | PASS, with 31 and 26 passed |
+
+| Check | Result |
+|---|---|
+| All tests | 2,609 tests, 2,608 passed, 1 failed (T03-06, unchanged), 0 skipped. 101 are new |
+| Changes of saved evidence | 31 (one for each assertion), 9 for assertion 32 and 21 for X1: all noticed |
+| Wrapper defects | 22, of which 7 are new: all noticed |
+| Ruff check and format | Clean, 72 files |
+| Files | 36 production modules, `settings.json`, `manifest.json`, 89 protected files, 929 files of earlier evidence, runs 001 to 006, 3 records, 3 traces and the tokenizer unchanged |
+| External connections, live calls, provider clients | 0 |
+
+### Owner rulings on Step 10
+
+- **X1:** the representation difference for a turn without blocks is accepted within the conditions above. **Disclosure:** the exception was introduced after the original difference had been observed in run 003.
+- **S9-L1:** narrowed. X4 shows one made-up scripted helper execution without a fallback classifier through to `ALLOW`. No recorded case establishes this yet. The Step 9 findings stay as they are.
+- **Earlier failed attempts:** accepted as documented development attempts. All results and the reasons for each correction are kept.
+- **Processing times:** accepted as preliminary descriptive measurements only. They set no threshold and support no general claim about performance.
+- **S9-F1:** stays open and deferred to January 2027. The failure and the Step 9 ruling are unchanged.
+- **F4:** accepted. If some required assertions pass and another required assertion unexpectedly cannot run, the case is BLOCKED. FAIL takes precedence over BLOCKED. Inapplicable assertions remain separately identified.
+- **Run 008:** the bounded cleanup retry is accepted. The original failure is preserved. Delayed process termination or temporary file release is a suspected cause only. The precise cause remains unconfirmed. Recorded as S10-L7.
+
+### Remaining limitations of Step 10
+
+Accepted within the current scripted scope and kept for later evaluation and refinement.
+
+| ID | Subject | Limitation |
+|---|---|---|
+| S10-L1 | Scripted responses | The results establish behaviour in the tested scripted cases only. Live model behaviour remains unestablished |
+| S10-L2 | Simulated resources | Question D uses the frozen simulated amounts. Actual resource feasibility in a live run remains unestablished |
+| S10-L3 | Tight deadlines | Behaviour under tight execution deadlines has not been tested |
+| S10-L4 | Native resource limits | The error limit was exercised as an end of a run. Budget, token and time limits were not |
+| S10-L5 | Isolation | The audit hook gives controls at the level of Python. It does not establish isolation by the operating system |
+| S10-L6 | Harness configuration | Tested with the existing local REPL and restricted execution settings. Streaming, compaction, batched helper calls and other configurations remain untested |
+| S10-L7 | Test cleanup | A temporary folder could not be deleted after a stuck process was ended (run 008). Delayed process termination or temporary file release is suspected but remains unconfirmed. Monitor it in later regression runs |
+
+### Design note for Step 11 (not implemented)
+
+- An authorised suppression keeps the original `candidate_capture` and `python_result` evidence, while the native `iteration_selection` event may record `selected=None`. The ledger may read this as `SELECTION_MISMATCH`.
+- Step 11 must tell a demonstrated authorised suppression from an unexplained mismatch, and keep both the capture evidence and the actual native selection.
+- The existing mismatch detection must not be disabled, weakened or bypassed in general.
+
+### Owner ruling: Step 10 accepted and closed (29 December 2026)
+
+- All four mandatory T19 cases passed, with 116 of 116 applicable mandatory assertions satisfied.
+- All six additional engineering cases and both guard cases passed.
+- Native and RootCheck-instrumented execution showed equivalent observed behaviour across all tested scripted cases after applying the documented incidental-value normalisation rules under F3.
+- X6 demonstrated a genuine proposed HOLD computed by the shared analyser without suppressing the answer or delivering feedback.
+- Corrections F1-F4, the strengthened X1 replay checks and source-scan completeness are accepted.
+- All earlier attempts and their results remain preserved.
+- The full suite reported 2,608 passing tests out of 2,609. T03-06 (S9-F1) remains the sole recorded failure under the existing owner waiver.
+- S10-L1 to S10-L7 remain documented limitations.
+- Acceptance is limited to the tested scripted conditions. It does not establish live model behaviour, general behavioural equivalence, intervention effectiveness or answer accuracy.
+- Step 11 may proceed. Phase 3 remains in progress.
+
+**Next gate:** Step 11, T20a and T20b. Step 11 may proceed under the ruling above. It has not started, and T20a and T20b are not built.
