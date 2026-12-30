@@ -174,11 +174,17 @@ def remove(scratch: Path) -> None:
             time.sleep(0.05)
 
 
-def launch(mode: str, case_id: str, folder: Path, seconds: float = SAFETY_SECONDS) -> str | None:
+def launch(
+    mode: str,
+    case_id: str,
+    folder: Path,
+    seconds: float = SAFETY_SECONDS,
+    child: Path = CHILD,
+) -> str | None:
     """Run one arm in a fresh process. Returns why it did not finish, or None."""
     scratch = folder / "tmp"
     scratch.mkdir(parents=True)
-    command = [sys.executable, "-I", "-B", str(CHILD), mode, case_id, str(folder)]
+    command = [sys.executable, "-I", "-B", str(child), mode, case_id, str(folder)]
     try:
         with (folder / "output.txt").open("xb") as output:
             done = subprocess.run(
@@ -1130,11 +1136,11 @@ def case_status(results: list[Result], required: list[str]) -> CheckStatus:
 # Groups of cases
 
 
-def new_folder() -> Path:
+def new_folder(runs: Path = RUNS) -> Path:
     """A new numbered folder. Earlier evidence is never written over."""
-    RUNS.mkdir(parents=True, exist_ok=True)
-    number = 1 + max((int(path.name) for path in RUNS.iterdir()), default=0)
-    folder = RUNS / f"{number:03d}"
+    runs.mkdir(parents=True, exist_ok=True)
+    number = 1 + max((int(path.name) for path in runs.iterdir()), default=0)
+    folder = runs / f"{number:03d}"
     folder.mkdir()
     return folder
 

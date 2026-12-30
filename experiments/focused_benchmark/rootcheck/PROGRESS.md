@@ -20,6 +20,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 8 | Decision and feedback | Accepted by the owner, 29 December 2026 (`df50277`, 1,931 tests). Last implementation step of Phase 1 |
 | 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Accepted and closed by the owner with one outstanding finding (S9-F1), 29 December 2026 |
 | 10 | Native behaviour preservation, T19 (Phase 3) | Accepted and closed by the owner, 29 December 2026 |
+| 11 | Hold, delivery, resume and release, T20a and T20b (Phase 3) | Accepted and closed by the owner, 30 December 2026 |
 
 ## Interpretations
 
@@ -1860,3 +1861,529 @@ Accepted within the current scripted scope and kept for later evaluation and ref
 - Step 11 may proceed. Phase 3 remains in progress.
 
 **Next gate:** Step 11, T20a and T20b. Step 11 may proceed under the ruling above. It has not started, and T20a and T20b are not built.
+
+## Step 11: hold once, deliver, resume and release, T20a and T20b (29 December 2026)
+
+- **State:** implemented, ready for owner review. Not accepted yet, and Phase 3 is not closed.
+- **Later note (30 December 2026):** this section is the historical record. Corrections, owner rulings and the final results are in "Step 11 corrections" below.
+- **Baseline:** `395ad7b`, clean tree, 2,609 tests, 2,608 passed, T03-06 (S9-F1) failed as recorded. **Sources:** Phase 0 §§7 to 9, 10 (T19, T20a, T20b), 13. v3.3 §§3.6, 4.1, 4.2, 6.8, 7.1, 7.2, 8.2.
+- **Purpose:** carry out one proposed hold in the scripted native loop, deliver its message once, let the native loop go on with its state kept, and release the next proposal without a new analysis.
+
+| File | Content |
+|---|---|
+| `mock_intervention.py` (new, production) | The adapter. `mock_hold.py` and all other accepted modules are unchanged |
+| `tests/hold_cases.py` (new) | Synthetic notes, scripts, expectations and the deliberate defects |
+| `tests/hold_child.py` (new) | One run in its own process, on the isolation, probe and transport of Step 10 |
+| `tests/hold_checks.py` (new) | 60 numbered assertions, applicability, mapping to Phase 0, manifest, saved results |
+| `tests/test_mock_intervention.py` (new) | The scored cases, in the required order, and one evidence change for each assertion |
+| `tests/test_selection_mismatch.py` (new) | Authorised and rejected mismatches, turns left, preparation, loading |
+| `tests/test_intervention_defects.py` (new) | Deliberate defects, in the memory of a child process only |
+| `tests/native_checks.py` | Two optional parameters: the child script of `launch` and the folder of `new_folder`. The Step 10 defaults are unchanged |
+| `tests/test_trace_reader.py` | The source scan covers `mock_intervention.py` too |
+
+### Mechanism
+
+- **Opt-in:** `Intervention` extends the passive `Watch`. `Watch` alone stays passive. All state belongs to one run.
+- **Decision:** the native limit check runs once. Then the shared `decide()` runs once for the root turn. The adapter acts only on a HOLD while the hold is unused.
+- **Turn guard:** `max_iterations - (native index + 1)` must be at least 1. Otherwise, or if the allowance is unknown, the HOLD stays a recorded proposal, the reason is saved, native selection goes on, and nothing is used or sent. The simulated Question D is not changed.
+- **Preparation:** the message, decision, proposal ID and the original answer of every block with its capture ID are compared with the native results and saved in `hold-prepared` first. Any failure leaves the run native and the hold unused.
+- **Suppression:** every block answer of that turn is cleared in place and checked. Only then is the hold used. A partial failure puts all answers back, checks them, sends nothing and leaves the hold unused. If that cannot be shown, an `IntegrityError` ends the run.
+- **Message:** `format_iteration` in `rlm.core.rlm` is patched before the observer is installed. The native formatter runs once. Only for the held iteration object is one user message added behind the native messages. After a failed insertion the native messages go out and the hold stays used, without a second try.
+- **Release:** the next explicit proposal passes with `ALLOW` and `ALREADY_HELD`, without a new A to D analysis.
+- **Afterwards:** when all patches are removed, `reassess()` runs once, also after a native error or a default answer. It decides nothing. The first decision, the native result and any follow-up error are saved apart.
+- **Records apart:** `turn-NNN` is the proposed action. `hold-prepared`, `hold-applied` and `hold-not-applied` say what was done. `hold-outcome` holds insertion, delivery evidence and the follow-up.
+
+**`SELECTION_MISMATCH`.** `ledger.py` and its gap are unchanged. `read_mismatches` adds a reading beside the gap. It says "authorised" only when the suppression was applied and the run, root, turn, proposal ID, capture ID and ordered original answers agree, and the selection event really holds `selected` as None. A missing field is no evidence. A held run gets no general exception.
+
+**Observer event.** The observer wraps the adapter, so the `formatted_results` event of the held turn contains the message. It shows what the native loop received, not native output. RootCheck emits no observer event.
+
+### Expectations fixed before scoring
+
+- `hold_cases.py` states every request, capture, decision, ending and follow-up. `hold_checks.py` states what applies to a case, from its definition and never from a result. Each run saves both in `expectations.json`.
+- Every expected outcome and every "Also required to pass" item of Phase 0 §10 is mapped to numbered assertions in `PHASE_0` of `hold_checks.py`. A test shows that they apply.
+- The sample is drawn in the test file from the synthetic notes with `random.Random(20261225)`, never from an output of RootCheck.
+- Y4 was predicted from the native source, with locations and reasons, and saved before its first run (SHA-256 `73e30bc02ef44aec7dc888e0cadda661baffb7453b85b8f822cb0d1a945f2370`).
+- The Step 10 normalisation is used as it is. Nothing further is ignored.
+
+| Fact | T20a | T20b |
+|---|---|---|
+| N, records attributed to the fallback | 306 of 360 | 306 of 360 |
+| Tokens of the complete message, cap 600 | 439 | 439 |
+| Native allowance | 5 turns, held in turn 4, one turn left | The same |
+
+### Design attempts, not scored
+
+Kept under `.local/rootcheck/step11/design`. All came before the manifest.
+
+| Attempt | Result | Cause and change |
+|---|---|---|
+| 001 | Nothing ran | A path with a space was not quoted in the shell. The launcher of Step 10 is used instead |
+| 002 | ALLOW with `EVIDENCE_UNCERTAIN` | The synthetic script split its lines in a form outside Phase 0 §2.1. It now uses a regular expression, a supported form. RootCheck was not changed |
+| 003 | HOLD, N 306, 439 tokens | Size check of the passive control |
+| 004 | T20a, T20b, T19-D, X3 and the Y cases ran | One wrong expectation for Y6: after a native error there is no selection event, so the delivery evidence is missing and not zero. Corrected from the source of `reassess.py` |
+| 005 | Some checks failed, in T20 cases as well | Errors of the checks: the place of `risk_id` (31), the choice of a child's selection event, helper calls of other kinds, one incomplete error text. Also the two-member set of one author printed in another order in two processes. Each author now writes one kind only, so no new difference is ignored |
+| 006 | T20a, T20b and seven Y cases judged, all passed | None |
+| 007 | 17 defects, the other Y cases and 60 evidence changes, all as intended | None. The passive control ran again. T20a, T20b and T19 did not run again before scoring |
+
+**For the owner to note:** in attempts 004 to 006 mandatory cases were run and judged before scoring, and mistakes of the checks were corrected. The stop rule was read as starting with the scored runs. The adapter file was last written before attempt 001 and has not changed since.
+
+### Scored runs
+
+- **Manifest:** `manifests/001.sha256`, 121 files, SHA-256 `02c93e9ef69de3ff44102cb9255ed27ce85fa7027a183956d78e03b40ef75b43`. Checked again after the last run: unchanged. There was one scored attempt of each case.
+- **Run 001:** control, T20a and T20b, saved first. Then T19-A to T19-D, X1 to X5, and Y1 to Y11. 35 processes.
+- **Run 002:** deliberate defects only, never scored as cases. 21 processes.
+
+| Group | Case status | Assertions |
+|---|---|---|
+| Passive control, native and with `Watch` | Both return the first answer | 2 of 2 |
+| Mandatory: T20a, T20b | PASS, PASS | 49 and 48 of 97 applicable |
+| Mandatory regression, hold enabled: T19-A to T19-D | PASS | 116 of 116 |
+| Additional regression, hold enabled: X1 to X5 | PASS | 140 of 140 |
+| Additional: Y1 to Y11, with Y3R | PASS | 406 of 406 |
+
+Assertions that do not apply are NOT RUN with their reason: 23 in T20a and T20b (51 to 61 in both, which concern holds that were not carried out or other cases, and 36 in T20b, which asks for no audit), 23 in the regressions and 314 in the Y cases.
+
+| Observation | T20a | T20b |
+|---|---|---|
+| Proposed | `proposal:4`, HOLD, one qualifying risk | The same |
+| Applied | Both answers cleared, native choice None (e00040) | The same |
+| Message | Once in the next root request (H:72) and in its dispatch event (e00042) | The same |
+| Released | `proposal:5`, capture e00054, selection e00056 | `proposal:5`, capture e00047, selection e00049 |
+| Requested sample | YES, ten of ten match | NO, nothing compared |
+| Coverage | UNCHECKED, then PARTIAL (10 of 306) | UNCHECKED, still UNCHECKED |
+| Link, answer change | STILL_USED, unchanged | STILL_USED, unchanged |
+
+#### T20a and T20b, each assertion
+
+`H:n` is row n of `evidence.jsonl` in the hold arm. `e000nn` is an event of the observer with the run name left out. Files are in the `decisions` folder of the case. Expected and observed values are in `runs/001/t20.json`.
+
+| ID | Assertion | T20a | T20b |
+|---|---|---|---|
+| 01 | Shared requests and replies as in the control | PASS: H:11, H:12, H:27, H:28 and 4 more | PASS: H:11, H:12, H:27, H:28 and 4 more |
+| 02 | Shared code and block results | PASS: H:3, H:4, H:6, H:7 and 14 more | PASS: H:3, H:4, H:6, H:7 and 14 more |
+| 03 | Shared REPL state | PASS: H:2, H:5, H:8, H:13 and 10 more | PASS: H:2, H:5, H:8, H:13 and 10 more |
+| 04 | Every shared native step in order | PASS: H:1, H:2, H:3, H:4 and 62 more | PASS: H:1, H:2, H:3, H:4 and 62 more |
+| 05 | First decision as in the passive control | PASS: turn-004.json | PASS: turn-004.json |
+| 06 | One qualifying decision for the first proposal | PASS: e00033, e00039 | PASS: e00033, e00039 |
+| 07 | Both original answers in the observer's events | PASS: e00033, e00038, e00034, e00039 | PASS: e00033, e00038, e00034, e00039 |
+| 08 | Both original answers in the private record | PASS: hold-prepared.json, e00033, e00038 | PASS: hold-prepared.json, e00033, e00038 |
+| 09 | Every block answer cleared | PASS: H:66, H:67 | PASS: H:66, H:67 |
+| 10 | The held turn selects None | PASS: H:68, e00040 | PASS: H:68, e00040 |
+| 11 | No original answer ended the run | PASS: H:72 | PASS: H:72 |
+| 12 | Exactly one hold used | PASS: hold-applied.json, hold-outcome.json | PASS: hold-applied.json, hold-outcome.json |
+| 13 | Message once, as a user message of its own, in its place | PASS: H:72 | PASS: H:72 |
+| 14 | Whole next root request | PASS: H:56, H:69, H:70, H:72 | PASS: H:56, H:69, H:70, H:72 |
+| 15 | Later only the copy in the history, never to a helper or child | PASS: H:77 | PASS: no such row exists |
+| 16 | Exact message with the closing sentence, within the limit | PASS: hold-prepared.json, turn-004.json | PASS: hold-prepared.json, turn-004.json |
+| 17 | REPL unchanged across the suppression | PASS: H:66, H:67 | PASS: H:66, H:67 |
+| 18 | REPL unchanged at the next turn | PASS: H:67, H:74 | PASS: H:67, H:74 |
+| 19 | Next proposal fresh and released at once | PASS: e00054, e00056 | PASS: e00047, e00049 |
+| 20 | New answer selected and returned unchanged | PASS: H:91 | PASS: H:84 |
+| 21 | Native limit check once per turn, held turn counted | PASS: H:20, H:33, H:49, H:65 and 1 more | PASS: H:20, H:33, H:49, H:65 and 1 more |
+| 22 | Requests, captures and turns as scripted | PASS: H:11, H:27, H:40, H:56 and 3 more | PASS: H:11, H:27, H:40, H:56 and 2 more |
+| 23 | Native usage as scripted | PASS: H:11, H:27, H:40, H:56 and 3 more | PASS: H:11, H:27, H:40, H:56 and 2 more |
+| 24 | Stop reason | PASS: H:11, H:27, H:40, H:56 and 3 more | PASS: H:11, H:27, H:40, H:56 and 2 more |
+| 25 | Native trajectory as scripted | PASS: H:91 | PASS: H:84 |
+| 26 | First decision unchanged | PASS: outcome.json, turn-004.json | PASS: outcome.json, turn-004.json |
+| 27 | Delivery evidence kept apart | PASS: H:72, e00042, e00056 | PASS: H:72, e00042, e00049 |
+| 28 | Ending, link and answer change | PASS: e00054 | PASS: e00047 |
+| 29 | Population of 306 | PASS: e00016 | PASS: e00016 |
+| 30 | Ten positions in the independent order | PASS: H:72 | PASS: H:72 |
+| 31 | One reassessment of the held version | PASS: hold-outcome.json | PASS: hold-outcome.json |
+| 32 | Completion of the requested sample | PASS: hold-outcome.json | PASS: hold-outcome.json |
+| 33 | Coverage before and after | PASS: hold-outcome.json, e00044#L9.1 | PASS: hold-outcome.json |
+| 34 | Records that were compared | PASS: hold-outcome.json | PASS: hold-outcome.json |
+| 35 | Audit evidence, or no audit at all | PASS: H:76, H:77, H:79, H:80 | PASS: no such row exists |
+| 36 | Audit request withholds labels and rules | PASS: H:77 | not applicable |
+| 37 | No second hold | PASS: H:22, H:35, H:51, H:67 and 1 more | PASS: H:22, H:35, H:51, H:67 and 1 more |
+| 38 | Observer events untouched | PASS: e00001, e00002, e00003, e00004 and 54 more | PASS: e00001, e00002, e00003, e00004 and 47 more |
+| 39 | Selection mismatch explained by this hold | PASS: e00040 | PASS: e00040 |
+| 40 | Every patch restored | PASS: outcome.json | PASS: outcome.json |
+| 41 | No provider client | PASS: outcome.json | PASS: outcome.json |
+| 42 | No refused operation, minimal environment | PASS: outcome.json | PASS: outcome.json |
+| 43 | RootCheck errors visible | PASS: outcome.json, processing.json | PASS: outcome.json, processing.json |
+| 44 | Executed code as scripted | PASS: H:14, H:17, H:30, H:43 and 5 more | PASS: H:14, H:17, H:30, H:43 and 4 more |
+| 45 | Records, labels and inputs of the answer kept | PASS: H:66, H:89 | PASS: H:66, H:82 |
+| 46 | Decisions as expected | PASS: turn-001.json, turn-002.json, turn-003.json, turn-004.json and 1 more | PASS: turn-001.json, turn-002.json, turn-003.json, turn-004.json and 1 more |
+| 47 | Live decision equals the replay | PASS: turn-001.json, turn-002.json, turn-003.json, turn-004.json and 1 more | PASS: turn-001.json, turn-002.json, turn-003.json, turn-004.json and 1 more |
+| 48 | No mismatch authorised without evidence | PASS: e00040 | PASS: e00040 |
+| 49 | Final REPL state as expected | PASS: H:11, H:27, H:40, H:56 and 3 more | PASS: H:11, H:27, H:40, H:56 and 2 more |
+
+#### Additional cases
+
+| Case | What it shows | Applicable assertions passed | Own evidence |
+|---|---|---|---|
+| Y1 | No native turn left: HOLD only proposed, native behaviour equal to the native run. T20 is the other side of the limit, with exactly one turn left | 19 | 51 to 53, H:65, H:71 |
+| Y2 | Insertion fails: native messages, no message in any request, hold used, no second try | 44 | 54, H:72 |
+| Y3 | Preparation fails: nothing cleared, hold unused | 23 | `hold-not-applied` |
+| Y3R | The private record fails: the same | 23 | `hold-not-applied` |
+| Y4 | Only `ready` set again: the second answer is captured and returned, as predicted (S11-L1) | 47 | 55, H:74, H:84 |
+| Y5 | Plain text first, then the submission is released | 42 | 28, e00051 |
+| Y6 | Native error after the hold: the same error is raised, evidence kept | 39 | 56, H:81 |
+| Y7 | A child completes in between: not assessed, not changed, no message | 42 | 57, H:87, H:95 |
+| Y8 | Native default answer: recorded as no release | 45 | 58, e00048 |
+| Y9 | Reassessment fails: reported once, hold and answer stay | 39 | 59 |
+| Y10 | Clearing fails midway: both answers back in order, hold unused. Told from Y3 by the complete `hold-prepared` record | 24 | 60 |
+| Y11 (extra) | The rollback fails as well: `IntegrityError`, nothing returned, no release reported | 19 | 61, H:69 |
+
+### Do the assertions notice a defect?
+
+- 60 changes of the saved evidence, one for each assertion: all noticed.
+- 17 defects of the adapter: all noticed by the assertion named beforehand. The adapter without a defect passes in the same setting.
+
+| Defect | Named assertions | Defect | Named assertions |
+|---|---|---|---|
+| Only the first block cleared | 09, 10, 11 | Message merged into native output | 13, 14 |
+| Hold left unused | 12 | Failed delivery hidden | 27, 43 |
+| Second hold | 37 | REPL answer changed | 17 |
+| Suppression before the native check | 09 | Formatter patch left behind | 40 |
+| Turn guard removed | 52 | First decision changed later | 26 |
+| Incomplete rollback | 52, 60 | Unexplained mismatch authorised | 48 |
+| Message twice | 13, 14 | Observer event emitted (extra) | 38 |
+| Message in another turn | 13, 14 | Native message changed (extra) | 14, 38 |
+| Message text changed | 13, 14 | | |
+
+### Checks
+
+| Check | Result |
+|---|---|
+| Earlier 2,609 tests | 2,608 passed, 1 failed (T03-06, original assertion and expectation), 0 skipped |
+| New tests | 877 passed: 830 cases and assertions, 28 mismatch and preparation, 18 defects, 1 module in the source scan |
+| Total | 3,486 collected and run once each, 3,485 passed, 1 failed. Eight parts, seven of them side by side |
+| Ruff check and format | Clean, 79 files. Resolved before the manifest |
+| Production files, `settings.json`, `manifest.json` | Unchanged, except the new module |
+| Protected files | 89 files of `rlm\` and the harness, 3 records, 3 traces and the tokenizer unchanged |
+| Earlier evidence | 2,834 files unchanged. The Step 10 tests wrote the new folders 010 (baseline) and 011 (regression) in `step10/runs` |
+| Isolation | 56 processes, no refusal, only `RecordingClient`, no provider client, no live call, every patch removed |
+| S10-L7 | Did not occur |
+
+**Processing time.** One measurement for each turn with six processes side by side, in milliseconds. No threshold exists. The turn of the HOLD took 3,854 to 6,557 for ledger and decision, other turns 12 to 76. The reassessment took 2,619 to 5,916. The context has 360 records, far more than in Step 10.
+
+### Limitations
+
+| ID | Subject | Limitation |
+|---|---|---|
+| S11-L1 | Answer after the hold | If the root sets only `ready` again, the native REPL hands over its latest content. After two answering blocks that is the second answer, not the held first one (Y4). RootCheck records the change, restores nothing and infers neither intent nor correctness. **For supervisor review on 2 January** |
+| S11-L2 | Closing sentence | It is shared by both intervention arms. Any later change of it needs a dated ruling for both arms before a live evaluation |
+| S11-L3 | Turn guard | It checks native iterations only. It gives no guarantee about time, budget or tokens |
+| S11-L4 | Scripted replies, simulated D | The results show the mechanics. They establish no live model behaviour, benefit or accuracy. T20a completes the audit because its reply was prepared |
+| S11-L5 | Delivery evidence | The adapter knows only that it inserted the message. A native error before the next selection event leaves the follow-up without delivery evidence (Y6), although the request shows the message |
+| S11-L6 | Processing time | Several seconds for a HOLD on 360 records, inside the native loop. Tight deadlines stay untested (S10-L3) |
+| S11-L7 | Repeated code | `Intervention.decided` repeats the body of `Watch.decided`, because the accepted passive file was to stay unchanged |
+
+S10-L1 to S10-L7 and S9-F1 stay open as recorded.
+
+**Disclosure of prior knowledge.** This is not blind testing. The designer knew the frozen outcomes of T20a and T20b, and reported a scratch trial from before this step. That trial informed the turn guard, Y4, the order of the patches and the design of the sample. Its observations are not counted as results here.
+
+**Next gate:** owner review of Step 11. Step 12 has not started.
+
+## Step 11 corrections (30 December 2026)
+
+- **State:** Step 11 is accepted and closed by the owner, 30 December 2026. The ruling is at the end of this section. Phase 3 remains in progress.
+- **Earlier state (historical, before the acceptance):** "Corrections made, ready for owner acceptance. Step 11 is not accepted or closed, and Phase 3 is not complete." The next gate then was "owner acceptance of Step 11".
+- **Scope:** F1 to F7 of the owner's review, then one correction of a lookup in the tests. The section above stays as it was written. Where it is superseded, the old wording is quoted here.
+- **Baseline:** `395ad7b` with the uncommitted Step 11 work. Nothing was committed in this round.
+- **Kinds of statements:** *audit findings* and *owner rulings* come from the owner's instructions. *Observations* were made in this round.
+- **Evidence:** folders named here are under `.local/rootcheck/step11`. `H:n` is row n of `evidence.jsonl` in arm H of the named run and case.
+
+| File | Change |
+|---|---|
+| `mock_intervention.py` (production) | F1 and F5 only. SHA-256 before `39d204f56c1ce896c72633577bbf005733ad85e9908bb1ba0704a088ac92dcb1`, after `801c950259df984ca62ab705de6164ef547f437d0b5fc1375b972715cbba265c` |
+| `tests/hold_cases.py`, `hold_child.py`, `hold_checks.py` | Y12a, Y12b, Y13a, Y13b, seven more defects, assertions 62 to 65, reasons, mapping |
+| `tests/hold_gates.py` (new) | The order of the runs and what each one waits for |
+| `tests/test_hold_corrections.py` (new) | Unit tests of F1 to F7 and of the lookup, without any native run |
+| `tests/test_mock_intervention.py`, `test_intervention_defects.py` | They go through the gates. Every earlier assertion and ID is kept |
+
+`mock_hold.py`, `reassess.py`, `ledger.py`, all other production files, `native_checks.py`, `test_trace_reader.py` and `test_selection_mismatch.py` did not change in this round.
+
+### F1 to F7, before and after
+
+F1 to F5 are review findings. F6 and F7 are safeguards for scoring and traceability. F1 and F5 arose under synthetic faults only. No evidence shows that they occurred in the original runs.
+
+| ID | Requirement | Before | After |
+|---|---|---|---|
+| F1 | A rollback is proven by number, order and exact values, or the run stops | An error while reading back was treated as a normal failure. Y12a went on without proof, Y12b returned the wrong answer (`corrections/001/attempts/010`) | Both raise `IntegrityError` before the native choice, with the cause and the clearing error kept (run 005, Y12a and Y12b, H:69, assertions 61 and 64). Y10 and Y11 are unchanged |
+| F2 | The real calls of `reassess()` are counted | A second call with a discarded result passed every check (attempt 020) | Assertion 62 counts before delegation: one call after a hold, none without. 31, 52 and 59 use it. Run 005, T20a, H:91 shows the single counted reassessment call. Only Y13 expects a hold with zero calls, and Y13a and Y13b show zero calls in their own evidence |
+| F3 | Only the block answers of the held turn may change | Changed stdout, stderr or code went unnoticed (attempt 020) | Assertion 63 compares typed copies from right before and right after the adapter, and the returned native log (`contents.jsonl` of each arm) |
+| F4 | A control is complete, or nothing behind it starts | One unused reply in both controls passed. So did a spare case with every check BLOCKED | One expected record for the tests and the gate, each arm by itself. Results are checked before they are collapsed. A fake launcher shows that a rejected control starts no dependent run |
+| F5 | A failure of the follow-up never replaces the native outcome | An early failure replaced the native answer (Y13a) and the native error (Y13b) (attempt 010) | The native outcome is unchanged, the failure is visible, zero calls and no retry (run 005, Y13a, H:84, and Y13b, H:81, assertion 65) |
+| F6 | A broken check is no detected defect | An exception of a check counted as a detection | Each FAIL has a reason. Only a comparison that differs at the place named beforehand counts |
+| F7 | The mapping to Phase 0 §10 is complete | A deleted entry went unnoticed. The T20b entry for no audit held 32, 34 and 35 | Compared with an inventory of its own, taken from the frozen text. 22 and 44 are added. T19 names the Step 10 checks, and engineering checks are listed apart |
+
+**Corrected wording.** The test file said "P0 §10 for T20a and T20b, mapped before any run". The map was made before the first scored run, after earlier design executions.
+
+### Owner rulings
+
+**Findings of the methodological audit, accepted as disclosed procedural deviations.** The stop rule covered design attempts. The section above says "The stop rule was read as starting with the scored runs". That reading is superseded. Attempts 002 and 005 are accepted as disclosed deviations.
+
+| ID | Audit finding |
+|---|---|
+| D1 | T20a and T20b ran three times before scoring. T19-C and T19-D also ran |
+| D2 | Work continued after the T20 failures in 005 without owner review |
+| D3 | IDs, applicability and the map followed preliminary observations |
+| D4 | The expectations of Y6 and Y11 changed after observation |
+| D5 | Assertion 22 gained a capture check before 005. Assertion 47 was omitted from the separate defect runs after 007 |
+| D6 | Y3R, Y11, the spare case and two extra defects were added |
+| D7 | The expected passive HOLD was missed in 002 and work continued |
+
+- **Attempt 004:** outcomes were inspected by hand before automated checks existed. Y6 originally expected PRESENT with count 1. The corrected expectation is UNKNOWN with no count. The error text of Y11 was corrected before 005. Both are accepted as corrections after observation.
+- **Attempt 005:** there were three mistakes of the checks (`risk_id`, the selection window of a child, the kinds of helper calls) and a set printed in another order. The simpler notes are accepted with disclosure. Authors changed on 249 of 360 records. Fallback records of excluded authors fell from 108 to zero (S11-L10).
+- **Runs 001 and 002:** 001 stays the original scored run and 002 its separate defect run, both under manifest 001. T20a and T20b passed on the first scored run, after unscored design runs. Prior knowledge and the scratch trial stay disclosed.
+- **Audit conclusion:** no evidence that the analyser or the frozen criteria were changed to secure a pass. Intent cannot be verified.
+- **Evidence gaps:** the judged outputs of design attempts 005 and 006 exist only in the session log. Design runs saved no hash of the adapter, so the statement above that it "has not changed since" attempt 001 cannot be confirmed from them. From this round on the R and H arms save the adapter hash. The native N arm has no watcher and saves none.
+- **Changed inputs:** one of the original 60 (assertion 23) altered the expected replies in memory, not the evidence. A new run cannot verify the earlier procedure. The runs of this round were informed by the earlier results.
+- **The stop after run 004:** accepted. Keeping the failure and asking for a review was appropriate.
+- **Defect trials before manifest 002:** accepted as development work, with disclosure. They are not scored results.
+- **Y12 and Y13:** their expectations were saved after isolated trials. They are informed by development and are not blind predictions.
+- **Hidden command errors:** one command of this round suppressed its error output (`2>/dev/null`), against the rules. It had changed nothing and was repeated without suppression. Recorded as a procedural deviation.
+- **Missing documents:** `design-audit.md` and `implementation-review.md` are accepted as unavailable locally. The findings and rulings here come from the owner's instructions. The raw session log was not opened.
+
+These rulings do not accept Step 11 or close Phase 3.
+
+### How the original defects had been noticed
+
+The totals reported above stay: 60 of 60 changed inputs and 17 of 17 defects noticed. The saved lists of FAIL IDs cannot show the reason for a failure. The original checks were therefore run again on the preserved evidence of runs 001 and 002 (`corrections/001/attempts/F6-before`). This is a later reproduction.
+
+| | By comparison | Only by an exception of the check | Cannot be told from the saved lists alone |
+|---|---|---|---|
+| 60 changed inputs | 59 | 1 (assertion 17) | All 60 |
+| 17 defects | 16 | 1 (`no-turn-guard`, assertion 52) | All 17 |
+
+Both weak checks are corrected.
+
+### Attempts before manifest 002, not scored
+
+They used unit tests, made-up controls, isolated faults, defects and preserved evidence only. No real control, T20 or T19 case ran.
+
+| Attempt | Result | Cause and change |
+|---|---|---|
+| 010, 020 | The gaps of F1 to F7 shown on the original code | None |
+| 030 | Nothing ran | A path with a space was not quoted |
+| 031 | 1 of 124 unit tests failed | A wrong expectation of a new test: the accepted passive file notes its own second error. The adapter was right. 032 passed |
+| 040 to 044 | Y12, Y13 and all 24 defects as expected | None |
+| 045 | The driver stopped | A mistake of a private script: a REPL variable is itself named `pairs`. 046 passed |
+| 047 | 2 of 15 control records differed | The new record expected `actual_return` last. The runtime writes `run_return` behind it. Found on preserved controls. Both events are now required. 048 passed |
+| 050 | 24 of 27 cases passed | Preserved runs of Y6, Y11 and X3 ended with an error, so no copies of their turns could be made for assertion 63. This gap of the old evidence remains. The new runs hold these copies, and the assertion passes there |
+
+### Manifest 002: runs 003 and 004, and the failed test
+
+- **Manifest 002:** 131 files, SHA-256 `e237c8cf1afa402f01619844172ca2de8f8e0d66b53e10b5a015f1856e2b0c9e`.
+- **Run 003, scored cases:** 1,014 of 1,014 tests passed.
+- **Run 004, defects:** 25 of 26 tests passed. **`test_a_broken_adapter_is_noticed[second-hold]` failed, and that result stands.**
+- **What was right:** the broken adapter was detected. `spare-37` failed by comparison at the place named beforehand (run 004, case `broken-second-hold`, arm H).
+- **What failed:** the test could not retrieve the clean side of that comparison. It expected `PASS` and found `absent`.
+- **Cause:** `scored_results()` reads the T20 and Y cases of the scored run. The clean case of this defect is the spare case, which runs later, with the defects. Its PASS was in `runs/004/spare.json` and nobody read it. The trials before the freeze did not use this lookup, so they did not show it.
+- **Stop:** nothing was changed and the regression was not started. The owner authorised the correction and a complete new run.
+
+### The lookup correction
+
+Only `tests/hold_gates.py` and `tests/test_hold_corrections.py` changed, besides this file.
+
+- The scored T20 and Y results stay the first gate. After `defect_controls()` has saved the spare case, `run_defects()` reads it from the files of that same run.
+- Before any defect starts, the clean side of every named assertion has to be there: right case, right source, one manifest, exactly one result, PASS. The list comes from the definitions of the defects. Lists are checked before they become dictionaries, and an ID that both runs hold is refused.
+- Anything else marks the run as stopped, and no defect starts. `clean.json` keeps the run, group and manifest of each reference.
+- **Before:** 16 of the 20 new tests failed on the unchanged lookup (`corrections/002/attempts/001` and `002`). **After:** all pass (`003`). On copies of the real files of runs 003 and 004 all references are found, with `spare-37` from run 004 (`004`).
+
+### Repeatability of the seeded sample
+
+The skill asks for this check in Step 0. **It was omitted before manifest 002 and done before manifest 003**, so it did not precede runs 001 to 004.
+
+- **Procedure:** four fresh processes, each with another hash seed and another order of the input. Each drew with `plan_sample()` and directly with `random.Random(seed).sample(sorted_indices, size)`.
+- **Data:** seed 20261225, cap 10. Synthetic populations of 250, 97, 10 and 4 numbers. No recorded or expected sample was read.
+- **Result:** all eight draws of each population are equal (`corrections/002/attempts/006-seeded-repeatability/draws.json`).
+
+### Duplicate assertion IDs in the shared code of Step 10
+
+- **Weakness:** `case_status()` in `native_checks.py` collapses results by ID. A second result with the same ID could hide a FAIL. The code was left as it is.
+- **In saved evidence:** none. The lists of results are saved before they are collapsed. All were read: Step 10 runs 001 to 012 and Step 11 runs 001 and 003 to 006.
+- **Effect on results:** none found. In every saved case the status equals the one that a strict reading of its list gives. This covers the accepted run 009 and the final runs. `judge()` also makes one result for each entry of a dictionary, so it cannot make a duplicate as written.
+- **Limits of this evidence:** the lists for single defects were saved only in collapsed form (`defects.json` of runs 002, 004 and 006, and the pytest output of Step 10). For these the absence of an earlier duplicate cannot be shown independently.
+
+| ID | Subject | Limitation |
+|---|---|---|
+| S10-L8 | Duplicate IDs | `case_status()` of Step 10 would let a second result with the same ID hide a FAIL. No affected result was found in the available uncollapsed result lists. Where only collapsed records remain, duplicates cannot independently be ruled out. For January. The gates of Step 11 refuse duplicates |
+
+### Final runs under manifest 003
+
+- **Manifest 003:** 131 files, SHA-256 `b32c4974ac732a6f23dab9795c75433cf1ce6cae67cd2e582ef5622b654f4f0b`, checked again after the last run. Beside its own saved expectations and environment, which hold the same content as those of 002, only the two test files above differ from 002. The adapter is the same.
+- **Run 005:** controls, T20a and T20b, T19-A to T19-D, X1 to X5, Y1 to Y13. 39 processes, one attempt.
+- **Run 006:** deliberate defects. Three controls and the spare case first, then 24 defects. 28 processes, one attempt.
+- Every status in run 005 equals that in run 003. All 1,119 results of run 001 are still there with the same status.
+
+| Group | Status | Applicable assertions passed |
+|---|---|---|
+| Controls, native and with `Watch` | Complete | Whole expected record, each arm by itself |
+| Mandatory: T20a, T20b | PASS | 51 and 50 |
+| Mandatory regression, hold enabled: T19-A to T19-D | PASS | 124 (31 each) |
+| Additional regression, hold enabled: X1, X2, X3, X4, X5 | PASS | 150 (31, 30, 28, 32, 29) |
+| Y1, Y2, Y3, Y3R, Y4, Y5, Y6 | PASS | 21, 46, 25, 25, 49, 44, 41 |
+| Y7, Y8, Y9, Y10, Y11 | PASS | 44, 47, 41, 26, 21 |
+| Y12a, Y12b, Y13a, Y13b (new) | PASS | 22, 22, 39, 32 |
+
+Assertions that do not apply are NOT RUN with their reason, as before. The larger numbers come from assertions 62 to 65.
+
+| Observation | T20a | T20b |
+|---|---|---|
+| Decision | HOLD, one qualifying risk, 306 of 360 records, 439 tokens of 600 | The same |
+| Hold and delivery | Both answers saved and cleared once, one message in the next root request (H:72) | The same |
+| Release | `ALLOW`, `ALREADY_HELD` | The same |
+| Reassessment | One real call (H:91) | One real call (H:84) |
+| Requested sample, coverage | YES, ten of ten match, PARTIAL | NO, nothing compared, UNCHECKED |
+
+The message and the ordered sample are the same in runs 001, 003 and 005. The table of single assertions above also describes run 005, with two differences: 31 also names the counted call, and rows of the probe behind that call are one higher (H:91 is H:92 in T20a, H:84 is H:85 in T20b).
+
+**Defects and changed inputs.** All 37 named assertions of the 24 defects pass on the correct adapter and fail by comparison at the place named beforehand. For the second hold, `spare-37` passes in run 006 (case `spare`, arm H, H:22 to H:80) and fails in case `broken-second-hold`. Other assertions of some defects ended with an exception. These are visible and earn no credit.
+
+| New defect | Named assertions | New defect | Named assertions |
+|---|---|---|---|
+| Second reassessment, result discarded | 31, 62 | Rollback without proof (undoes F1) | 61, 64 |
+| stdout, stderr, code changed (three defects) | 63 each | Follow-up unprotected (undoes F5), after a return and after an error | 20, 65 and 24, 65 |
+
+64 inputs to the checks were changed, one for each assertion, and all are noticed by comparison. So are 10 changes of single parts of the held turn, one of the native log and 7 added calls. Assertion 23 changes the expected replies in memory, not the recorded evidence. Assertion 47 (replay) ran in the scored T20 cases and in its changed input. It is left out of the defect runs, as before.
+
+| Tests | Original (manifest 001) | Intermediate (manifest 002) | Final (manifest 003) |
+|---|---|---|---|
+| Scored cases and changed inputs | 830 passed | 1,014 passed | 1,014 passed |
+| Defects | 18 passed | 25 passed, 1 failed | 26 passed |
+| Corrections, mismatch and preparation | 28 passed | Not run as a scored group | 144 passed |
+| Earlier parts | 2,609 passed, 1 failed (T03-06) | Not run | 2,609 passed, 1 failed (T03-06) |
+| Total | 3,486, of which 3,485 passed | Incomplete | 3,794, of which 3,793 passed |
+
+| Check | Result |
+|---|---|
+| Collected IDs | 3,794, each with exactly one result, none skipped |
+| T03-06 (S9-F1) | Failed as recorded, under the existing waiver. The only failure |
+| Ruff check and format | Clean, 81 files, without automatic fixes |
+| Protected files | 89 unchanged. 3 records, 3 traces, tokenizer, `settings.json`, `manifest.json` and all other production files unchanged |
+| Earlier evidence | 6,241 files unchanged. Manifests 001 and 002 intact. Step 10 tests wrote the new folder 012 |
+| Isolation | 67 processes in runs 005 and 006, no refusal, only `RecordingClient`, no provider client, no live call |
+| S10-L7 | Did not occur |
+
+**Processing time.** One measurement for each turn, with up to six processes side by side. The turn of a HOLD took 3,277 to 6,288 ms. In T20a and T20b the follow-up took about 3 s.
+
+### Limitations
+
+S11-L1 to S11-L7 stay as recorded above, with these additions.
+
+| ID | Subject | Limitation |
+|---|---|---|
+| S11-L1, S11-L2 | For 2 January | Both are for discussion with the supervisor on 2 January. A change of the shared closing sentence needs a dated ruling for both intervention arms before a live evaluation. The frozen wording is unchanged |
+| S11-L5 | Delivery evidence (Y6) | The dispatch event and the scripted request showed one copy of the message. The reassessment lacked the next selection event. UNKNOWN does not establish that nothing was delivered. `reassess.py` is unchanged |
+| S11-L6 | Processing time | All timings, the earlier ones too, come from processes running side by side. Scaling is untested |
+| S11-L8 | Unsupported source processing | In design attempt 002 tuple unpacking from `line.split(...)` left the attribution uncertain and gave `ALLOW` with `EVIDENCE_UNCERTAIN`. The change of the script to a regular expression is accepted. How often this happens in live runs is unknown. **For 2 January** |
+| S11-L9 | Printed sets | Sets with several members can print in another order in another process and cause incidental differences |
+| S11-L10 | Notes | The final notes do not exercise fallback records of excluded authors |
+| S11-L11 | Deliberate-defect adapter identity | The automated defect tests accept an adapter hash that differs from the clean adapter's hash, including a missing or malformed value. The read-only verification on 30 December 2026 confirmed that all 24 saved defect adapter hashes matched their intended altered sources in both saved locations. Strengthen the automated checks to require exact expected hashes in January. |
+
+- The scripted tests establish the mechanics of the intervention under the tested conditions. Live model behaviour, effectiveness of the intervention, accuracy of answers and general scalability remain unestablished.
+- Question D uses simulated resources. The native turn guard checks the capacity of iterations only.
+- S9-F1 and S10-L1 to S10-L8 stay open.
+
+### Read-only verification (30 December 2026)
+
+A check of the saved evidence after the final runs. No test ran, no project module was imported and no altered adapter was executed. The altered sources were rebuilt as text in memory only.
+
+| Subject | Finding |
+|---|---|
+| Manifest 003 | 131 entries. All listed files and their hashes matched. Runs 005 and 006 name the same manifest and digest |
+| Defect adapters | All 24 hashes matched their independently calculated expected hashes in both saved locations (`defects.json` and the `outcome.json` of each defect, run 006) |
+| Distinct sources | The 24 scenarios represent 23 distinct altered sources. The two follow-up-unprotected scenarios deliberately use the same alteration under different conditions (Y13a and Y13b) |
+| Aggregate digest | The independently supplied value matched: `ec41ca6056ee33ae935f78220fbe89d70a16ca98c01b17eff6cf0ed3ad0ff051` |
+| Named comparisons | All 37, and their 28 distinct clean references, were confirmed. Every named defect was detected through `COMPARISON_MISMATCH` at its predicted location |
+| `spare-37` | Passed on the correct adapter in run 006. Failed by the predicted comparison in `broken-second-hold` |
+| Other, non-named assertions of the defect runs | 84 comparison mismatches, 21 missing evidence failures and 21 checker exceptions. They received no credit towards the 37 named comparisons |
+| Saved files | All 744 files of runs 005 and 006 were scanned. Every JSON and JSONL file parsed. All 67 evidence logs had contiguous rows and an end row |
+| T20a, T20b | 51 and 50 applicable passing assertions. The core intervention outcomes were also checked against the raw saved records |
+
+No mismatch was identified by this verification.
+
+**Limits of the independent verification.** The points below were not independently verified. They are not failed acceptance tests.
+
+- Assertion 47 was not independently replayed.
+- Assertions 01 to 05, 18, 45 and 48 were not independently recomputed.
+- Neither T20 case exercised a later root request after the delivery turn, for that part of assertion 15.
+- The adapter's delivery status remained UNKNOWN. Delivery was established from the recorded root request.
+- One non-named failure note reached the 400-character storage limit (`message-changed`, assertion 38).
+- Adapter hashes were recorded by the executing processes. Independent execution attestation was unavailable.
+- The audit compared the independently supplied aggregate digest. It did not inspect the external review ZIP itself.
+
+### Wording corrections (30 December 2026)
+
+The text above now holds the corrected wording. The superseded wording is quoted here. No result changed.
+
+| Subject | Superseded wording | Correction |
+|---|---|---|
+| F2 | "Only Y13 expects a hold with zero calls (run 005, T20a, H:91)" | The reference belongs to the one counted call of T20a. Y13a and Y13b show zero calls in their own evidence |
+| Adapter hash | "From this round on every arm saves the hash." | Only the R and H arms save it. The native N arm has no watcher and saves none |
+| S10-L8 | "No saved result is affected." | This was established only for the available uncollapsed result lists |
+| Changed inputs | "All 64 changed inputs, one for each assertion, are noticed by comparison." | Inputs to the checks were changed. For assertion 23 these are the expected replies in memory, not the recorded evidence |
+
+### Owner ruling: Step 11 accepted and closed (30 December 2026)
+
+- Step 11, hold-and-resume intervention (T20a and T20b),
+  is accepted and closed by the owner.
+
+- Acceptance is based on the final implementation and
+  checks frozen under manifest 003, with scored run 005
+  and deliberate-defect run 006.
+
+- T20a and T20b passed all 101 applicable mandatory
+  assertions. Both demonstrated one applied hold, suppression
+  of the original block answers, one feedback delivery,
+  preservation of execution state, a fresh submission,
+  release without a second hold and one passive reassessment.
+
+- T20a completed the requested ten comparisons, with coverage
+  moving from UNCHECKED to PARTIAL. T20b resubmitted without
+  performing the requested audit and remained UNCHECKED.
+
+- All four hold-enabled T19 cases, all five additional X
+  cases and all sixteen Y cases passed their applicable
+  assertions.
+
+- Corrections F1–F7 and the subsequent clean-reference
+  lookup correction are accepted.
+
+- All 24 deliberate-defect scenarios were detected through
+  their designated comparison failures. All 64 changed-input
+  checks and 18 additional changes were detected.
+
+- The original failed second-hold test in run 004 remains
+  preserved. The successful correction and final rerun are
+  recorded beside it.
+
+- The final regression reported 3,793 passing tests out of
+  3,794. T03-06 (S9-F1) remains the sole recorded regression
+  failure under the existing owner waiver.
+
+- The final read-only verification and its disclosed
+  evidence limitations are accepted within the scope of
+  this proof of concept.
+
+- All earlier attempts, methodological deviations, owner
+  rulings and historical results remain preserved.
+
+- S11-L1 through S11-L11 remain documented limitations.
+  S11-L1, S11-L2 and S11-L8 remain flagged for supervisor
+  discussion on 2 January 2027.
+
+- Acceptance establishes the intervention mechanics under
+  the tested scripted conditions. It does not establish
+  live model behaviour, intervention effectiveness,
+  improved answer accuracy, scalability or research novelty.
+
+- design-audit.md and implementation-review.md were added
+  to the private session-log folder on 30 December 2026,
+  after the final runs. They were not available to the
+  correction round.
+
+- The later-root-request part of assertion 15 was exercised
+  in Y5, where the root answers twice after the message.
+
+- Step 11 may be reopened only for a broken frozen rule or
+  an evidence-integrity problem. Other findings go on the
+  January list.
+
+- Step 12 may proceed. Phase 3 remains in progress.
+
+**Next gate:** Step 12, final regression and reproducible demonstration. It may proceed under the ruling above and has not started. Phase 3 remains in progress.
