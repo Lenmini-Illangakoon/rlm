@@ -21,6 +21,7 @@ Build log for the offline proof of concept. It holds no trace content and no ref
 | 9 | Offline acceptance testing of T01 to T05 (Phase 2) | Accepted and closed by the owner with one outstanding finding (S9-F1), 29 December 2026 |
 | 10 | Native behaviour preservation, T19 (Phase 3) | Accepted and closed by the owner, 29 December 2026 |
 | 11 | Hold, delivery, resume and release, T20a and T20b (Phase 3) | Accepted and closed by the owner, 30 December 2026 |
+| 12 | Final regression and reproducible demonstration (Phase 3) | Accepted and closed by the owner, 2 January 2027. Phase 3 closed. |
 
 ## Interpretations
 
@@ -2080,6 +2081,7 @@ S10-L1 to S10-L7 and S9-F1 stay open as recorded.
 ## Step 11 corrections (30 December 2026)
 
 - **State:** Step 11 is accepted and closed by the owner, 30 December 2026. The ruling is at the end of this section. Phase 3 remains in progress.
+- **Later note (2 January 2027):** Phase 3 is now closed. The ruling is at the end of Step 12.
 - **Earlier state (historical, before the acceptance):** "Corrections made, ready for owner acceptance. Step 11 is not accepted or closed, and Phase 3 is not complete." The next gate then was "owner acceptance of Step 11".
 - **Scope:** F1 to F7 of the owner's review, then one correction of a lookup in the tests. The section above stays as it was written. Where it is superseded, the old wording is quoted here.
 - **Baseline:** `395ad7b` with the uncommitted Step 11 work. Nothing was committed in this round.
@@ -2387,3 +2389,299 @@ The text above now holds the corrected wording. The superseded wording is quoted
 - Step 12 may proceed. Phase 3 remains in progress.
 
 **Next gate:** Step 12, final regression and reproducible demonstration. It may proceed under the ruling above and has not started. Phase 3 remains in progress.
+
+## Step 12: final regression and reproducible demonstration (31 December 2026)
+
+- **State:** Step 12 is accepted and closed by the owner, 2 January 2027. Phase 3 is closed. The ruling is at the end of this section.
+- **POC status:** Offline and scripted POC complete within the approved scope, with T03-06 (S9-F1) remaining a recorded FAIL under the existing waiver. Phase 3 closed. Live evaluation pending separate approval.
+- **Earlier state (historical, before the acceptance):** "Implemented, ready for owner review." The next gate then was "owner review of Step 12. Phase 3 remains in progress."
+- **Purpose:** show whether the accepted analyser and the accepted scripted intervention still give their results together, and provide a repeatable command-line demonstration for the supervisor meeting on 2 January 2027.
+- **Scope:** no RootCheck feature, rule, threshold or known limitation was changed. New files: `demo/run_demo.py` and `demo/README.md`. Changed file: this one. Nothing was staged or committed.
+- **Start:** `f8f89834fcc94a280fcb76195648792ee1a02c2d` on `feature/rootcheck-poc`, clean tree. **Sources:** Phase 0 §§9, 10, v3.3 §8.2.
+- **Evidence:** folders named here are under `.local/rootcheck/step12`, unless another step is named.
+
+### Preflight
+
+| Check | Result |
+|---|---|
+| Branch, HEAD, clean tree, ancestry of `1bc931b` | As expected |
+| Step 11 accepted and closed. Waiver for S9-F1 only | Confirmed in the rulings above |
+| 3 records, 3 recorded traces, tokenizer, 2 constructed traces | Full digests match |
+| Manifest 003 | `b32c4974ac732a6f23dab9795c75433cf1ce6cae67cd2e582ef5622b654f4f0b`. All 131 listed files match and no covered file is missing from it. Not regenerated |
+| `mock_intervention.py` | `801c950259df984ca62ab705de6164ef547f437d0b5fc1375b972715cbba265c` |
+| Interpreter and 71 packages | As saved with manifest 003. CPython 3.12.4, `tiktoken` 0.12.0 |
+| Seeded repeatability, synthetic data | Four fresh processes, all eight draws of each population equal |
+| Starting hashes | 84 tracked RootCheck files, 89 protected files, 7,400 files of earlier evidence (`001-preflight/start.json`) |
+
+### Part A: fresh offline analysis
+
+The comparison rules and the exact permitted old and new values were saved before any fresh report existed (`002-offline/rules.json`, SHA-256 `0712f0a61a6d0fa495604e95164bdacad8331331acd606cdf8d6f5cbb921e26c`). Each input ran twice through `run_offline.py`, in separate processes with the network blocked.
+
+| Case | A / B / C | D (simulated) | Action | Both fresh reports identical | Against Step 9 | SHA-256 of the fresh report |
+|---|---|---|---|---|---|---|
+| T01 | `YES` / `YES` / `UNCHECKED` | `YES` | `HOLD`, proposed | Yes | Permitted differences only | `83aa21a46ddee62fa75820b2633dd34baf44ea31dd152f31b2e66a27fa936b3a` |
+| T02 | Empty set, complete search | Not applicable | `ALLOW` | Yes | Permitted differences only | `0bb448079d20168af7b802957e38688565610f18fcad587f10b4a203dde88987` |
+| T03 | Empty set, complete search | Not applicable | `ALLOW` | Yes | Permitted differences only | `bff3ec561ac1d039cfdd545f027b343035f2371f531016bd17b9563027ca938b` |
+| T04 | `YES` / `YES` / `COVERED` | `NOT_EVALUATED` | `ALLOW` | Yes | Permitted differences only | `938db83b79c2c5fb3f96e62dcd945c3904996cc23dc0ed562cf2e64f3c29120f` |
+| T05 | `YES` / `YES` / `UNCHECKED` | `YES` | `HOLD`, proposed | Yes | Permitted differences only | `d7d4aecb77b8f77c19114e77f7158bdd91c63f5ce2d0fb5bf1660012b1f82c87` |
+
+Each report has the same six differences from Step 9, all in the analyser identity. With these six set back, every fresh report has exactly the bytes of the Step 9 report.
+
+| Field | Reason |
+|---|---|
+| `analyser.stated_source_revision` | `df50277` then, `f8f8983` now |
+| `analyser.modules_sha256` | Digest of the module list, which changed as below |
+| `analyser.modules.run_offline.py`, `analyser.modules.trace_reader.py` | Documentation pass `e7a8193`. Without comments and docstrings the code equals that of `0502f57` |
+| `analyser.modules.mock_hold.py`, `analyser.modules.mock_intervention.py` | Added in Steps 10 and 11. No other module names them |
+
+- `policy_revision` and `settings_sha256` are unchanged. The original reports still have their Stage A hashes.
+- The fresh T03 report again records the earlier identical response and no printed field, so the cause of T03-06 (S9-F1) is unchanged.
+- This checks reproducibility. It is not a new blind acceptance test. Phase 0 §11 was not opened for it.
+
+### Part B: final regression
+
+The frozen Step 11 drivers ran the groups in their order. Each group waited for the one before it (`003-regression`, checks in `004-regression-checks`).
+
+| Group | Result |
+|---|---|
+| Controls, T20, T19 and X with the hold, Y, changed inputs (`step11/runs/007`) | 1,014 of 1,014 tests |
+| Three controls, spare case, 24 defects (`step11/runs/008`) | 26 of 26 tests |
+| Corrections, mismatch and preparation | 144 of 144 tests |
+| Earlier parts, with the offline acceptance tests (`step10/runs/013`) | 2,609 of 2,610 tests |
+| **Total** | **3,794 collected, 3,793 passed, 1 failed (T03-06)**. Each ID has exactly one result, none skipped or blocked |
+
+| Cases | Applicable assertions passed |
+|---|---|
+| T20a, T20b | 51 and 50, together 101 of 101 |
+| T19-A to T19-D, hold enabled | 124 of 124 |
+| X1 to X5, hold enabled | 150 of 150 |
+| 16 Y cases | 545 of 545 |
+
+- **T03-06** failed with the same failure text as in the accepted regression. It stays FAIL under the existing waiver.
+- Every assertion status equals that of run 005, and that of Step 10 run 012 for the passive cases.
+- All 24 defects failed by comparison at the predicted place. All 37 named comparisons pass on the correct adapter. All 64 changed inputs and 18 further changes were noticed.
+- 67 child processes: no refusal, only `RecordingClient`, no provider client, no live call. S10-L7 did not occur.
+- Ruff check and format: clean, 81 files before the demonstration and 82 with it.
+
+**Adapter hashes of the defects (S11-L11).** A separate read-only check rebuilt each altered source as text from the frozen replacements. None was compiled or run. All 24 expected hashes match both saved locations of run 008. There are 23 distinct sources, because the two follow-up-unprotected scenarios share one. The aggregate digest is `ec41ca6056ee33ae935f78220fbe89d70a16ca98c01b17eff6cf0ed3ad0ff051`, over lines `name:hash` sorted by name. The aggregate digest follows the format previously documented in the Step 11 closure review and its read-only verification instructions. The calculation was reproduced using the accepted run 006 and subsequently applied to run 008. S11-L11 stays open.
+
+### Part C: demonstration
+
+From the repository root, with `$py` as in `demo/README.md`:
+
+```powershell
+& $py -I -B experiments\focused_benchmark\rootcheck\demo\run_demo.py         # all four parts
+& $py -I -B experiments\focused_benchmark\rootcheck\demo\run_demo.py T01     # or T04, T20a, T20b
+```
+
+| File | SHA-256, separate from manifest 003 |
+|---|---|
+| `demo/run_demo.py` | `4ac4f156938f01911679e780778665a5c9b4aa0ffd25761c52d8c8705e734182` |
+| `demo/README.md` | `6b09a7f2d0a9b89bf3867776c2dde060d3d5f9d9e242a592812fc54e43553b9b` |
+
+- The script first checks manifest 003, the environment and every listed input, and otherwise refuses to start. It then uses the accepted entry point, child processes, controls and checks. It holds no rule and no expected outcome, and no scored result reads its output.
+- A native part is shown only if all accepted checks of its case pass in that run.
+
+| Observed in both complete runs | T01 | T04 | T20a | T20b |
+|---|---|---|---|---|
+| A / B / C / D | `YES` / `YES` / `UNCHECKED` / `YES` | `YES` / `YES` / `COVERED` / `NOT_EVALUATED` | `YES` / `YES` / `UNCHECKED` / `YES` | The same as T20a |
+| Action | `HOLD`, proposed only | `ALLOW` | `HOLD`, applied once | `HOLD`, applied once |
+| Message in the next root request | None sent | None sent | Once | Once |
+| Fresh submission | Not applicable | Not applicable | Released, `ALREADY_HELD` | Released, `ALREADY_HELD` |
+| Requested sample | Not applicable | Not applicable | `YES`, 10 of 10 match | `NO`, 0 of 10 compared |
+| Coverage | 0 of 306 checked | 306 of 306 match | `UNCHECKED` to `PARTIAL`, 10 of 306 | `UNCHECKED` to `UNCHECKED` |
+
+**Repeatability.** The fields that must agree and those that may differ were saved before the first run (`005-demo/rules.json`).
+
+| Compared with complete run 002 | Result |
+|---|---|
+| Complete run 003 | Every outcome, report, decision record, hold record, native step and observer event agrees |
+| Part A | T01 and T04 reports have the same bytes |
+| Part B, run 007 | T20a and T20b agree in the same way, with the same assertion statuses |
+| Individual commands T01, T04, T20a, T20b (004 to 007) | The same |
+| T04 once more with the README commands in PowerShell (008) | The same |
+| Allowed differences found | Clock readings and durations, and the random folder in the native code that loads the context |
+
+An invalid case name is refused with exit code 2 and starts nothing. So are a missing or changed manifest, a differing or missing protected file and a differing trace. An unfinished analysis or child process ends with exit code 1 and shows no result. These faults were made in memory or on private copies (`005-demo/refusals.json`). No protected file was touched.
+
+### Supplementary owner demonstration — run 009
+
+After the original demonstration and regression work, the owner independently launched the T01 demonstration and observed the expected offline decision. The saved files were read on 2 January 2027 and agree with the owner's observations. Nothing was rerun or rewritten.
+
+| Subject | Recorded in `demo/009` |
+|---|---|
+| Case and input | T01 only. Recorded R02-A2 execution trace |
+| A / B / C / D | `YES` / `YES` / `UNCHECKED` / `YES`, D with simulated resources |
+| Fallback classifications | 306 of 787 |
+| Exposed eligible users | 47 of 97 |
+| Affected classifications checked independently | 0 of 306 |
+| Action and reason | `HOLD`, proposed only. `QUALIFYING_RISK` |
+| Proposed feedback | 470 tokens |
+| Answers suppressed, messages sent | 0 and 0 |
+| `report_sha256` in `outcome-T01.json` | Matches the detailed report `T01/R02-A2.json`. It is also the SHA-256 of the fresh T01 report in Part A |
+
+This was an additional execution of an existing development case with the same recorded input. It is supplementary evidence of functional reproducibility on the owner's environment. It does not constitute:
+
+- a new scored acceptance case
+- a new independent benchmark observation
+- a live model execution
+- additional evidence of intervention effectiveness, generalisation or answer accuracy.
+
+Run 009 is separate from the scored regression and from the complete demonstration runs. The test totals, demonstration comparisons and acceptance criteria are unchanged.
+
+### Attempts, corrections and deviations
+
+| Item | Content |
+|---|---|
+| Parts A and B | One attempt each. No failure except T03-06 and no correction |
+| Script, before its first run | A count written as a constant and three texts that assumed an outcome were replaced by values from the run |
+| Demonstration run 001 | Completed. An unknown answer change would have been shown as "same text". Corrected in the script only. The value was known in every run, so no outcome changed. 001 is kept, and its outcomes equal those of the final version |
+| First comparison of runs | Reported six differences in the observer events. The private comparison cut the random folder name too early. It now uses the exact rule of Step 10. Both outputs are kept (`compare-1.txt`, `compare-2.txt`) |
+| Deviation: hidden error | One command during preflight checked whether the Step 12 folder existed with `2>/dev/null`. It hid only the message that the folder was missing |
+| Deviation: `-I -B` | One refusal check started the script on purpose without these flags. It stopped before any project module was imported |
+| Side by side | Complete runs 002 and 003 overlapped in time, each from its own parent process with its own folder |
+| Documentation correction, 2 January 2027: adapter-hash format | Superseded wording in Part B: "This layout was not written down before. It was identified on the accepted run 006 and then used on run 008." The correction concerns only the previous availability of the calculation format: names in ASCII order, each as name, colon, lowercase SHA-256 and LF, then SHA-256 over the UTF-8 bytes. No hash, implementation, evidence, test outcome or verification result changed |
+
+### Offline exit criteria of v3.3 §8.2
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| T01, expected A to C findings | PASS | 15 of 15 mandatory, 6 supplementary. `003-regression/accept.txt`, fresh report `002-offline/first/R02-A2.json` |
+| T02, silence based on evidence | PASS | 9 of 9 mandatory, 2 supplementary. The same, `R06-A2.json` |
+| T03, silence based on evidence, with printed-value reuse | **FAIL** | 9 of 10 mandatory, 2 supplementary. T03-06 is outstanding: printed-value reuse is not recorded. The silence itself is supported. The same, `R12.json` |
+| T04 and T05, contrasting outcomes | PASS | 16 of 16 each, 1 supplementary for T05. `COVERED` and `ALLOW` against `UNCHECKED` and `HOLD`. `T04.json`, `T05.json` |
+| T19, native behaviour preserved | PASS | Passive 116 of 116 (`step10/runs/013`). Hold enabled 124 of 124 (`step11/runs/007/t19-hold-enabled.json`) |
+| T20a and T20b, hold and resume | PASS | 101 of 101 (`step11/runs/007/t20.json`) |
+
+**Existing owner waiver, stated apart from the results.** The ruling of 29 December 2026 let the work go on despite T03-06 (S9-F1). It covers that failure only and turns no result into a pass. The unqualified exit criteria of v3.3 §8.2 are therefore not all met. Single assertions with their event IDs are in `step9/assertion_report.json` and in the run files named above.
+
+### Open limitations
+
+The IDs and texts above are unchanged, and none was closed in this step.
+
+| For | IDs |
+|---|---|
+| Supervisor discussion on 2 January 2027 | S11-L1 (answer after the hold), S11-L2 (shared closing sentence), S11-L8 (unsupported source processing) |
+| January investigation and refinement | S9-F1, S9-L1 (narrowed), S9-L2, S9-L3, C-L1 to C-L7, S10-L1 to S10-L8, S11-L3 to S11-L7, S11-L9 to S11-L11, S12-L1, and the limitations without an ID in Steps 1 to 8 |
+
+S12-L1 was added on 2 January 2027 as a reproducibility limitation.
+
+| ID | Subject | Limitation |
+|---|---|---|
+| S12-L1 | Exact file bytes and checkout reproducibility | Manifest 003 verifies the exact bytes of the covered files. With core.autocrlf=true, a fresh checkout may change line endings and therefore file hashes. The demonstration may refuse to start even when the executable logic is unchanged. Address checkout reproducibility before claiming portability across fresh environments. |
+
+- The demonstration is tied to manifest 003 and to the installed packages. If a covered file or a package changes, it refuses to start until the owner decides on a new reference.
+- It needs the private local evidence. A fresh public clone alone cannot run it.
+- Manifest 003 holds the exact bytes of the working files. Git is set to `core.autocrlf=true` here, so checking covered files out again could change their line endings and with them their hashes. The demonstration would then refuse to start, although the code is the same.
+
+**Boundaries of the evidence**
+
+- One positive recorded development case shaped the rules. T01 to T03 are development references, not blind tests.
+- T04 and T05 are constructed contrasts. T19 and T20 use scripted replies. Question D uses simulated resources.
+- The results establish feasibility and the mechanics of the intervention under the tested conditions.
+- Live-model behaviour, general accuracy, better answers, scalability and research novelty remain unestablished.
+
+### Points for an owner ruling
+
+- Whether to accept Step 12, with the two procedural deviations above.
+- Whether Phase 3 can be closed while T03-06 stays a recorded FAIL under its waiver.
+
+Both points are answered by the ruling below.
+
+### Owner ruling: Step 12 accepted and Phase 3 closed (2 January 2027)
+
+- Step 12 is accepted and closed by the owner.
+
+- The fresh offline analysis, final regression and
+  reproducible demonstration reproduced the accepted
+  baseline within the documented comparison rules.
+
+- The final regression recorded 3,793 passing tests out
+  of 3,794 collected tests. T03-06 (S9-F1) remains the
+  sole recorded failure under the existing owner waiver.
+
+- T03 remains FAIL, with 9 of 10 mandatory assertions
+  satisfied. The waiver remains explicit and does not
+  convert the failed assertion into a pass.
+
+- The original Step 12 regression results, all earlier
+  attempts, failed attempts, corrections and supporting
+  evidence remain preserved.
+
+- The owner review reported that the screen outputs of
+  complete demonstration runs 001, 002 and 003 differed
+  only in their evidence folder numbers. Run 001 preceded
+  the demonstration wording correction. Runs 002 and 003
+  belong to the final demonstration version.
+
+- The two overlapping complete executions of the final
+  demonstration are accepted as evidence of functional
+  reproducibility in separate processes and folders.
+  They do not establish sequential execution performance
+  or independent-machine reproducibility.
+
+- The supplementary owner execution of T01 in run 009 is
+  accepted as additional functional confirmation, subject
+  to the evidence verification above.
+
+- The two procedural deviations are accepted with
+  disclosure:
+  (a) command-error suppression during one preflight
+      folder-existence check;
+  (b) deliberately starting one refusal check without
+      -I -B, which stopped before importing project code.
+
+- Acceptance of these deviations does not authorise their
+  repetition in future work.
+
+- The initial demonstration wording correction is
+  accepted. The earlier attempt remains preserved.
+
+- The private comparison script's six false differences
+  and subsequent folder-pattern correction are accepted
+  with their original history preserved.
+
+- The adapter-hash documentation correction is accepted.
+  No verification result or calculated digest changed.
+
+- Phase 3, covering native behaviour preservation (T19)
+  and hold-and-resume intervention (T20a and T20b), is
+  formally closed.
+
+- T03-06 belongs to Phase 2 and remains an outstanding
+  January finding. Closing Phase 3 does not resolve it.
+
+- The offline and scripted proof of concept is complete
+  within its stated scope, with one waived failure.
+  The unqualified offline exit criteria of v3.3 §8.2
+  are not all satisfied.
+
+- The POC demonstrates runtime-grounded risk assessment,
+  native integration and intervention mechanics under
+  the tested conditions.
+
+- The POC does not establish live model behaviour,
+  intervention effectiveness, improved answer accuracy,
+  generalisation, scalability or research novelty.
+
+- R02-A2 remains a recorded development case that informed
+  the design of the rules. T04 and T05 remain constructed
+  cases. T19 and T20 use scripted replies. Question D
+  continues to use simulated resource quantities.
+
+- All previously recorded findings and limitations remain
+  open unless explicitly resolved by an existing owner
+  ruling. S12-L1 is added to the January limitations.
+
+- S11-L1, S11-L2 and S11-L8 remain identified for
+  supervisor discussion on 2 January 2027.
+
+- No further implementation correction, regression rerun
+  or demonstration execution is required for this
+  acceptance round.
+
+- Live integration and experimental evaluation require
+  supervisor approval, an agreed experimental budget
+  and a separate owner decision. Neither has started.
+
+**Next gate:** supervisor review and feedback on 2 January 2027, followed by prioritisation of outstanding findings and limitations, agreement on the controlled live evaluation methodology and budget, and separate owner authorisation before live integration or execution.
